@@ -212,6 +212,8 @@ export class OfficeScene {
   private playerVel = new THREE.Vector3();
   private stuckTime = 0;
   private lastPos = new THREE.Vector3();
+  private follow = false;
+  private touch = false;
 
   constructor(container: HTMLElement, callbacks: SceneCallbacks) {
     this.container = container;
@@ -221,7 +223,9 @@ export class OfficeScene {
     this.scene.fog = new THREE.Fog('#13212a', 28, 46);
 
     const aspect = container.clientWidth / Math.max(container.clientHeight, 1);
-    const view = 21.5;
+    this.touch = window.matchMedia('(pointer: coarse)').matches;
+    this.follow = this.touch || aspect < 1.05;
+    const view = this.follow ? 18 : 21.5;
     this.camera = new THREE.OrthographicCamera(
       (-view * aspect) / 2,
       +view * aspect / 2,
@@ -715,6 +719,19 @@ export class OfficeScene {
     this.playerRing.position.y = 0.015;
     this.player.add(this.playerRing);
 
+    if (this.follow) {
+      this.camera.position.set(
+        this.player.position.x + 8,
+        14,
+        this.player.position.z + 8,
+      );
+      this.camera.lookAt(
+        this.player.position.x,
+        0.6,
+        this.player.position.z,
+      );
+    }
+
     const label = document.createElement('div');
     label.className = 'player-label';
     label.textContent = 'YOU';
@@ -871,12 +888,30 @@ export class OfficeScene {
     const w = this.container.clientWidth;
     const h = Math.max(this.container.clientHeight, 1);
     const aspect = w / h;
-    const view = 21.5;
+    this.follow = this.touch || aspect < 1.05;
+    const view = this.follow ? 18 : 21.5;
     this.camera.left = (-view * aspect) / 2;
     this.camera.right = (view * aspect) / 2;
     this.camera.top = view / 2;
     this.camera.bottom = -view / 2;
     this.camera.updateProjectionMatrix();
+    if (this.player) {
+      if (this.follow) {
+        this.camera.position.set(
+          this.player.position.x + 8,
+          14,
+          this.player.position.z + 8,
+        );
+        this.camera.lookAt(
+          this.player.position.x,
+          0.6,
+          this.player.position.z,
+        );
+      } else {
+        this.camera.position.set(12, 16, 12);
+        this.camera.lookAt(0, 0.4, 0);
+      }
+    }
     this.renderer.setSize(w, h);
     this.labelRenderer.setSize(w, h);
   };
@@ -916,6 +951,12 @@ export class OfficeScene {
   }
 
   private promptFor(n: Nearby): string {
+    if (this.touch) {
+      if (n.kind === 'talk') return `Tap ${ACTORS[n.actor].name} to talk`;
+      if (n.kind === 'board') return 'Tap the board to open it';
+      if (n.kind === 'coffee') return 'Tap the coffee machine';
+      return 'Tap your desk to open your notebook';
+    }
     if (n.kind === 'talk') return `E · Talk to ${ACTORS[n.actor].name}`;
     if (n.kind === 'board') return 'E · Open the board';
     if (n.kind === 'coffee') return 'E · Make a coffee';
@@ -1091,6 +1132,17 @@ export class OfficeScene {
 
     (this.playerRing.material as THREE.MeshBasicMaterial).opacity =
       0.35 + Math.sin(this.clock.elapsedTime * 2.5) * 0.08;
+
+    if (this.follow) {
+      const desiredX = p.x + 8;
+      const desiredZ = p.z + 8;
+      const k = 1 - Math.pow(0.0001, dt);
+      this.camera.position.x +=
+        (desiredX - this.camera.position.x) * k;
+      this.camera.position.z +=
+        (desiredZ - this.camera.position.z) * k;
+      this.camera.lookAt(p.x, 0.6, p.z);
+    }
 
     if (!this.paused) this.updateNearby();
   }

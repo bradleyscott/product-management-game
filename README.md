@@ -39,6 +39,13 @@ there if you access the game under a different name.
 Click a person from across the room to walk over and talk to them. The wall
 board, the coffee machine and your laptop are clickable too.
 
+On a phone or tablet, **tap the floor to move**, **tap a person to walk over and
+talk**, and use the large **Board** and **Notebook** buttons. The camera follows
+you, the dialogue and overlays use larger type, and every interactive control
+is at least 44px tall.
+
+<img src="docs/screenshots/mobile.png" width="320" alt="The office on a phone" />
+
 ## What is in this build
 
 - **Three in-game days**, five time blocks a day, and a Wednesday demo.
@@ -50,6 +57,9 @@ board, the coffee machine and your laptop are clickable too.
   the big design bet is worth it, and whether legal consent arrives in time.
 - **Eight endings** and a retro that is generated from how you played.
 - **A pure headless engine** and a six-policy simulator for balance work.
+- **Bundled pixel typography** — Silkscreen for the chrome, Pixelify Sans for
+  reading — with no font CDN dependency. Both are SIL OFL; see
+  `public/fonts/`.
 
 A first run is 15–20 minutes. The first real choice arrives in about 90
 seconds. The first "oh no" is around minute 8–10.
@@ -118,9 +128,10 @@ running; it is not part of the production build. It is used by the smoke test.
 ## Status and next
 
 This is a **vertical slice**, not a finished game. There is no audio, final art,
-save system, meta progression or mobile support yet. The current question is not
-"what else can we add?" but "does the first ten minutes make someone want to
-play a second week?"
+save system or meta progression yet. The responsive/touch pass is in, but it
+still needs a real-device playtest. The current question is not "what else can
+we add?" but "does the first ten minutes make someone want to play a second
+week?"
 
 The next step is five human playtests, watching the first 90 seconds, then one
 tuning change at a time. See `docs/slice.md` for the protocol.

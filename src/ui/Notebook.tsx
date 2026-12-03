@@ -125,7 +125,8 @@ export function Notebook({ state, onClose }: Props) {
 
         <footer className="panel-foot">
           <span>Ask how many. Ask what would change their mind. Write it down.</span>
-          <span className="foot-hint">Press N to close.</span>
+          <span className="foot-hint desktop-only">Press N to close.</span>
+          <span className="foot-hint touch-only">Tap ✕ to close.</span>
         </footer>
       </div>
     </div>

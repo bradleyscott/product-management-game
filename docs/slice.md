@@ -20,6 +20,8 @@ one week, one product story, one office. The point is to test whether the
   incident. Costs vary by seed.
 - **Three acts** in one week: ambiguity → squeeze → ship/cut.
 - **A retro and eight archetype endings**, generated from the actual state.
+- **A responsive desktop/mobile layout** with a follow camera, 44px touch
+  targets, larger type and a scrollable dialogue on small screens.
 - **A seeded engine** and a headless simulator with six policies.
 
 Run time: **15–20 minutes** for a first run, ~10–12 on replay. The first
@@ -223,7 +225,9 @@ These are structure checks. A game can hit every metric and still be boring.
 - Meta unlocks, save games, accounts, sharing backend.
 - Voice, music, sound design (the slice has none).
 - Final art, animation, character portraits.
-- Mobile/touch controls.
+- Mobile polish beyond the current responsive layout and tap controls: a
+  real-device pass, safe-area handling, and a proper mini-map or people list
+  are still to do.
 - Localisation.
 - A full economy of products/teams.
 - Real telemetry (the dev hook is local only).
@@ -241,8 +245,9 @@ npm run sim      # headless balance report -> sim-report.md
 
 Controls: **WASD / arrows** or click to move, **E** interact, **B** board,
 **N** notebook, **1–5** choose a dialogue option, **Esc** close an overlay.
-Add `?seed=12345` to the URL to replay a specific week. "Run it back" generates
-a new seed.
+On touch: tap the floor to move, tap people or objects to interact, and use the
+Board/Notebook buttons. Add `?seed=12345` to the URL to replay a specific week.
+"Run it back" generates a new seed.
 
 The dev-only `window.__shipit` hook exposes the current state, dispatch,
 `hasNewBeat`, `getWip` and the office scene. It is used by the Playwright

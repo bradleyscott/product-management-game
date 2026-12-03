@@ -1,26 +1,77 @@
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('/fonts/pixelify-sans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Silkscreen';
+  src: url('/fonts/silkscreen-latin-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Silkscreen';
+  src: url('/fonts/silkscreen-latin-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #0e171d;
   --bg-2: #13212a;
-  --panel: #15242d;
-  --panel-2: #1b2d37;
-  --line: rgba(173, 204, 197, 0.16);
-  --line-strong: rgba(127, 208, 194, 0.32);
-  --text: #e9efeb;
-  --muted: #93a8a4;
-  --muted-2: #708681;
-  --teal: #7fd0c2;
-  --teal-deep: #4e9e90;
-  --amber: #f2c15c;
-  --coral: #e8788a;
-  --purple: #9d8ce0;
-  --green: #8fd06f;
-  --cream: #f2ede2;
-  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --panel: #14242d;
+  --panel-2: #20343f;
+  --line: rgba(190, 220, 212, 0.22);
+  --line-strong: rgba(143, 224, 208, 0.5);
+  --text: #f5faf6;
+  --muted: #c2d2cc;
+  --muted-2: #9fb4ae;
+  --teal: #8fe0d0;
+  --teal-deep: #5fb8a8;
+  --amber: #ffd36e;
+  --coral: #ff92a3;
+  --purple: #b8a6ff;
+  --green: #a6e38a;
+  --cream: #f6f1e6;
+  font-family: 'Pixelify Sans', 'Trebuchet MS', 'Segoe UI', sans-serif;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* A little pixel-font texture for the interface chrome. Body copy stays in
+   Pixelify Sans, which is much easier to read at length. */
+.brand,
+.brand-sub,
+.clock,
+.meter-head,
+.risk-head,
+.hud-button,
+.hud-button-key,
+.tag,
+.eyebrow,
+.option-key,
+.player-label,
+.board-label,
+.coffee-label,
+.desk-label,
+.wall-label,
+.npc-label span,
+.npc-mood,
+.wip-pill,
+.wip-big,
+.grade-badge strong,
+.primary-button,
+.secondary-button {
+  font-family: 'Silkscreen', 'Pixelify Sans', monospace;
 }
 
 * {
@@ -44,6 +95,7 @@ button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
 .game-root {
@@ -66,6 +118,7 @@ button {
   width: 100%;
   height: 100%;
   outline: none;
+  touch-action: none;
 }
 
 .office-labels {
@@ -78,42 +131,42 @@ button {
 /* ---------------------------------------------------------------- 3D labels */
 
 .npc-label {
-  background: rgba(12, 21, 27, 0.82);
+  background: rgba(6, 13, 17, 0.94);
   color: var(--text);
-  border: 1px solid rgba(232, 238, 233, 0.14);
-  border-radius: 7px;
-  padding: 4px 8px 3px;
+  border: 1px solid rgba(245, 250, 246, 0.26);
+  border-radius: 8px;
+  padding: 5px 9px 4px;
   text-align: center;
   line-height: 1.1;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.4);
 }
 
 .npc-label strong {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
 
 .npc-label span {
   display: block;
-  margin-top: 2px;
-  font-size: 7.5px;
-  color: var(--muted);
-  letter-spacing: 0.08em;
+  margin-top: 3px;
+  font-size: 8px;
+  color: #c9d9d3;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
 .npc-mood {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(14, 23, 29, 0.82);
-  color: var(--muted);
-  border: 1px solid rgba(232, 238, 233, 0.18);
+  background: rgba(6, 13, 17, 0.94);
+  color: #d4e2dc;
+  border: 1px solid rgba(245, 250, 246, 0.3);
   font-size: 12px;
   font-weight: 800;
 }
@@ -135,14 +188,14 @@ button {
 .coffee-label,
 .desk-label,
 .wall-label {
-  background: rgba(12, 21, 27, 0.8);
-  border: 1px solid rgba(232, 238, 233, 0.14);
+  background: rgba(6, 13, 17, 0.9);
+  border: 1px solid rgba(245, 250, 246, 0.2);
   border-radius: 6px;
-  padding: 3px 7px;
+  padding: 4px 8px;
   font-size: 8px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: #d4e2dc;
   white-space: nowrap;
 }
 
@@ -199,6 +252,20 @@ button {
   z-index: 10;
 }
 
+.hud-top::before {
+  content: '';
+  position: absolute;
+  inset: -18px -18px -28px;
+  z-index: -1;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(
+    to bottom,
+    rgba(6, 13, 17, 0.78),
+    rgba(6, 13, 17, 0)
+  );
+  pointer-events: none;
+}
+
 .brand-block {
   flex: 0 0 auto;
   padding-top: 2px;
@@ -208,12 +275,14 @@ button {
   font-size: 24px;
   font-weight: 900;
   letter-spacing: 0.08em;
-  line-height: 1;
+  line-height: 1.2;
+  padding-top: 2px;
   color: var(--cream);
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.3);
 }
 
 .brand span {
+  margin-left: 0.1em;
   color: var(--teal);
 }
 
@@ -248,7 +317,7 @@ button {
 
 .clock-sub {
   margin-top: 4px;
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted-2);
@@ -271,15 +340,15 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 8px;
-  letter-spacing: 0.12em;
-  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  color: #c9d9d3;
   margin-bottom: 4px;
 }
 
 .meter-value,
 .risk-head span:last-child {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--text);
   letter-spacing: 0;
@@ -287,9 +356,9 @@ button {
 
 .meter-track,
 .risk-track {
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.15);
   overflow: hidden;
 }
 
@@ -402,8 +471,8 @@ button {
   display: flex;
   gap: 8px;
   align-items: center;
-  color: var(--muted-2);
-  font-size: 10px;
+  color: #b9cbc5;
+  font-size: 10.5px;
   letter-spacing: 0.02em;
   z-index: 10;
   pointer-events: none;
@@ -453,15 +522,15 @@ button {
 }
 
 .toast {
-  padding: 10px 13px;
+  padding: 11px 14px;
   border-radius: 10px;
-  background: rgba(16, 27, 34, 0.96);
+  background: rgba(10, 20, 26, 0.98);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--muted-2);
+  border-left: 3px solid #a9beb8;
   color: var(--text);
-  font-size: 12px;
-  line-height: 1.4;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+  font-size: 12.5px;
+  line-height: 1.45;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
 }
 
 .toast-good {
@@ -598,18 +667,18 @@ button {
   align-items: flex-start;
   gap: 11px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 11px 13px;
   text-align: left;
-  background: rgba(27, 45, 55, 0.72);
-  border: 1px solid rgba(173, 204, 197, 0.14);
+  background: rgba(31, 52, 63, 0.94);
+  border: 1px solid rgba(190, 220, 212, 0.24);
   border-radius: 10px;
   transition: background 0.14s ease, border-color 0.14s ease,
     transform 0.14s ease;
 }
 
 .option:hover {
-  background: rgba(38, 62, 73, 0.92);
-  border-color: rgba(127, 208, 194, 0.42);
+  background: rgba(45, 76, 88, 0.98);
+  border-color: rgba(143, 224, 208, 0.65);
   transform: translateX(2px);
 }
 
@@ -635,21 +704,21 @@ button {
 }
 
 .option-label {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.4;
 }
 
 .option-hint {
-  font-size: 11px;
-  color: var(--muted);
-  line-height: 1.35;
+  font-size: 11.5px;
+  color: #c2d2cc;
+  line-height: 1.4;
 }
 
 .dialogue-foot {
   margin-top: 11px;
-  font-size: 10px;
-  color: var(--muted-2);
+  font-size: 10.5px;
+  color: #a9beb8;
   letter-spacing: 0.03em;
 }
 
@@ -702,10 +771,10 @@ button {
 
 .panel-sub {
   margin: 0;
-  color: var(--muted);
-  font-size: 12.5px;
+  color: #c2d2cc;
+  font-size: 13px;
   max-width: 620px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .panel-head-right {
@@ -787,6 +856,10 @@ button {
   color: var(--muted);
 }
 
+.touch-only {
+  display: none;
+}
+
 /* ------------------------------------------------------------------- board */
 
 .board-columns {
@@ -812,15 +885,15 @@ button {
 
 .column-head h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 0.01em;
 }
 
 .column-head span {
   display: block;
   margin-top: 2px;
-  font-size: 9px;
-  color: var(--muted-2);
+  font-size: 9.5px;
+  color: #a9beb8;
   letter-spacing: 0.03em;
 }
 
@@ -840,11 +913,11 @@ button {
 
 .empty-column {
   padding: 18px 8px;
-  border: 1px dashed rgba(173, 204, 197, 0.14);
+  border: 1px dashed rgba(190, 220, 212, 0.2);
   border-radius: 9px;
   text-align: center;
-  color: var(--muted-2);
-  font-size: 11px;
+  color: #a9beb8;
+  font-size: 11.5px;
 }
 
 .board-card {
@@ -918,8 +991,8 @@ button {
 
 .board-card h4 {
   margin: 7px 0 5px;
-  font-size: 13px;
-  line-height: 1.3;
+  font-size: 14px;
+  line-height: 1.35;
   letter-spacing: -0.005em;
 }
 
@@ -927,8 +1000,8 @@ button {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 9.5px;
-  color: var(--muted);
+  font-size: 10.5px;
+  color: #b9cbc5;
 }
 
 .due {
@@ -966,10 +1039,9 @@ button {
 
 .card-note {
   margin: 0 0 8px;
-  font-size: 10.5px;
-  line-height: 1.38;
-  color: var(--muted);
-  font-style: italic;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #b9cbc5;
 }
 
 .card-actions {
@@ -1082,9 +1154,9 @@ button {
 .fact p,
 .field-note p {
   margin: 0;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.45;
+  color: #b9cbc5;
+  font-size: 11.5px;
+  line-height: 1.5;
 }
 
 .loose-list {
@@ -1168,9 +1240,9 @@ button {
 
 .recent-item p {
   margin: 0;
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+  color: #b9cbc5;
 }
 
 .recent-item.tone-good .recent-time {
@@ -1202,13 +1274,13 @@ button {
 }
 
 .field-note.locked {
-  opacity: 0.45;
-  background: rgba(255, 255, 255, 0.02);
+  opacity: 0.68;
+  background: rgba(255, 255, 255, 0.025);
   border-style: dashed;
 }
 
 .field-note.locked h4 {
-  color: var(--muted-2);
+  color: #a9beb8;
 }
 
 /* ------------------------------------------------------------------ ending */
@@ -1329,11 +1401,11 @@ button {
   margin: 22px 0;
   padding: 14px 16px;
   border-left: 3px solid var(--amber);
-  background: rgba(242, 193, 92, 0.06);
+  background: rgba(255, 211, 110, 0.08);
   border-radius: 0 10px 10px 0;
-  font-size: 14.5px;
-  line-height: 1.5;
-  color: #f0e6cf;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #fff6e0;
 }
 
 .ending-stats {
@@ -1352,15 +1424,15 @@ button {
 
 .ending-stat span {
   display: block;
-  font-size: 7.5px;
-  letter-spacing: 0.1em;
+  font-size: 8.5px;
+  letter-spacing: 0.09em;
   color: var(--muted-2);
   text-transform: uppercase;
   margin-bottom: 4px;
 }
 
 .ending-stat strong {
-  font-size: 18px;
+  font-size: 19px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1439,9 +1511,9 @@ button {
 
 .retro-line p {
   margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #d7e0da;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #eaf2ed;
 }
 
 .lessons {
@@ -1514,9 +1586,9 @@ button {
 
 .ending-foot {
   margin: 18px 0 0;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
-  color: var(--muted-2);
+  color: #a9beb8;
   border-top: 1px solid var(--line);
   padding-top: 12px;
 }
@@ -1642,5 +1714,578 @@ button {
   }
   .ending-stats {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------- touch / phone */
+/*
+ * The phone layout is deliberately louder: larger type, more contrast, 44px
+ * tap targets, a scrollable dialogue, and a scene camera that follows the
+ * player so the office still reads at a narrow aspect ratio.
+ */
+@media (max-width: 900px), (pointer: coarse) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+
+  .hud-top {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .brand {
+    font-size: 20px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .clock-block {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 2px 0 0 4px;
+  }
+
+  .clock {
+    font-size: 12px;
+    letter-spacing: 0.06em;
+  }
+
+  .objective {
+    margin-top: 3px;
+    font-size: 14px;
+    line-height: 1.35;
+    max-width: none;
+  }
+
+  .clock-sub {
+    margin-top: 2px;
+    font-size: 10px;
+  }
+
+  .meters {
+    order: 3;
+    flex: 1 1 100%;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    background: rgba(8, 16, 21, 0.94);
+  }
+
+  .hud-top::before {
+    inset: -10px -10px -24px;
+  }
+
+  .meter-head,
+  .risk-head {
+    font-size: 10px;
+    margin-bottom: 3px;
+  }
+
+  .meter-value,
+  .risk-head span:last-child {
+    font-size: 13px;
+  }
+
+  .meter-track,
+  .risk-track {
+    height: 8px;
+  }
+
+  .hud-actions {
+    bottom: 12px;
+    right: 10px;
+    gap: 6px;
+  }
+
+  .hud-button {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .hud-button-key {
+    display: none;
+  }
+
+  .wip-pill {
+    font-size: 10px;
+  }
+
+  .hud-footer {
+    display: none;
+  }
+
+  .interact-prompt {
+    bottom: 68px;
+    max-width: calc(100vw - 20px);
+    padding: 10px 15px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .toast-stack {
+    top: 196px;
+    width: calc(100vw - 20px);
+  }
+
+  .toast {
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
+  .dialogue-layer {
+    padding: 8px;
+  }
+
+  .dialogue {
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+
+  .portrait {
+    width: 44px;
+    height: 44px;
+    flex-basis: 44px;
+    border-radius: 11px;
+    font-size: 16px;
+  }
+
+  .speaker-row strong {
+    font-size: 18px;
+  }
+
+  .speaker-role {
+    font-size: 11px;
+  }
+
+  .slack-chip,
+  .final-chip {
+    font-size: 9px;
+  }
+
+  .dialogue-text {
+    margin: 8px 0 12px;
+    font-size: 18px;
+    line-height: 1.55;
+  }
+
+  .option {
+    min-height: 48px;
+    padding: 12px;
+    gap: 0;
+  }
+
+  .option-key {
+    display: none;
+  }
+
+  .option-label {
+    font-size: 16px;
+  }
+
+  .option-hint {
+    font-size: 13px;
+  }
+
+  .dialogue-foot {
+    font-size: 11px;
+  }
+
+  .overlay {
+    padding: 8px;
+    align-items: flex-start;
+  }
+
+  .panel {
+    max-height: 94vh;
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .panel h2 {
+    font-size: 26px;
+  }
+
+  .panel-sub {
+    font-size: 13.5px;
+  }
+
+  .panel-head {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .close-button {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+  }
+
+  .wip-big {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 6px 9px;
+  }
+
+  .wip-big strong {
+    font-size: 22px;
+  }
+
+  .wip-big span {
+    white-space: nowrap;
+    font-size: 8px;
+  }
+
+  .desktop-only {
+    display: none;
+  }
+
+  .touch-only {
+    display: inline;
+  }
+
+  .board-columns {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .board-column {
+    min-height: 0;
+  }
+
+  .board-card h4 {
+    font-size: 15px;
+  }
+
+  .card-meta {
+    font-size: 10.5px;
+  }
+
+  .card-note {
+    font-size: 12px;
+  }
+
+  .tag {
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+
+  .work-button,
+  .move-row button {
+    min-height: 42px;
+    padding: 9px 11px;
+    font-size: 11px;
+  }
+
+  .notebook-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .recent-list {
+    grid-template-columns: 1fr;
+  }
+
+  .recent-item p {
+    font-size: 12px;
+  }
+
+  .recent-time {
+    flex-basis: 58px;
+    font-size: 9px;
+  }
+
+  .fact p,
+  .field-note p {
+    font-size: 12.5px;
+  }
+
+  .ending-layer {
+    padding: 12px 8px 40px;
+  }
+
+  .ending {
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .ending-archetype {
+    font-size: 28px;
+  }
+
+  .ending h1 {
+    font-size: 18px;
+  }
+
+  .ending-demo {
+    margin: 16px 0;
+    font-size: 15px;
+  }
+
+  .ending-stats {
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  .ending-stat strong {
+    font-size: 20px;
+  }
+
+  .retro-list {
+    grid-template-columns: 1fr;
+  }
+
+  .retro-line p {
+    font-size: 13px;
+  }
+
+  .retro-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .lessons ul {
+    grid-template-columns: 1fr;
+  }
+
+  .ending-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .primary-button,
+  .secondary-button {
+    min-height: 48px;
+    width: 100%;
+  }
+
+  .ending-seed {
+    margin-left: 0;
+    text-align: center;
+  }
+
+  .npc-label {
+    padding: 4px 8px 3px;
+    border-radius: 6px;
+  }
+
+  .npc-label strong {
+    font-size: 12.5px;
+  }
+
+  .npc-label span {
+    display: none;
+  }
+
+  .npc-mood {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+
+  .player-label {
+    font-size: 9px;
+    padding: 3px 7px;
+  }
+
+  .board-label,
+  .coffee-label,
+  .desk-label,
+  .wall-label {
+    display: none;
+  }
+}
+
+/* Phones held sideways get a compact HUD, a three-column board and a shorter
+   dialogue sheet. The scene camera follows the player, so the office stays
+   legible even when the viewport is only ~390px tall. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hud-top {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  .hud-top::before {
+    inset: -8px -8px -18px;
+  }
+
+  .brand {
+    font-size: 18px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .clock-block {
+    order: 0;
+    flex: 1 1 auto;
+    padding: 0 0 0 4px;
+  }
+
+  .clock {
+    font-size: 11px;
+  }
+
+  .objective {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .clock-sub {
+    display: none;
+  }
+
+  .meters {
+    order: 0;
+    flex: 0 0 280px;
+    padding: 6px 8px;
+    gap: 4px 8px;
+  }
+
+  .meter-head,
+  .risk-head {
+    font-size: 8.5px;
+    margin-bottom: 2px;
+  }
+
+  .meter-value,
+  .risk-head span:last-child {
+    font-size: 10px;
+  }
+
+  .meter-track,
+  .risk-track {
+    height: 6px;
+  }
+
+  .toast-stack {
+    top: 100px;
+    width: min(420px, calc(100vw - 20px));
+  }
+
+  .toast {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .hud-actions {
+    bottom: 8px;
+  }
+
+  .hud-button {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .interact-prompt {
+    bottom: 58px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .dialogue-layer {
+    padding: 6px;
+  }
+
+  .dialogue {
+    max-height: 92vh;
+    gap: 8px;
+    padding: 12px;
+    flex-direction: row;
+  }
+
+  .portrait {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+    font-size: 14px;
+  }
+
+  .dialogue-text {
+    margin: 6px 0 8px;
+    font-size: 16px;
+  }
+
+  .option {
+    min-height: 40px;
+    padding: 9px 11px;
+  }
+
+  .option-label {
+    font-size: 14px;
+  }
+
+  .option-hint {
+    font-size: 11.5px;
+  }
+
+  .overlay {
+    padding: 6px;
+  }
+
+  .panel {
+    max-height: 96vh;
+    padding: 12px;
+  }
+
+  .panel h2 {
+    font-size: 22px;
+  }
+
+  .board-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .notebook-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ending-layer {
+    padding: 8px;
+  }
+
+  .ending {
+    padding: 16px;
+  }
+
+  .ending-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .retro-list {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lessons ul {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .ending-actions {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .primary-button,
+  .secondary-button {
+    width: auto;
   }
 }

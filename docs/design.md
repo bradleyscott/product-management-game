@@ -320,6 +320,13 @@ See `docs/slice.md` for the harness, the policies and the current results.
   Never make the player walk to a menu.
 - The day clock has a shape: window light, a wall clock, the office going quiet
   before the demo.
+- Typography: **Silkscreen** for HUD labels, tags, buttons and the logo;
+  **Pixelify Sans** for dialogue and body copy. Both are open-source pixel
+  fonts, bundled with the game so there is no font-CDN dependency.
+- Mobile: the camera follows the player on narrow screens, the HUD reflows,
+  dialogue becomes a scrollable sheet, touch targets are at least 44px, and the
+  scene labels shrink to names plus the `!` marker. The goal is legibility, not
+  a shrunken desktop UI.
 
 The three.js layer is deliberately the **last** risky thing, because it cannot
 make a boring loop fun. The loop was built and simulated in text first.

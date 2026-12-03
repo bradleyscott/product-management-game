@@ -103,7 +103,7 @@ export function Board({ state, onClose, onWork, onMove }: Props) {
           <div className="panel-head-right">
             <div className={`wip-big ${wip > 3 ? 'warn' : ''}`}>
               <strong>{wip}</strong>
-              <span>/ 3 in Now</span>
+              <span>/ 3</span>
             </div>
             <button className="close-button" onClick={onClose} aria-label="Close board">
               ✕
@@ -150,7 +150,8 @@ export function Board({ state, onClose, onWork, onMove }: Props) {
 
         <footer className="panel-foot">
           <span>Work a block to make progress. Cards in Next and Later do not move themselves.</span>
-          <span className="foot-hint">Click outside or press B to close.</span>
+          <span className="foot-hint desktop-only">Click outside or press B to close.</span>
+          <span className="foot-hint touch-only">Tap ✕ to close.</span>
         </footer>
       </div>
     </div>
