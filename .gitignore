@@ -1,0 +1,14 @@
+# OS noise
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build output and dependencies (whichever stack lands here)
+node_modules/
+dist/
+build/
+__pycache__/
+.venv/
