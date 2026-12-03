@@ -44,6 +44,10 @@ export function Hud({ state, onBoard, onNotebook }: Props) {
   const risk = state.riskRevealed ? Math.round(state.risk) : null;
   const riskClass =
     risk === null ? 'unknown' : risk > 55 ? 'high' : risk > 35 ? 'mid' : 'low';
+  const blocksLeft =
+    state.day === 3
+      ? Math.max(0, 4 - state.block)
+      : Math.max(0, 5 - state.block);
 
   return (
     <>
@@ -55,6 +59,15 @@ export function Hud({ state, onBoard, onNotebook }: Props) {
         <div className="clock-block">
           <div className="clock">{getTimeLabel(state)}</div>
           <div className="objective">{getObjective(state)}</div>
+          <div className="clock-sub">
+            {state.ended
+              ? 'The week is over.'
+              : state.day === 3
+                ? blocksLeft > 0
+                  ? `${blocksLeft} blocks until the demo`
+                  : 'The demo is starting'
+                : `${blocksLeft} ${blocksLeft === 1 ? 'block' : 'blocks'} left today`}
+          </div>
         </div>
         <div className="meters">
           {METER_META.map((m) => (

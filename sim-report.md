@@ -5,11 +5,11 @@ Generated from **1000 seeds per policy** (6000 runs). Deterministic engine, no U
 ## random
 
 - Resolved: **100.0%** · S/A: **0.1%** · S/A/B: **4.0%**
-- Avg score: **30.1** · avg actions: 28.2 · avg decisions: 14.2
-- Avg meters: team 60, customer 46, exec 43, energy 48
-- Avg risk: **44** · avg design debt: 4 · avg demo cards: 1.03
+- Avg score: **31.3** · avg actions: 28.2 · avg decisions: 14.2
+- Avg meters: team 60, customer 47, exec 43, energy 48
+- Avg risk: **43** · avg design debt: 4 · avg demo cards: 1.03
 - Avg day reached: 3.00
-- Endings: The Survivor 27.2% · The Ghost 23.7% · The Firefighter 18.9% · The Gambler 9.6% · The Operator 8.9% · The People Pleaser 6.5% · The Visionary 5.2%
+- Endings: The Survivor 27.5% · The Ghost 23.7% · The Firefighter 18.4% · The Gambler 9.6% · The Operator 8.9% · The People Pleaser 6.5% · The Visionary 5.4%
 
 ## pleaser
 
@@ -60,14 +60,14 @@ Generated from **1000 seeds per policy** (6000 runs). Deterministic engine, no U
 
 | Archetype | random | pleaser | greedy | pm | careful | visionary |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| The Firefighter | 18.9% | 0.0% | 0.0% | 0.0% | 0.0% | 11.2% |
+| The Firefighter | 18.4% | 0.0% | 0.0% | 0.0% | 0.0% | 11.2% |
 | The Gambler | 9.6% | 0.0% | 100.0% | 45.8% | 0.0% | 13.7% |
 | The Ghost | 23.7% | 45.8% | 0.0% | 0.0% | 0.0% | 31.4% |
 | The Operator | 8.9% | 0.0% | 0.0% | 8.6% | 100.0% | 0.0% |
 | The People Pleaser | 6.5% | 54.2% | 0.0% | 0.0% | 0.0% | 0.0% |
-| The Survivor | 27.2% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+| The Survivor | 27.5% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
 | The Synthesizer | 0.0% | 0.0% | 0.0% | 45.6% | 0.0% | 0.0% |
-| The Visionary | 5.2% | 0.0% | 0.0% | 0.0% | 0.0% | 43.7% |
+| The Visionary | 5.4% | 0.0% | 0.0% | 0.0% | 0.0% | 43.7% |
 
 ## What the PM bot completed
 

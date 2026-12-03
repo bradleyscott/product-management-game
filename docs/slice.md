@@ -170,7 +170,7 @@ needs humans.
 
 | Policy | S/A | S/A/B | Avg score | Avg risk | Common endings |
 |---|---:|---:|---:|---:|---|
-| random | 0.1% | 4.0% | 30.0 | 44 | Survivor 27%, Ghost 24% |
+| random | 0.1% | 4.0% | 31.3 | 43 | Survivor 28%, Ghost 24% |
 | pleaser | 0.0% | 0.0% | −3.8 | 62 | People Pleaser 54%, Ghost 46% |
 | greedy | 0.0% | 35.1% | 98.9 | 40 | Gambler 100% |
 | pm | 45.6% | 93.2% | 137.3 | 19 | Synthesizer 46%, Gambler 46% |

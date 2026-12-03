@@ -99,6 +99,32 @@ function advanceCard(s: GameState, id: string, amount: number): void {
     if (id === 'onboarding-spike') {
       s.facts.tom_value_density = true;
     }
+    if (id === 'investigate-fp') {
+      s.facts.fp_concentrated = true;
+      addLog(s, 'Notebook: One noisy format', 'story');
+    }
+    if (id === 'meridian-tuning') {
+      s.meters.customer = clamp(s.meters.customer + 4);
+      s.flags.meridian_fixed = true;
+      addLog(
+        s,
+        'Meridian is happy. The root cause is still there, waiting.',
+        'good',
+      );
+    }
+    if (id === 'incident') {
+      s.meters.customer = clamp(s.meters.customer + 5);
+      s.risk = clamp(s.risk - 5);
+      addLog(
+        s,
+        'The incident is contained. The customer is still shaken.',
+        'good',
+      );
+    }
+    if (id === 'board-preread') {
+      s.meters.exec = clamp(s.meters.exec + 4);
+      addLog(s, 'Dana has the pre-read. She even says thanks.', 'good');
+    }
   }
 }
 

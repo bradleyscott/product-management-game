@@ -1,4 +1,4 @@
-import { DAY_NAMES } from '../engine/game';
+import { BLOCK_TIMES, DAY_NAMES } from '../engine/game';
 import { FACT_INFO, FIELD_NOTES } from '../engine/content';
 import type { GameState } from '../engine/types';
 
@@ -76,6 +76,27 @@ export function Notebook({ state, onClose }: Props) {
                   </div>
                 </div>
               ))}
+            </div>
+          </section>
+
+          <section className="recent">
+            <div className="notebook-section-head">
+              <h3>Recently</h3>
+              <span>the week so far</span>
+            </div>
+            <div className="recent-list">
+              {state.log
+                .slice(-8)
+                .reverse()
+                .map((l) => (
+                  <div key={l.id} className={`recent-item tone-${l.tone}`}>
+                    <span className="recent-time">
+                      {DAY_NAMES[Math.min(l.day - 1, DAY_NAMES.length - 1)].slice(0, 3)} ·{' '}
+                      {BLOCK_TIMES[Math.min(l.block, BLOCK_TIMES.length - 1)]}
+                    </span>
+                    <p>{l.text}</p>
+                  </div>
+                ))}
             </div>
           </section>
 
