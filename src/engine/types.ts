@@ -72,6 +72,7 @@ export interface Pending {
   text: string;
   options: ResolvedOption[];
   costsBlock: boolean;
+  cancellable: boolean;
   slack?: boolean;
 }
 
@@ -126,4 +127,5 @@ export type Action =
   | { type: 'work'; cardId: string }
   | { type: 'moveCard'; cardId: string; column: Column }
   | { type: 'coffee' }
+  | { type: 'cancel' }
   | { type: 'reset'; seed: number };

@@ -204,6 +204,31 @@ and a rough-edge incident lands at the worst moment. If the player overrides
 Tom repeatedly, he stops volunteering ideas, and the player loses their best
 source of differentiation.
 
+### Guidance without a railroad
+
+The first build gave every available character the same exclamation mark. That
+was true to an office and useless to a new player. The slice now gives the
+player **one lead at a time**:
+
+- the briefing card at the top names a suggested next step and the time left;
+- one character carries a yellow `!`; the others carry a dim `•` to show they
+  still have something to say;
+- the Board button pulses when the next step is a card;
+- the debrief after every conversation shows the exact trust/risk/energy
+  deltas, any new cards or notebook facts, and the next suggestion.
+
+All of it is advice, not a lock. The player can ignore the lead, talk to the
+other dotted characters, or open the board and choose differently.
+
+Two other pieces of respect for the player's time:
+
+- **Leave for now** (or Esc) ends a conversation before choosing. It costs no
+  time, trust or energy, and the beat stays available. This is what lets a
+  player say "I want to hear from Iris before I decide what to tell Tom."
+- **Autosave** writes the run to local storage after every action and when the
+  tab is hidden. A phone discarding a background tab should not erase the
+  week.
+
 ---
 
 ## 6. The week

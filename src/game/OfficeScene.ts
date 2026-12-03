@@ -20,6 +20,7 @@ interface NpcView {
   group: THREE.Group;
   baseY: number;
   phase: number;
+  label: HTMLDivElement;
   mood: HTMLDivElement;
   ring: THREE.Mesh;
   hit: THREE.Mesh;
@@ -214,6 +215,7 @@ export class OfficeScene {
   private lastPos = new THREE.Vector3();
   private follow = false;
   private touch = false;
+  private focusActor: ActorId | null = null;
 
   constructor(container: HTMLElement, callbacks: SceneCallbacks) {
     this.container = container;
@@ -794,6 +796,7 @@ export class OfficeScene {
         group,
         baseY: 0,
         phase: Math.random() * Math.PI * 2,
+        label: name,
         mood,
         ring,
         hit,
@@ -1176,16 +1179,29 @@ export class OfficeScene {
     }
     for (const [actor, npc] of this.npcs) {
       const fresh = hasNewBeat(state, actor);
-      npc.mood.textContent = state.ended ? '' : fresh ? '!' : '…';
-      npc.mood.dataset.fresh = fresh ? 'true' : 'false';
+      const focus = actor === this.focusActor;
+      npc.mood.textContent = state.ended
+        ? ''
+        : focus
+          ? '!'
+          : fresh
+            ? '•'
+            : '…';
+      npc.mood.dataset.fresh = focus ? 'true' : 'false';
+      npc.mood.dataset.available = fresh ? 'true' : 'false';
       npc.mood.dataset.actor = actor;
+      npc.label.dataset.focus = focus ? 'true' : 'false';
       // A small amount of body language: worried people lean a little.
-      const info = ACTORS[actor];
       let lean = 0;
       if (actor === 'priya' && state.meters.team < 45) lean = -0.05;
       if (actor === 'nadia' && state.meters.customer < 45) lean = 0.05;
       npc.group.rotation.z = lean;
     }
+  }
+
+  setFocusActor(actor: ActorId | null) {
+    if (this.focusActor === actor) return;
+    this.focusActor = actor;
   }
 
   debug() {

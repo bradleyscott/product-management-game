@@ -19,9 +19,16 @@ one week, one product story, one office. The point is to test whether the
 - **Twelve cards** covering the demo, privacy, promises, board work and an
   incident. Costs vary by seed.
 - **Three acts** in one week: ambiguity → squeeze → ship/cut.
-- **A retro and eight archetype endings**, generated from the actual state.
+- **A retro and nine archetype endings**, generated from the actual state.
 - **A responsive desktop/mobile layout** with a follow camera, 44px touch
   targets, larger type and a scrollable dialogue on small screens.
+- **Autosave/resume** in `localStorage`, including mid-conversation state.
+- **A post-conversation debrief** with trust/risk/energy deltas, new cards and
+  notebook facts, plus a "next" suggestion.
+- **A one-lead-at-a-time hint system**: one `!` focus, `•` for other available
+  people, and a pulsing Board button when the next step is a card.
+- **A free "leave for now"** option in every initial conversation, so you can
+  gather more information before choosing.
 - **A seeded engine** and a headless simulator with six policies.
 
 Run time: **15–20 minutes** for a first run, ~10–12 on replay. The first
@@ -222,7 +229,8 @@ These are structure checks. A game can hit every metric and still be boring.
 ## 7. What is deliberately out
 
 - Full quarter or multi-quarter progression.
-- Meta unlocks, save games, accounts, sharing backend.
+- Meta unlocks, accounts, cloud saves, multiple save slots or a sharing backend.
+  (The slice autosaves one local run.)
 - Voice, music, sound design (the slice has none).
 - Final art, animation, character portraits.
 - Mobile polish beyond the current responsive layout and tap controls: a
@@ -244,14 +252,17 @@ npm run sim      # headless balance report -> sim-report.md
 ```
 
 Controls: **WASD / arrows** or click to move, **E** interact, **B** board,
-**N** notebook, **1–5** choose a dialogue option, **Esc** close an overlay.
+**N** notebook, **1–5** choose a dialogue option, **Esc** leave a conversation
+before choosing or close an overlay. The top-right of every conversation also
+has **Leave for now**; it costs no time, trust or energy.
 On touch: tap the floor to move, tap people or objects to interact, and use the
 Board/Notebook buttons. Add `?seed=12345` to the URL to replay a specific week.
-"Run it back" generates a new seed.
+"Run it back" generates a new seed. Progress autosaves locally after every
+action and when the tab is hidden; reopening the page resumes the same week.
 
 The dev-only `window.__shipit` hook exposes the current state, dispatch,
-`hasNewBeat`, `getWip` and the office scene. It is used by the Playwright
-scripts and is not part of the production build.
+`hasNewBeat`, `getWip`, `getNextHint` and the office scene. It is used by the
+Playwright scripts and is not part of the production build.
 
 ---
 

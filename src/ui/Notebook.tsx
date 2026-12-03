@@ -34,6 +34,21 @@ export function Notebook({ state, onClose }: Props) {
           </button>
         </header>
 
+        <div className="legend">
+          <span>
+            <i className="legend-mark bang">!</i> next recommended
+          </span>
+          <span>
+            <i className="legend-mark dot">•</i> has something to say
+          </span>
+          <span>
+            <i className="legend-mark ellipsis">…</i> nothing new
+          </span>
+          <span>
+            <i className="legend-mark board">BOARD</i> work waiting
+          </span>
+        </div>
+
         <div className="notebook-grid">
           <section>
             <div className="notebook-section-head">

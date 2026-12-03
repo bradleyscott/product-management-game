@@ -199,6 +199,7 @@ function buildPending(
   s: GameState,
   beat: BeatDef,
   costsBlock: boolean,
+  cancellable: boolean,
 ): Pending {
   const info = ACTORS[beat.actor];
   const raw =
@@ -223,6 +224,7 @@ function buildPending(
         ? options
         : [{ label: 'Back to work', effects: [] }],
     costsBlock,
+    cancellable,
     slack: beat.actor === 'dana',
   };
 }
@@ -267,7 +269,7 @@ export function createGame(seed = Date.now() >>> 0): GameState {
   addLog(s, 'Monday. 9:00am. The week begins.', 'story');
 
   const intro = getBeatById('intro');
-  if (intro) s.pending = buildPending(s, intro, false);
+  if (intro) s.pending = buildPending(s, intro, false, false);
   return s;
 }
 
@@ -288,6 +290,7 @@ function genericBeat(s: GameState, actor: ActorId): Pending {
         : 'Nothing new right now. They are heads-down.',
     options: [{ label: 'Leave them to it', effects: [] }],
     costsBlock: false,
+    cancellable: false,
   };
 }
 
@@ -308,7 +311,7 @@ function resolveOption(s: GameState, index: number): GameState {
   if (option.next) {
     const next = getBeatById(option.next);
     if (next) {
-      s.pending = buildPending(s, next, pending.costsBlock);
+      s.pending = buildPending(s, next, pending.costsBlock, false);
       return s;
     }
   }
@@ -417,10 +420,10 @@ function endDay(s: GameState): void {
       s.risk = clamp(s.risk + 5);
     }
     const beat = getBeatById('dana-d3');
-    if (beat) s.pending = buildPending(s, beat, false);
+    if (beat) s.pending = buildPending(s, beat, false, false);
   } else {
     const beat = getBeatById('dana-d2');
-    if (beat) s.pending = buildPending(s, beat, false);
+    if (beat) s.pending = buildPending(s, beat, false, false);
   }
   addLog(s, `${DAY_NAMES[s.day - 1]}. 9:00am.`, 'story');
 }
@@ -616,6 +619,7 @@ function startDemo(s: GameState): void {
     text,
     options,
     costsBlock: false,
+    cancellable: false,
   };
   s.flags.demo_started = true;
   addLog(s, '4:30pm. The demo begins.', 'story');
@@ -653,6 +657,11 @@ export function performAction(state: GameState, action: Action): GameState {
   const s: GameState = structuredClone(state);
   if (s.ended) return s;
 
+  if (action.type === 'cancel') {
+    if (s.pending?.cancellable) s.pending = null;
+    return s;
+  }
+
   if (action.type === 'option') {
     return resolveOption(s, action.index);
   }
@@ -669,7 +678,7 @@ export function performAction(state: GameState, action: Action): GameState {
         s.pending = genericBeat(s, actor);
         return s;
       }
-      s.pending = buildPending(s, beat, !beat.free);
+      s.pending = buildPending(s, beat, !beat.free, true);
       return s;
     }
     case 'work': {
@@ -708,14 +717,253 @@ export function getTimeLabel(s: GameState): string {
   return `${day} · ${time}`;
 }
 
+export type HintTarget = 'talk' | 'board' | 'coffee' | 'none';
+
+export interface NextHint {
+  actor: ActorId | null;
+  target: HintTarget;
+  title: string;
+  body: string;
+}
+
+function openCard(s: GameState, id: string): boolean {
+  const card = s.cards.find((c) => c.id === id);
+  return !!card && card.progress < card.cost;
+}
+
+function doneCard(s: GameState, id: string): boolean {
+  const card = s.cards.find((c) => c.id === id);
+  return !!card && card.progress >= card.cost;
+}
+
+function privacyIsSafe(s: GameState): boolean {
+  return (
+    doneCard(s, 'privacy-anonymize') ||
+    doneCard(s, 'synthetic-data') ||
+    !!s.flags.consent_granted ||
+    !!s.flags.no_data
+  );
+}
+
+export function getNextHint(s: GameState): NextHint {
+  if (s.ended) {
+    return {
+      actor: null,
+      target: 'none',
+      title: 'The week is over.',
+      body: 'Read the retro, then run it back with a different choice.',
+    };
+  }
+  if (s.pending?.id === 'demo') {
+    return {
+      actor: null,
+      target: 'none',
+      title: 'The room is waiting.',
+      body: 'Pick the story you can stand behind.',
+    };
+  }
+
+  const has = (actor: ActorId) => !!getBeatForActor(s, actor);
+  const privacySafe = privacyIsSafe(s);
+
+  if (s.day >= 2 && !privacySafe) {
+    if (openCard(s, 'privacy-anonymize') || openCard(s, 'synthetic-data')) {
+      return {
+        actor: null,
+        target: 'board',
+        title: 'Finish the privacy card',
+        body: 'Choosing the safe option is not the same as doing it. Open the board and spend a block.',
+      };
+    }
+    if (has('ruth')) {
+      return {
+        actor: 'ruth',
+        target: 'talk',
+        title: 'Talk to Ruth about the demo data',
+        body: 'You cannot show live customer data without consent or anonymisation. A privacy choice is not a completed card.',
+      };
+    }
+  }
+
+  if (s.day === 2 && openCard(s, 'board-preread')) {
+    return {
+      actor: null,
+      target: 'board',
+      title: 'Work the board pre-read',
+      body: 'Dana needs it by 5pm. Open the board, move it to Now, and spend a block.',
+    };
+  }
+
+  if (openCard(s, 'incident')) {
+    return {
+      actor: null,
+      target: 'board',
+      title: 'Contain the false-positive incident',
+      body: 'Customer Success is fielding calls. Work the incident card before the demo.',
+    };
+  }
+
+  if (openCard(s, 'trust-fix')) {
+    return {
+      actor: null,
+      target: 'board',
+      title: 'Work the confidence-score fix',
+      body: 'Priya is blocked. The honest demo needs this card finished.',
+    };
+  }
+
+  if (
+    openCard(s, 'onboarding-slice') &&
+    (s.flags.onboarding_is_key || s.facts.onboarding_churn_driver)
+  ) {
+    return {
+      actor: null,
+      target: 'board',
+      title: 'Finish the onboarding slice',
+      body: 'The room wants the human story. One more block makes it land.',
+    };
+  }
+
+  if (s.day >= 2 && openCard(s, 'ai-demo')) {
+    return {
+      actor: null,
+      target: 'board',
+      title: 'Work the AI triage demo',
+      body: 'This is the core of Wednesday. Open the board and spend a block.',
+    };
+  }
+
+  if (s.day === 3) {
+    const lateDemo = s.cards
+      .filter((c) => c.tag === 'demo' && c.progress < c.cost)
+      .sort((a, b) => b.value - a.value)[0];
+    if (lateDemo) {
+      return {
+        actor: null,
+        target: 'board',
+        title: `Work on ${lateDemo.title}`,
+        body: 'The demo is close. Spend the block on the thing you will actually show.',
+      };
+    }
+  }
+
+  if (s.day === 1) {
+    if (has('nadia') && !s.usedBeats['nadia-d1']) {
+      return {
+        actor: 'nadia',
+        target: 'talk',
+        title: 'Talk to Nadia',
+        body: 'She is waiting by the kitchen with a customer problem. Find out how big it really is.',
+      };
+    }
+    if (has('priya') && !s.facts.confidence_scores_broken) {
+      return {
+        actor: 'priya',
+        target: 'talk',
+        title: 'Talk to Priya',
+        body: 'The demo is hiding something. Ask what is on her screen.',
+      };
+    }
+    if (has('tom') && !s.flags.tom_negotiated && !s.flags.tom_vision_approved && !s.flags.tom_overridden && !s.flags.tom_deferred) {
+      return {
+        actor: 'tom',
+        target: 'talk',
+        title: 'Talk to Tom about scope',
+        body: 'The onboarding vision is three weeks. Find the version that earns its cost.',
+      };
+    }
+    if (
+      has('ruth') &&
+      !s.flags.privacy_handled &&
+      !s.flags.privacy_ignored &&
+      !s.flags.consent_requested &&
+      !s.flags.synthetic
+    ) {
+      return {
+        actor: 'ruth',
+        target: 'talk',
+        title: 'Answer Ruth about the demo data',
+        body: 'The demo uses live customer reports. Decide what to do before Wednesday.',
+      };
+    }
+    if (has('iris') && !s.facts.onboarding_churn_driver) {
+      return {
+        actor: 'iris',
+        target: 'talk',
+        title: 'Ask Iris what is driving churn',
+        body: 'The usage data may tell a different story from the tickets.',
+      };
+    }
+    if (has('marcus') && !s.flags.overpromised && !s.flags.said_no_sales && !s.flags.marcus_waiting) {
+      return {
+        actor: 'marcus',
+        target: 'talk',
+        title: 'Talk to Marcus before he promises SSO',
+        body: 'Sales will sell whatever you let them. Find out what Meridian actually needs.',
+      };
+    }
+  }
+
+  if (s.day === 2 && has('nadia')) {
+    return {
+      actor: 'nadia',
+      target: 'talk',
+      title: 'Check in with Nadia',
+      body: 'The renewal call is close. She needs a story she can tell.',
+    };
+  }
+
+  if (wipCount(s) > 3) {
+    return {
+      actor: null,
+      target: 'board',
+      title: 'The board is over WIP',
+      body: 'Move a card to Next or Later. Every extra card is a context switch.',
+    };
+  }
+
+  for (const actor of TALKABLE) {
+    if (has(actor)) {
+      return {
+        actor,
+        target: 'talk',
+        title: `Check in with ${ACTORS[actor].name}`,
+        body: 'They have something to say. It may change what you ship.',
+      };
+    }
+  }
+
+  if (s.meters.energy < 25 && s.coffeeUsedDay !== s.day) {
+    return {
+      actor: null,
+      target: 'coffee',
+      title: 'Get a coffee',
+      body: 'You are running on empty. One block now protects the demo.',
+    };
+  }
+
+  const demo = s.cards
+    .filter((c) => c.tag === 'demo' && c.progress < c.cost)
+    .sort((a, b) => b.value - a.value)[0];
+  if (demo) {
+    return {
+      actor: null,
+      target: 'board',
+      title: `Work on ${demo.title}`,
+      body: 'Open the board and spend a block. The demo will not build itself.',
+    };
+  }
+
+  return {
+    actor: null,
+    target: 'none',
+    title: 'The demo is close',
+    body: 'You have done the work. Pick the story you can stand behind.',
+  };
+}
+
 export function getObjective(s: GameState): string {
-  if (s.pending?.id === 'demo') return 'The demo.';
-  if (s.ended) return s.outcome?.headline ?? 'The week is over.';
-  if (wipCount(s) > 3) return 'The board is over WIP. Move something to Next.';
-  if (s.day === 1) return 'Find out what is actually true.';
-  if (s.day === 2) return 'Protect the demo. Decide what to cut.';
-  if (s.day === 3) return 'Ship something you can stand behind.';
-  return 'Make it to Wednesday.';
+  return getNextHint(s).title;
 }
 
 export function getWip(s: GameState): number {

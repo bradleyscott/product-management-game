@@ -22,6 +22,11 @@ npm run dev
 Open <http://localhost:5173> (or `http://localhost:5173` from another machine
 on the same network). Add `?seed=12345` to replay a specific week.
 
+Progress **autosaves in this browser** after every action, and again when the
+tab is hidden. Reloading — or coming back after a phone discards the tab —
+resumes the same week. To start a different week, open a different seed in the
+URL; the ending also has "Run it back".
+
 local development hostnames and `localhost` are allowed in `vite.config.ts`; add your own hostname
 there if you access the game under a different name.
 
@@ -34,15 +39,34 @@ there if you access the game under a different name.
 | **B** | Open the board |
 | **N** | Open the notebook |
 | **1–5** | Choose a dialogue option |
-| **Esc** | Close an overlay |
+| **Esc** | Leave a conversation before choosing, or close an overlay |
 
 Click a person from across the room to walk over and talk to them. The wall
 board, the coffee machine and your laptop are clickable too.
+
+You can always **leave a conversation for now** with the button at the top of
+the dialogue (or Esc). Leaving costs no time, trust or energy; the beat stays
+available when you come back.
 
 On a phone or tablet, **tap the floor to move**, **tap a person to walk over and
 talk**, and use the large **Board** and **Notebook** buttons. The camera follows
 you, the dialogue and overlays use larger type, and every interactive control
 is at least 44px tall.
+
+### Reading the room
+
+- **Yellow `!`** — the recommended next person to talk to.
+- **Small amber `•`** — they have something to say, but they are not the most
+  urgent lead.
+- **`…`** — nothing new right now.
+- **Pulsing Board button** — the next step is a card, not a conversation.
+- **`NEXT` in the top briefing card** — the current best suggestion. It updates
+  as the week changes.
+- **The debrief after a conversation** — shows exactly what moved (trust, risk,
+  energy), any new cards or notebook facts, and what to do next.
+
+The point is guidance without a railroad: you can ignore the suggestion, and
+the other available people are still marked.
 
 <img src="docs/screenshots/mobile.png" width="320" alt="The office on a phone" />
 
@@ -55,7 +79,9 @@ is at least 44px tall.
   that records what you have actually learned.
 - **Seeded variation**: costs, how broad the customer problem really is, whether
   the big design bet is worth it, and whether legal consent arrives in time.
-- **Eight endings** and a retro that is generated from how you played.
+- **Nine endings** and a retro that is generated from how you played.
+- **Autosave/resume**, a post-conversation debrief, a one-lead-at-a-time hint
+  system, and a free "leave for now" option in every conversation.
 - **A pure headless engine** and a six-policy simulator for balance work.
 - **Bundled pixel typography** — Silkscreen for the chrome, Pixelify Sans for
   reading — with no font CDN dependency. Both are SIL OFL; see
@@ -127,11 +153,11 @@ running; it is not part of the production build. It is used by the smoke test.
 
 ## Status and next
 
-This is a **vertical slice**, not a finished game. There is no audio, final art,
-save system or meta progression yet. The responsive/touch pass is in, but it
-still needs a real-device playtest. The current question is not "what else can
-we add?" but "does the first ten minutes make someone want to play a second
-week?"
+This is a **vertical slice**, not a finished game. There is no audio, final art
+or meta progression yet. Progress autosaves locally, but there are no cloud
+saves or multiple slots. The responsive/touch pass is in, but it still needs a
+real-device playtest. The current question is not "what else can we add?" but
+"does the first ten minutes make someone want to play a second week?"
 
 The next step is five human playtests, watching the first 90 seconds, then one
 tuning change at a time. See `docs/slice.md` for the protocol.

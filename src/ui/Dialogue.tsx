@@ -5,11 +5,17 @@ import type { Pending } from '../engine/types';
 interface Props {
   pending: Pending;
   onChoose: (index: number) => void;
+  onLeave?: () => void;
 }
 
-export function Dialogue({ pending, onChoose }: Props) {
+export function Dialogue({ pending, onChoose, onLeave }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && onLeave) {
+        e.preventDefault();
+        onLeave();
+        return;
+      }
       const n = Number(e.key);
       if (Number.isInteger(n) && n >= 1 && n <= pending.options.length) {
         e.preventDefault();
@@ -18,7 +24,7 @@ export function Dialogue({ pending, onChoose }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pending, onChoose]);
+  }, [pending, onChoose, onLeave]);
 
   const actor =
     pending.actor !== 'you' ? ACTORS[pending.actor] : null;
@@ -45,6 +51,15 @@ export function Dialogue({ pending, onChoose }: Props) {
             <span className="speaker-role">{pending.role}</span>
             {pending.slack && <span className="slack-chip">SLACK · #product</span>}
             {pending.id === 'demo' && <span className="final-chip">THE DEMO</span>}
+            {onLeave && (
+              <button
+                className="leave-button leave-top"
+                onClick={onLeave}
+                aria-label="Leave this conversation for now"
+              >
+                Leave for now
+              </button>
+            )}
           </div>
           <p className="dialogue-text">{pending.text}</p>
           <div className="options">
@@ -63,11 +78,13 @@ export function Dialogue({ pending, onChoose }: Props) {
             ))}
           </div>
           <div className="dialogue-foot">
-            {pending.id === 'demo'
-              ? 'The room is waiting.'
-              : pending.costsBlock
-                ? 'This conversation costs a time block.'
-                : 'No time cost.'}
+            <span>
+              {pending.id === 'demo'
+                ? 'The room is waiting.'
+                : pending.costsBlock
+                  ? 'This conversation costs a time block. You can leave and come back before choosing.'
+                  : 'No time cost.'}
+            </span>
           </div>
         </div>
       </div>

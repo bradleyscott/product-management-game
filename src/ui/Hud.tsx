@@ -1,4 +1,4 @@
-import { getObjective, getTimeLabel, getWip } from '../engine/game';
+import { getNextHint, getTimeLabel, getWip } from '../engine/game';
 import type { GameState, Meter } from '../engine/types';
 
 interface Props {
@@ -41,6 +41,7 @@ function MeterBar({
 
 export function Hud({ state, onBoard, onNotebook }: Props) {
   const wip = getWip(state);
+  const hint = getNextHint(state);
   const risk = state.riskRevealed ? Math.round(state.risk) : null;
   const riskClass =
     risk === null ? 'unknown' : risk > 55 ? 'high' : risk > 35 ? 'mid' : 'low';
@@ -57,8 +58,16 @@ export function Hud({ state, onBoard, onNotebook }: Props) {
           <div className="brand-sub">A WEEK IN PRODUCT</div>
         </div>
         <div className="clock-block">
-          <div className="clock">{getTimeLabel(state)}</div>
-          <div className="objective">{getObjective(state)}</div>
+          <div className="clock-line">
+            <div className="clock">{getTimeLabel(state)}</div>
+            <div className="demo-tag">
+              {state.day === 3 ? 'DEMO TODAY · 16:30' : 'DEMO · WED 16:30'}
+            </div>
+          </div>
+          <div className="objective">
+            <span className="next-kicker">NEXT</span>
+            {hint.title}
+          </div>
           <div className="clock-sub">
             {state.ended
               ? 'The week is over.'
@@ -94,7 +103,10 @@ export function Hud({ state, onBoard, onNotebook }: Props) {
       </div>
 
       <div className="hud-actions">
-        <button className="hud-button" onClick={onBoard}>
+        <button
+          className={`hud-button ${hint.target === 'board' ? 'attention' : ''}`}
+          onClick={onBoard}
+        >
           <span className="hud-button-key">B</span>
           <span>Board</span>
           <span className={`wip-pill ${wip > 3 ? 'warn' : ''}`}>{wip}/3</span>
