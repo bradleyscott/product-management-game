@@ -22,6 +22,9 @@ npm run dev
 Open <http://localhost:5173> (or `http://localhost:5173` from another machine
 on the same network). Add `?seed=12345` to replay a specific week.
 
+local development hostnames and `localhost` are allowed in `vite.config.ts`; add your own hostname
+there if you access the game under a different name.
+
 ### Controls
 
 | Input | Action |
