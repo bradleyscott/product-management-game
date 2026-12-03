@@ -61,7 +61,10 @@ is at least 44px tall.
 - **`…`** — nothing new right now.
 - **Pulsing Board button** — the next step is a card, not a conversation.
 - **`NEXT` in the top briefing card** — the current best suggestion. It updates
-  as the week changes.
+  as the week changes. When the next step is a card, the card also shows a big
+  **Open the board** button, so you never have to guess where to go.
+- **The board highlights the suggested card** with an amber outline and shows
+  the same `NEXT` line at the top.
 - **The debrief after a conversation** — shows exactly what moved (trust, risk,
   energy), any new cards or notebook facts, and what to do next.
 

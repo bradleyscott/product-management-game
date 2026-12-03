@@ -26,7 +26,9 @@ one week, one product story, one office. The point is to test whether the
 - **A post-conversation debrief** with trust/risk/energy deltas, new cards and
   notebook facts, plus a "next" suggestion.
 - **A one-lead-at-a-time hint system**: one `!` focus, `•` for other available
-  people, and a pulsing Board button when the next step is a card.
+  people, and a pulsing Board button when the next step is a card. The top
+  briefing card has a direct **Open the board** action, and the suggested card
+  is highlighted on the board.
 - **A free "leave for now"** option in every initial conversation, so you can
   gather more information before choosing.
 - **A seeded engine** and a headless simulator with six policies.

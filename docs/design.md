@@ -213,7 +213,9 @@ player **one lead at a time**:
 - the briefing card at the top names a suggested next step and the time left;
 - one character carries a yellow `!`; the others carry a dim `•` to show they
   still have something to say;
-- the Board button pulses when the next step is a card;
+- the Board button pulses when the next step is a card, the briefing card has a
+  direct **Open the board** action, and the suggested card is highlighted once
+  the board is open;
 - the debrief after every conversation shows the exact trust/risk/energy
   deltas, any new cards or notebook facts, and the next suggestion.
 

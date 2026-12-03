@@ -453,11 +453,9 @@ export class OfficeScene {
     this.scene.add(makePlant(-8.9, -6.1));
     this.scene.add(makePlant(8.9, -5.8));
 
-    // Ceiling light bars.
-    for (const x of [-5, 0, 5]) {
-      const light = box(2.4, 0.08, 0.4, '#fff4d8', x, 3.45, 0);
-      this.scene.add(light);
-    }
+    // The room is lit by the hemisphere/key/fill lights above. We deliberately
+    // do not put light-bar meshes on the ceiling: in the isometric view they
+    // sit between the camera and the floor and visually cut across characters.
 
     // Obstacles.
     for (const x of deskXs) {

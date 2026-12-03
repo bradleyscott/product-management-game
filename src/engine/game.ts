@@ -724,6 +724,7 @@ export interface NextHint {
   target: HintTarget;
   title: string;
   body: string;
+  cardId?: string;
 }
 
 function openCard(s: GameState, id: string): boolean {
@@ -767,12 +768,18 @@ export function getNextHint(s: GameState): NextHint {
   const privacySafe = privacyIsSafe(s);
 
   if (s.day >= 2 && !privacySafe) {
-    if (openCard(s, 'privacy-anonymize') || openCard(s, 'synthetic-data')) {
+    const privacyCard = openCard(s, 'privacy-anonymize')
+      ? 'privacy-anonymize'
+      : openCard(s, 'synthetic-data')
+        ? 'synthetic-data'
+        : undefined;
+    if (privacyCard) {
       return {
         actor: null,
         target: 'board',
         title: 'Finish the privacy card',
         body: 'Choosing the safe option is not the same as doing it. Open the board and spend a block.',
+        cardId: privacyCard,
       };
     }
     if (has('ruth')) {
@@ -791,6 +798,7 @@ export function getNextHint(s: GameState): NextHint {
       target: 'board',
       title: 'Work the board pre-read',
       body: 'Dana needs it by 5pm. Open the board, move it to Now, and spend a block.',
+      cardId: 'board-preread',
     };
   }
 
@@ -800,6 +808,7 @@ export function getNextHint(s: GameState): NextHint {
       target: 'board',
       title: 'Contain the false-positive incident',
       body: 'Customer Success is fielding calls. Work the incident card before the demo.',
+      cardId: 'incident',
     };
   }
 
@@ -809,6 +818,7 @@ export function getNextHint(s: GameState): NextHint {
       target: 'board',
       title: 'Work the confidence-score fix',
       body: 'Priya is blocked. The honest demo needs this card finished.',
+      cardId: 'trust-fix',
     };
   }
 
@@ -821,6 +831,7 @@ export function getNextHint(s: GameState): NextHint {
       target: 'board',
       title: 'Finish the onboarding slice',
       body: 'The room wants the human story. One more block makes it land.',
+      cardId: 'onboarding-slice',
     };
   }
 
@@ -830,6 +841,7 @@ export function getNextHint(s: GameState): NextHint {
       target: 'board',
       title: 'Work the AI triage demo',
       body: 'This is the core of Wednesday. Open the board and spend a block.',
+      cardId: 'ai-demo',
     };
   }
 
@@ -843,6 +855,7 @@ export function getNextHint(s: GameState): NextHint {
         target: 'board',
         title: `Work on ${lateDemo.title}`,
         body: 'The demo is close. Spend the block on the thing you will actually show.',
+        cardId: lateDemo.id,
       };
     }
   }
@@ -951,6 +964,7 @@ export function getNextHint(s: GameState): NextHint {
       target: 'board',
       title: `Work on ${demo.title}`,
       body: 'Open the board and spend a block. The demo will not build itself.',
+      cardId: demo.id,
     };
   }
 

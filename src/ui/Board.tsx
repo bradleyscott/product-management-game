@@ -1,5 +1,5 @@
 import { ACTORS } from '../engine/content';
-import { DAY_NAMES, getWip } from '../engine/game';
+import { DAY_NAMES, getNextHint, getWip } from '../engine/game';
 import type { Card, Column, GameState } from '../engine/types';
 
 interface Props {
@@ -29,11 +29,13 @@ function ownerName(card: Card): string {
 function CardView({
   card,
   state,
+  focus,
   onWork,
   onMove,
 }: {
   card: Card;
   state: GameState;
+  focus: boolean;
   onWork: (id: string) => void;
   onMove: (id: string, column: Column) => void;
 }) {
@@ -42,7 +44,9 @@ function CardView({
   const due = DAY_NAMES[Math.min(card.dueDay - 1, DAY_NAMES.length - 1)];
 
   return (
-    <article className={`board-card tag-${card.tag} ${done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''}`}>
+    <article
+      className={`board-card tag-${card.tag} ${done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''} ${focus ? 'is-focus' : ''}`}
+    >
       <div className="card-top">
         <span className={`tag tag-${card.tag}`}>{TAG_LABEL[card.tag]}</span>
         <span className="card-value">+{card.value}</span>
@@ -86,6 +90,8 @@ function CardView({
 
 export function Board({ state, onClose, onWork, onMove }: Props) {
   const wip = getWip(state);
+  const hint = getNextHint(state);
+  const focusId = hint.cardId;
 
   return (
     <div className="overlay" onClick={onClose}>
@@ -117,6 +123,14 @@ export function Board({ state, onClose, onWork, onMove }: Props) {
           </div>
         )}
 
+        {hint.target === 'board' && (
+          <div className="board-next">
+            <span className="next-kicker">NEXT</span>
+            <span>{hint.title}</span>
+            {focusId && <span className="board-next-hint">Highlighted below</span>}
+          </div>
+        )}
+
         <div className="board-columns">
           {COLUMNS.map((col) => {
             const cards = state.cards.filter((c) => c.column === col.key);
@@ -138,6 +152,7 @@ export function Board({ state, onClose, onWork, onMove }: Props) {
                       key={card.id}
                       card={card}
                       state={state}
+                      focus={card.id === focusId}
                       onWork={onWork}
                       onMove={onMove}
                     />

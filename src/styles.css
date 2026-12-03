@@ -102,6 +102,7 @@ button {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background:
     radial-gradient(circle at 60% 20%, rgba(78, 158, 144, 0.12), transparent 45%),
@@ -378,6 +379,33 @@ button {
   color: #b9cbc5;
 }
 
+.hint-board-button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 7px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 211, 110, 0.55);
+  background: rgba(255, 211, 110, 0.12);
+  color: var(--amber);
+  font-family: 'Pixelify Sans', sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.hint-board-button:hover {
+  background: rgba(255, 211, 110, 0.22);
+  border-color: rgba(255, 211, 110, 0.8);
+}
+
+.hint-board-button span {
+  font-family: 'Silkscreen', monospace;
+  font-size: 9px;
+}
+
 .meters {
   flex: 0 0 360px;
   margin-left: auto;
@@ -457,7 +485,7 @@ button {
 .hud-actions {
   position: absolute;
   right: 18px;
-  bottom: 46px;
+  bottom: calc(46px + env(safe-area-inset-bottom));
   display: flex;
   gap: 8px;
   z-index: 12;
@@ -1195,6 +1223,41 @@ button {
 
 .board-card.is-overdue {
   border-color: rgba(232, 120, 138, 0.34);
+}
+
+.board-card.is-focus {
+  border-color: rgba(255, 211, 110, 0.82);
+  animation: focusCard 2s ease-in-out infinite;
+}
+
+@keyframes focusCard {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(255, 211, 110, 0.16);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 211, 110, 0.03);
+  }
+}
+
+.board-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin: -2px 0 14px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 211, 110, 0.24);
+  border-radius: 8px;
+  background: rgba(255, 211, 110, 0.06);
+  color: #d5e1db;
+  font-size: 11.5px;
+}
+
+.board-next-hint {
+  margin-left: auto;
+  color: var(--muted-2);
+  font-size: 9px;
 }
 
 .card-top {
@@ -2092,6 +2155,12 @@ button {
     font-size: 9.5px;
   }
 
+  .hint-board-button {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+
   .meters {
     order: 3;
     flex: 1 1 100%;
@@ -2122,7 +2191,7 @@ button {
   }
 
   .hud-actions {
-    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
     right: 10px;
     gap: 6px;
   }
@@ -2146,7 +2215,7 @@ button {
   }
 
   .interact-prompt {
-    bottom: 68px;
+    bottom: calc(68px + env(safe-area-inset-bottom));
     max-width: calc(100vw - 20px);
     padding: 10px 15px;
     font-size: 13px;
@@ -2154,7 +2223,7 @@ button {
   }
 
   .toast-stack {
-    top: 236px;
+    top: 260px;
     width: calc(100vw - 20px);
   }
 
@@ -2559,6 +2628,13 @@ button {
     display: none;
   }
 
+  .hint-board-button {
+    min-height: 36px;
+    margin-top: 6px;
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
   .meters {
     order: 0;
     flex: 0 0 280px;
@@ -2583,7 +2659,7 @@ button {
   }
 
   .toast-stack {
-    top: 110px;
+    top: 120px;
     width: min(420px, calc(100vw - 20px));
   }
 
@@ -2593,7 +2669,7 @@ button {
   }
 
   .hud-actions {
-    bottom: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
   }
 
   .hud-button {
@@ -2603,7 +2679,7 @@ button {
   }
 
   .interact-prompt {
-    bottom: 58px;
+    bottom: calc(58px + env(safe-area-inset-bottom));
     padding: 8px 12px;
     font-size: 12px;
   }
@@ -2693,5 +2769,13 @@ button {
   .primary-button,
   .secondary-button {
     width: auto;
+  }
+}
+
+@media (max-width: 900px), (pointer: coarse) {
+  /* The debrief is the conversation receipt; keep ambient toasts to the two
+     newest so they cannot carpet the scene. */
+  .toast-stack .toast:nth-last-child(n + 3) {
+    display: none;
   }
 }

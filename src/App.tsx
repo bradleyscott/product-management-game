@@ -129,6 +129,7 @@ export default function App() {
   const conversationStart = useRef<GameState | null>(null);
   const prevPending = useRef<Pending | null>(null);
   const cancelledRef = useRef(false);
+  const suppressNextLogs = useRef(false);
 
   const paused =
     !!state.pending ||
@@ -252,7 +253,11 @@ export default function App() {
           const start = conversationStart.current;
           if (start) {
             const data = buildDebrief(start, state, false);
-            if (data) setDebrief(data);
+            if (data) {
+              suppressNextLogs.current = true;
+              setDebrief(data);
+              setToasts([]);
+            }
           }
           conversationStart.current = state;
         } else if (curr.id === 'demo') {
@@ -267,7 +272,11 @@ export default function App() {
       const start = conversationStart.current;
       if (start) {
         const data = buildDebrief(start, state, cancelledRef.current);
-        if (data) setDebrief(data);
+        if (data) {
+          suppressNextLogs.current = true;
+          setDebrief(data);
+          setToasts([]);
+        }
       }
       conversationStart.current = null;
       cancelledRef.current = false;
@@ -290,6 +299,10 @@ export default function App() {
     }
     const fresh = state.log.slice(seenLog.current);
     seenLog.current = state.log.length;
+    if (suppressNextLogs.current) {
+      suppressNextLogs.current = false;
+      return;
+    }
     if (fresh.length === 0) return;
     setToasts((t) =>
       [

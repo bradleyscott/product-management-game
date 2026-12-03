@@ -77,6 +77,11 @@ export function Hud({ state, onBoard, onNotebook }: Props) {
                   : 'The demo is starting'
                 : `${blocksLeft} ${blocksLeft === 1 ? 'block' : 'blocks'} left today`}
           </div>
+          {!state.ended && hint.target === 'board' && (
+            <button className="hint-board-button" onClick={onBoard}>
+              Open the board <span>→</span>
+            </button>
+          )}
         </div>
         <div className="meters">
           {METER_META.map((m) => (
