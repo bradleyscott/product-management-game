@@ -233,6 +233,24 @@ button {
   border-color: rgba(232, 120, 138, 0.5);
 }
 
+.board-label[data-focus="true"] {
+  background: var(--amber);
+  color: #2b220e;
+  border-color: #ffe0a0;
+  font-weight: 700;
+  animation: boardLabelPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes boardLabelPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(255, 211, 110, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(255, 211, 110, 0.02);
+  }
+}
+
 .coffee-label[data-used="true"] {
   opacity: 0.45;
 }
@@ -2569,6 +2587,12 @@ button {
   .desk-label,
   .wall-label {
     display: none;
+  }
+
+  .board-label[data-focus="true"] {
+    display: block;
+    padding: 5px 9px;
+    font-size: 10px;
   }
 }
 

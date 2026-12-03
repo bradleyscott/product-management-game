@@ -63,6 +63,9 @@ is at least 44px tall.
 - **`NEXT` in the top briefing card** — the current best suggestion. It updates
   as the week changes. When the next step is a card, the card also shows a big
   **Open the board** button, so you never have to guess where to go.
+- **The wall board glows** when it is time to work a card: a pulsing amber halo
+  around the board, a floor ring where you should stand, and a `WORK HERE`
+  label.
 - **The board highlights the suggested card** with an amber outline and shows
   the same `NEXT` line at the top.
 - **The debrief after a conversation** — shows exactly what moved (trust, risk,

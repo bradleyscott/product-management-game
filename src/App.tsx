@@ -205,8 +205,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Focus first: setState paints the mood bubbles from the current focus.
-    officeRef.current?.setFocusActor(getNextHint(state).actor);
+    // Focus first: setState paints the mood bubbles and the board label from
+    // the current focus.
+    const hint = getNextHint(state);
+    officeRef.current?.setFocusActor(hint.actor);
+    officeRef.current?.setBoardFocus(hint.target === 'board');
     officeRef.current?.setState(state);
   }, [state]);
 

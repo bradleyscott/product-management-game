@@ -214,8 +214,9 @@ player **one lead at a time**:
 - one character carries a yellow `!`; the others carry a dim `•` to show they
   still have something to say;
 - the Board button pulses when the next step is a card, the briefing card has a
-  direct **Open the board** action, and the suggested card is highlighted once
-  the board is open;
+  direct **Open the board** action, the wall board has a pulsing amber halo and
+  a floor ring at the approach point, and the suggested card is highlighted
+  once the board is open;
 - the debrief after every conversation shows the exact trust/risk/energy
   deltas, any new cards or notebook facts, and the next suggestion.
 

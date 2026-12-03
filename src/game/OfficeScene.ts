@@ -199,6 +199,11 @@ export class OfficeScene {
   private obstacles: Obstacle[] = [];
   private interactive: THREE.Mesh[] = [];
   private boardLabel!: HTMLDivElement;
+  private boardHalo: THREE.Group | null = null;
+  private boardHaloMat: THREE.MeshBasicMaterial | null = null;
+  private boardFloorRing: THREE.Mesh | null = null;
+  private boardFloorMat: THREE.MeshBasicMaterial | null = null;
+  private boardFocus = false;
   private coffeeLabel!: HTMLDivElement;
   private deskLabel!: HTMLDivElement;
   private keys = new Set<string>();
@@ -537,6 +542,66 @@ export class OfficeScene {
     board.rotation.y = Math.PI / 2;
     board.position.set(-9.75, 1.85, -1.1);
     this.scene.add(board);
+
+    // A thin additive frame around the board. It is hidden until the next
+    // suggested action is a card, then it pulses so the board is easy to find
+    // from across the office.
+    this.boardHaloMat = new THREE.MeshBasicMaterial({
+      color: '#ffb347',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const halo = new THREE.Group();
+    const t = 0.08;
+    const hw = 3.95;
+    const hh = 2.35;
+    const top = new THREE.Mesh(
+      new THREE.BoxGeometry(t, t, hw),
+      this.boardHaloMat,
+    );
+    top.position.y = hh / 2;
+    const bottom = new THREE.Mesh(
+      new THREE.BoxGeometry(t, t, hw),
+      this.boardHaloMat,
+    );
+    bottom.position.y = -hh / 2;
+    const left = new THREE.Mesh(
+      new THREE.BoxGeometry(t, hh, t),
+      this.boardHaloMat,
+    );
+    left.position.z = -hw / 2;
+    const right = new THREE.Mesh(
+      new THREE.BoxGeometry(t, hh, t),
+      this.boardHaloMat,
+    );
+    right.position.z = hw / 2;
+    halo.add(top, bottom, left, right);
+    halo.position.set(-9.66, 1.85, -1.1);
+    halo.visible = false;
+    this.scene.add(halo);
+    this.boardHalo = halo;
+
+    // A matching floor ring at the spot where you stand to open the board.
+    this.boardFloorMat = new THREE.MeshBasicMaterial({
+      color: '#ffcf6a',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+    });
+    this.boardFloorRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.7, 32),
+      this.boardFloorMat,
+    );
+    this.boardFloorRing.rotation.x = -Math.PI / 2;
+    this.boardFloorRing.position.set(-8.4, 0.03, -1.1);
+    this.boardFloorRing.visible = false;
+    this.scene.add(this.boardFloorRing);
 
     const noteColors = ['#f2c15c', '#e8788a', '#6fb7a5', '#8da7e8', '#f2a65a'];
     for (let i = 0; i < 7; i++) {
@@ -1134,6 +1199,19 @@ export class OfficeScene {
     (this.playerRing.material as THREE.MeshBasicMaterial).opacity =
       0.35 + Math.sin(this.clock.elapsedTime * 2.5) * 0.08;
 
+    if (this.boardFocus && this.boardHaloMat && this.boardHalo) {
+      const pulse = 0.5 + Math.sin(this.clock.elapsedTime * 3.2) * 0.24;
+      this.boardHaloMat.opacity = pulse;
+      const scale = 1 + Math.sin(this.clock.elapsedTime * 3.2) * 0.008;
+      this.boardHalo.scale.set(scale, scale, scale);
+    }
+    if (this.boardFocus && this.boardFloorRing && this.boardFloorMat) {
+      const pulse = 0.34 + Math.sin(this.clock.elapsedTime * 3.2) * 0.18;
+      this.boardFloorMat.opacity = pulse;
+      const scale = 1 + Math.sin(this.clock.elapsedTime * 3.2) * 0.06;
+      this.boardFloorRing.scale.set(scale, scale, 1);
+    }
+
     if (this.follow) {
       const desiredX = p.x + 8;
       const desiredZ = p.z + 8;
@@ -1166,8 +1244,9 @@ export class OfficeScene {
   setState(state: GameState) {
     const wip = getWip(state);
     if (this.boardLabel) {
-      this.boardLabel.textContent = `THE BOARD · NOW ${wip}/3`;
+      this.boardLabel.textContent = `${this.boardFocus ? 'WORK HERE' : 'THE BOARD'} · NOW ${wip}/3`;
       this.boardLabel.dataset.warn = wip > 3 ? 'true' : 'false';
+      this.boardLabel.dataset.focus = this.boardFocus ? 'true' : 'false';
     }
     if (this.coffeeLabel) {
       this.coffeeLabel.textContent =
@@ -1200,6 +1279,18 @@ export class OfficeScene {
   setFocusActor(actor: ActorId | null) {
     if (this.focusActor === actor) return;
     this.focusActor = actor;
+  }
+
+  setBoardFocus(active: boolean) {
+    if (this.boardFocus === active) return;
+    this.boardFocus = active;
+    if (this.boardHalo) this.boardHalo.visible = active;
+    if (this.boardHaloMat) this.boardHaloMat.opacity = active ? 0.65 : 0;
+    if (this.boardFloorRing) this.boardFloorRing.visible = active;
+    if (this.boardFloorMat) this.boardFloorMat.opacity = active ? 0.5 : 0;
+    if (this.boardLabel) {
+      this.boardLabel.dataset.focus = active ? 'true' : 'false';
+    }
   }
 
   debug() {
