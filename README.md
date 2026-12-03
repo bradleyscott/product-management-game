@@ -1,13 +1,127 @@
-# Product Management Game
+# Ship It
 
-A game about practising product management.
+A small, playable game about the impossible job of product management.
 
-**Status:** scaffold only, created 2026-12-03. The concept, rules and stack are
-not decided yet.
+You are the PM at **Northlight**, a fictional retail-crime-intelligence
+company. It is Monday. The biggest renewal of the quarter is coming to
+Wednesday's demo. Customer Success has three noisy accounts. Design wants three
+weeks. Engineering says it will be fine. Walk the office, read the room, make
+promises, and try to ship one honest thing before 4:30.
 
-## Working on it
+A run is **15–20 minutes**. Built with Vite, React, TypeScript and three.js.
 
-This repo lives on `localhost` (the development container). Its `origin` is the bare repo
-`the local bare repository` on the same host, so pushing and pulling
-need no credentials. There is no GitHub remote yet; that comes when the project
-is worth publishing.
+![The office](docs/screenshots/office.png)
+
+## Play it
+
+```bash
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173> (or `http://localhost:5173` from another machine
+on the same network). Add `?seed=12345` to replay a specific week.
+
+### Controls
+
+| Input | Action |
+|---|---|
+| **WASD / arrows** or click | Walk |
+| **E** | Interact with a nearby person, the board, the coffee machine, or your desk |
+| **B** | Open the board |
+| **N** | Open the notebook |
+| **1–5** | Choose a dialogue option |
+| **Esc** | Close an overlay |
+
+Click a person from across the room to walk over and talk to them. The wall
+board, the coffee machine and your laptop are clickable too.
+
+## What is in this build
+
+- **Three in-game days**, five time blocks a day, and a Wednesday demo.
+- **Six characters** with different wants, fears and biases: Customer Success,
+  Staff Engineering, Product Design, Data Science, Sales and Privacy Counsel.
+- **A physical board** (Now / Next / Later, WIP limit of three) and a notebook
+  that records what you have actually learned.
+- **Seeded variation**: costs, how broad the customer problem really is, whether
+  the big design bet is worth it, and whether legal consent arrives in time.
+- **Eight endings** and a retro that is generated from how you played.
+- **A pure headless engine** and a six-policy simulator for balance work.
+
+A first run is 15–20 minutes. The first real choice arrives in about 90
+seconds. The first "oh no" is around minute 8–10.
+
+![The ending](docs/screenshots/ending.png)
+
+## What it is trying to teach
+
+Not a lecture. Four things, felt rather than explained:
+
+1. **Attention is the scarce resource.** Every conversation is a time block.
+2. **Everyone is a biased sample.** Customer Success sees twelve accounts and
+   hears "everyone". Sales sees the deal. The exec sees the room. Data sees the
+   average. You are the only role holding all of them.
+3. **Scope is a negotiation, not a decree.** Tom's big vision is sometimes
+   right. The job is to find the version that earns its cost.
+4. **Consequences arrive later.** The shortcut that buys the demo is the
+   incident that costs the quarter.
+
+The retro is the point: it tells each character what your actual choices felt
+like, then asks whether you want to run it back.
+
+## Development
+
+```bash
+npm run build      # type-check + production build
+npm run sim        # 500 seeded runs per policy -> sim-report.md
+npm run sim -- --seeds=1000
+npm run smoke      # headless full-run smoke test (needs Chromium)
+```
+
+`npm run smoke` uses `playwright-core`. On this host it points at the installed
+Chromium; elsewhere, set `CHROMIUM_PATH` to a Chromium executable. It plays a
+full week through the dev hook, checks that the run reaches an ending, and fails
+on page errors.
+
+The game is split into:
+
+```
+src/engine/     pure TypeScript, deterministic, no DOM
+src/game/       three.js office and characters
+src/ui/         React HUD, dialogue, board, notebook, ending
+scripts/sim.ts  headless policies, metrics, Markdown report
+docs/           concept and vertical-slice design notes
+```
+
+The simulator is deliberately structural. It measures whether choices matter,
+whether a dominant strategy exists, whether every ending is reachable, and what
+the skill ladder looks like. It cannot measure whether the game is funny. That
+still needs people.
+
+### Dev hook
+
+In dev, `window.__shipit` exposes the current state, dispatch, `hasNewBeat`,
+`getWip` and the office scene. It is only installed when the Vite dev server is
+running; it is not part of the production build. It is used by the smoke test.
+
+## Design notes
+
+- [`docs/design.md`](docs/design.md) — concept, thesis, cast, tone, tuning
+  philosophy.
+- [`docs/slice.md`](docs/slice.md) — the implemented slice, beat sheet, card
+  list, outcome rules and simulator results.
+- [`sim-report.md`](sim-report.md) — the latest headless balance report.
+
+## Status and next
+
+This is a **vertical slice**, not a finished game. There is no audio, final art,
+save system, meta progression or mobile support yet. The current question is not
+"what else can we add?" but "does the first ten minutes make someone want to
+play a second week?"
+
+The next step is five human playtests, watching the first 90 seconds, then one
+tuning change at a time. See `docs/slice.md` for the protocol.
+
+Northlight is fictional. The texture is inspired by retail-crime-intelligence
+product work; the people, company and specifics are invented. The game is not
+affiliated with Auror.

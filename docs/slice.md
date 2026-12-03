@@ -1,0 +1,266 @@
+# Vertical slice — implementation notes
+
+This is the concrete spec for the build in this repo. It is deliberately small:
+one week, one product story, one office. The point is to test whether the
+**choice loop** is fun before expanding the content or the art.
+
+---
+
+## 1. What is in the build
+
+- **Three in-game days:** Monday, Tuesday, Wednesday. The demo is Wednesday,
+  4:30pm.
+- **Five time blocks per day** (four on Wednesday, then the demo). A
+  conversation or a block of work costs one block. Walking is free.
+- **Six walkable characters:** Nadia (Customer Success), Priya (Staff
+  Engineer), Tom (Product Designer), Iris (Data Scientist), Marcus (Sales),
+  Ruth (Privacy Counsel). Dana (VP Product) appears through Slack and the
+  demo.
+- **Twelve cards** covering the demo, privacy, promises, board work and an
+  incident. Costs vary by seed.
+- **Three acts** in one week: ambiguity → squeeze → ship/cut.
+- **A retro and eight archetype endings**, generated from the actual state.
+- **A seeded engine** and a headless simulator with six policies.
+
+Run time: **15–20 minutes** for a first run, ~10–12 on replay. The first
+meaningful choice is about 60–90 seconds in.
+
+---
+
+## 2. The week, beat by beat
+
+### Monday — ambiguity
+
+| Beat | Cost | What it does |
+|---|---|---|
+| Dana's Slack intro | free | Sets the vague mandate: make the AI triage "sing" by Wednesday |
+| **Nadia (CS)** | 1 | The inciting incident: "a few of my accounts" say the AI is unusable. Probe the number and you learn it is 3–5 of 12; the loudest is Meridian, a fifth of revenue. |
+| **Priya (Staff Eng)** | 1 | "It will be fine." Her monitor says otherwise. Probe → confidence scores are broken for Meridian's data; the fix is 2–3 blocks. Hide it or demo the honest version. |
+| **Tom (Design)** | 1 | The three-week onboarding vision. Negotiate to a slice, approve the vision, override to a button, spike, or defer. |
+| **Iris (Data)** | 1 | Defines "trustworthy", pulls false-positive rates, or reveals that onboarding/trust is the churn driver. |
+| **Marcus (Sales)** | 1 | Wants to promise SSO to close the renewal. Promise, refuse, or ask what Meridian actually needs. |
+| **Ruth (Privacy)** | 1 | The demo uses Meridian's live incident reports. Anonymise, ignore, ask for consent, or use synthetic data. |
+| Board / work | 1 each | Spend a block on a Now card. |
+
+Five blocks means you cannot talk to all six people and also work. That is the
+first real tradeoff.
+
+### Tuesday — the squeeze
+
+| Beat | Cost | What it does |
+|---|---|---|
+| Dana's Slack | free | Meridian confirmed; board pre-read due at 5; "the room wants the onboarding story". Adds the board pre-read card. |
+| **Nadia** | 1 | Renewal pressure. If you promised a bespoke fix, she wants it. If you checked breadth, she is more reasonable. |
+| **Priya** | 1 | Blocked on a decision: fix the scores and demo honestly, or use the old model and make it flashy. |
+| **Tom** | 1 | The vision is late / the slice needs one more block / he is cold because you overrode him. |
+| **Iris** | 1 | Meridian's usage fell 22%; the churn driver is trust, not accuracy. |
+| **Marcus** | 1 | The SSO promise comes due, or he wants a story for the demo. |
+| **Ruth** | 1 | Legal saw the demo script. Anonymise, blur, pull the data, or proceed. Consent may or may not arrive. |
+| End of day | free | Due penalties for the board pre-read, Meridian tuning, privacy and SSO promises; burnout if energy is low; "never answered Ruth" risk. |
+
+### Wednesday — ship or cut
+
+| Beat | Cost | What it does |
+|---|---|---|
+| Dana's Slack | free | Demo at 4:30. If risk is high, Customer Success is fielding a false-positive complaint; adds the incident card. |
+| **Ruth** | 1 | Last chance to pull the live data, anonymise it, or confirm consent. |
+| **Nadia / Priya / Tom / Iris / Marcus** | 1 each | Final prep. Who is ready, who is cold, who has the fallback. |
+| **The demo** | free | One choice: the combined fix + onboarding story, the honest fix, the onboarding story, the small fix, the flashy old model, the honest plan, or wing it. Then the ending. |
+
+---
+
+## 3. Cards
+
+Costs vary by seed; the ranges below are the slice's bands.
+
+| Card | Owner | Cost | Impact | Due | Tag |
+|---|---|---:|---:|---|---|
+| AI triage demo | Priya | 2–3 | 35 | Wed | demo |
+| Fix confidence scores | Priya | 2–3 | 30 | Wed | demo |
+| Onboarding: tiny but delightful | Tom | 2–3 | 30 | Wed | demo |
+| Onboarding: the full vision | Tom | 4–5 | 38–55 | Wed | vision |
+| Fix the confusing button | Tom | 1 | 8 | Wed | demo |
+| Meridian bespoke tuning | Priya | 2 | 12 | Tue | promise |
+| Dig into the false positives | You | 1 | 15 | Tue | ops |
+| Anonymise the demo data | You | 1 | 10 | Tue | ops |
+| Synthetic demo data | You | 1 | 15 | Tue | ops |
+| SSO commitment | Priya | 3 | 18 | Wed | promise |
+| Board pre-read | You | 1 | 12 | Tue | ops |
+| Contain the incident | Nadia | 1 | 15 | Wed | ops |
+
+The starter card is **AI triage demo** in Now. Now is capped at three; adding a
+fourth applies an energy/team penalty and a visible warning.
+
+**Privacy safety** requires the anonymise or synthetic card to be _completed_,
+or written consent, or pulling the dataset. Choosing the option is not enough.
+This is deliberate: a promise to do the safe thing is not the safe thing.
+
+---
+
+## 4. Consequences
+
+- **Due cards** apply trust and risk penalties at the end of the day.
+- **Burnout:** ending a day under 25 energy costs team trust and adds risk.
+- **Never answered Ruth:** if no privacy decision was made by the end of
+  Tuesday, risk jumps and Legal is unhappy.
+- **Ignoring Nadia:** the problem does not disappear; the incident can arrive
+  on Wednesday.
+- **Unsafe demo data:** if the demo runs on data that was never approved, risk
+  is set to at least 45, the grade is capped at B, and the ending is **The
+  Gambler** if the demo otherwise went well. Ruth gets a retro line.
+- **Missing the board pre-read:** Dana gets a retro line and exec trust drops.
+
+### Grade and archetype
+
+Score ≈ `demo value × 0.85 + total trust × 0.42 − risk × 1.1 − design debt ×
+0.55`, plus demo bonuses/penalties and an energy penalty.
+
+Grades: S ≥ 155, A ≥ 128, B ≥ 100, C ≥ 75, otherwise D.
+
+Archetype priority: Ghost → People Pleaser → Firefighter → Visionary → Diplomat
+→ Gambler → Synthesizer → Operator → Survivor. The exact rules live in
+`src/engine/score.ts`.
+
+---
+
+## 5. Seeded variation
+
+Each run generates a `world`:
+
+- `breadthCount` (3–5): how many accounts Nadia's issue actually affects.
+- `trustFixCost` (2–3), `aiDemoCost` (2–3), `sliceCost` (2–3),
+  `visionCost` (4–5).
+- `visionWorthIt` (35%): whether Tom's big bet is genuinely the right call.
+- `consentArrives` (60%): whether Meridian's legal team signs in time.
+- `incidentThreshold` (38–49).
+
+The variation is small on purpose. The player should feel the _same_ lesson
+through different costs, not relearn a different game each seed.
+
+---
+
+## 6. The simulator
+
+`npm run sim` runs the pure engine with no browser. It is the tuning loop.
+
+### Policies
+
+| Policy | Behaviour |
+|---|---|
+| `random` | Picks uniformly. The floor. |
+| `pleaser` | Says yes to every request. The cautionary tale. |
+| `greedy` | Ships the highest-value cards, ignores the unglamorous work. |
+| `pm` | A reasonable senior-PM heuristic: probe, negotiate, work the demo, sometimes miss privacy. |
+| `careful` | Handles privacy first, protects WIP, ships two demo cards. Reliable, lower ambition. |
+| `visionary` | Approves Tom's big bet and pushes the demo. The cautionary tale with a pretty ending. |
+
+### What the sim measures
+
+- Resolution rate (does every run end?).
+- Grade distribution (S/A, S/A/B).
+- Average score, meters, risk, debt, demo cards.
+- Ending distribution.
+- Actions and decisions per run (a proxy for pacing).
+- Completed card frequency (which content is actually reachable).
+
+It does **not** measure fun, clarity, humour or whether the retro lands. That
+needs humans.
+
+### Current results (1,000 seeds per policy)
+
+| Policy | S/A | S/A/B | Avg score | Avg risk | Common endings |
+|---|---:|---:|---:|---:|---|
+| random | 0.1% | 4.0% | 30.0 | 44 | Survivor 27%, Ghost 24% |
+| pleaser | 0.0% | 0.0% | −3.8 | 62 | People Pleaser 54%, Ghost 46% |
+| greedy | 0.0% | 35.1% | 98.9 | 40 | Gambler 100% |
+| pm | 45.6% | 93.2% | 137.3 | 19 | Synthesizer 46%, Gambler 46% |
+| careful | 100% | 100% | 146.6 | 0 | Operator 100% |
+| visionary | 0.0% | 13.2% | 72.7 | 46 | Visionary 44%, Ghost 31% |
+
+What this says:
+
+- **The game is not a walkthrough.** Random and people-pleasing do not win.
+- **Shipping without trust is not winning.** Greedy completes all three demo
+  cards and still lands as The Gambler, capped at B.
+- **The PM heuristic is strong but not free.** It gets S/A 46% of the time and
+  gambles on privacy the other 46%. Privacy and time are real.
+- **The safe path has a cost.** `careful` wins S/A every time but is always
+  The Operator: reliable, no stretch, never the full story.
+- **The big bet is a trap most of the time.** `visionary` rarely resolves well.
+- **Learnability:** random → pm is a large jump.
+- **Depth:** greedy → pm is a meaningful jump in score and archetype.
+
+These are structure checks. A game can hit every metric and still be boring.
+
+### What to tune next
+
+- `visionIsRightRate` (currently 35%) — the single most important narrative
+  knob.
+- The privacy card's due day and prominence. The pm bot's 46% Gambler rate
+  suggests human players will need the risk meter and the notebook to notice
+  it.
+- The board pre-read penalty (currently −8 exec). Is Dana too easy to ignore?
+- Energy: `pm` ends at 16, `careful` at 24. Coffee is a real choice; is it
+  priced right?
+- The demo combination bonus. The Synthesizer requires trust-fix + onboarding
+  slice; is that too narrow?
+
+### Metrics to add when humans play
+
+- Time to first choice.
+- Choice distribution per beat (are any options never picked?).
+- Time-to-decide per option (are players stuck?).
+- Board opens per run.
+- Quit point / run completion.
+- Post-run: "Who was hardest to say no to?", "What did you learn?", "Would you
+  play again?"
+
+---
+
+## 7. What is deliberately out
+
+- Full quarter or multi-quarter progression.
+- Meta unlocks, save games, accounts, sharing backend.
+- Voice, music, sound design (the slice has none).
+- Final art, animation, character portraits.
+- Mobile/touch controls.
+- Localisation.
+- A full economy of products/teams.
+- Real telemetry (the dev hook is local only).
+
+---
+
+## 8. Running it
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # type-check + production build
+npm run sim      # headless balance report -> sim-report.md
+```
+
+Controls: **WASD / arrows** or click to move, **E** interact, **B** board,
+**N** notebook, **1–5** choose a dialogue option, **Esc** close an overlay.
+Add `?seed=12345` to the URL to replay a specific week. "Run it back" generates
+a new seed.
+
+The dev-only `window.__shipit` hook exposes the current state, dispatch,
+`hasNewBeat`, `getWip` and the office scene. It is used by the Playwright
+scripts and is not part of the production build.
+
+---
+
+## 9. The next experiment
+
+Do not add content yet. Put this build in front of five people who are not PMs.
+Watch the first 90 seconds. Ask:
+
+1. Did you know what you were supposed to do?
+2. Who did you choose to talk to, and why?
+3. Did you ever feel the clock?
+4. When did you realise "how many accounts" mattered?
+5. Did you complete the privacy card? If not, why not?
+6. Did the retro make you want to play again?
+
+Then tune one thing at a time. The simulator will tell you whether a change
+breaks the structure. The humans will tell you whether it is fun.
