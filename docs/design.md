@@ -346,7 +346,9 @@ See `docs/slice.md` for the harness, the policies and the current results.
 - Fixed isometric/orthographic camera; one floor; rooms as stages.
 - Fast movement (2–4 seconds across the office); click-to-move plus WASD.
 - Dialogue in a **DOM overlay**, not 3D text: crisp, accessible, easy to
-  iterate. Portraits as 2D colour blocks with initials for the slice.
+  iterate. Dialogue portraits are SVG faces generated from the same actor data
+  as the 3D models (skin, hair, glasses, beard, outfit), so the portrait and
+  the person in the room stay in sync.
 - NPCs as low-poly capsules with billboard name labels and mood bubbles.
 - Diegetic but efficient: walk to the wall board to open it, _and_ `B` opens it.
   Never make the player walk to a menu.

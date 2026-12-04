@@ -5,6 +5,7 @@ import {
 } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import {
   ACTORS,
+  PLAYER_PORTRAIT,
   type HairStyle,
   type Outfit,
 } from '../engine/content';
@@ -49,9 +50,9 @@ type PendingAction =
   | { kind: 'coffee' }
   | { kind: 'desk' };
 
-const PLAYER_COLOR = '#2f7d6d';
-const PLAYER_SKIN = '#b97a54';
-const PLAYER_HAIR = '#2f211b';
+const PLAYER_COLOR = PLAYER_PORTRAIT.color;
+const PLAYER_SKIN = PLAYER_PORTRAIT.skin;
+const PLAYER_HAIR = PLAYER_PORTRAIT.hair;
 const BOUNDS = { minX: -8.6, maxX: 8.6, minZ: -5.6, maxZ: 5.6 };
 
 function mat(color: string, opts: THREE.MeshStandardMaterialParameters = {}) {

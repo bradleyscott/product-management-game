@@ -74,6 +74,8 @@ is at least 44px tall.
 The point is guidance without a railroad: you can ignore the suggestion, and
 the other available people are still marked.
 
+<img src="docs/screenshots/dialogue.png" width="620" alt="Nadia's illustrated portrait in the conversation panel" />
+
 <img src="docs/screenshots/mobile.png" width="320" alt="The office on a phone" />
 
 ## What is in this build
@@ -84,6 +86,9 @@ the other available people are still marked.
 - **A visually varied cast**: different skin tones, hair styles and colours,
   body builds and presentation — curls, locs, a silver bob, a ginger beard,
   glasses, a skirt, a blazer, a hoodie. Identity is never the punchline.
+- **Illustrated dialogue portraits** generated from the same actor data as
+  the 3D models — face, hair, glasses, beard and outfit — instead of a letter
+  in a coloured square.
 - **A physical board** (Now / Next / Later, WIP limit of three) and a notebook
   that records what you have actually learned.
 - **Seeded variation**: costs, how broad the customer problem really is, whether

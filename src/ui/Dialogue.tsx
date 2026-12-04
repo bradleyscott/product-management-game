@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { ACTORS } from '../engine/content';
 import type { Pending } from '../engine/types';
+import { Portrait } from './Portrait';
 
 interface Props {
   pending: Pending;
@@ -26,24 +26,11 @@ export function Dialogue({ pending, onChoose, onLeave }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [pending, onChoose, onLeave]);
 
-  const actor =
-    pending.actor !== 'you' ? ACTORS[pending.actor] : null;
-  const color = actor?.color ?? '#e6d3a3';
-  const initials =
-    pending.actor === 'you'
-      ? 'YOU'
-      : pending.speaker
-          .split(' ')
-          .map((p) => p[0])
-          .join('')
-          .slice(0, 2)
-          .toUpperCase();
-
   return (
     <div className="dialogue-layer">
       <div className={`dialogue ${pending.slack ? 'is-slack' : ''}`}>
-        <div className="portrait" style={{ background: color }}>
-          <span>{initials}</span>
+        <div className="portrait">
+          <Portrait actor={pending.actor} />
         </div>
         <div className="dialogue-main">
           <div className="speaker-row">

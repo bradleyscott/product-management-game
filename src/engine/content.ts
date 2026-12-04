@@ -12,22 +12,34 @@ export type HairStyle =
 
 export type Outfit = 'shirt' | 'blazer' | 'hoodie';
 
-export interface ActorInfo {
+export interface PortraitLook {
   name: string;
-  role: string;
-  short: string;
   color: string;
   skin: string;
   hair: string;
   hairStyle: HairStyle;
-  build?: number;
   glasses?: boolean;
   beard?: boolean;
-  skirt?: boolean;
   outfit?: Outfit;
+}
+
+export interface ActorInfo extends PortraitLook {
+  role: string;
+  short: string;
+  build?: number;
+  skirt?: boolean;
   spawn: [number, number];
   home: string;
 }
+
+export const PLAYER_PORTRAIT: PortraitLook = {
+  name: 'You',
+  color: '#2f7d6d',
+  skin: '#b97a54',
+  hair: '#2f211b',
+  hairStyle: 'short',
+  outfit: 'shirt',
+};
 
 export const ACTORS: Record<ActorId, ActorInfo> = {
   nadia: {
