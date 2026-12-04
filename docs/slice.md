@@ -16,6 +16,9 @@ one week, one product story, one office. The point is to test whether the
   Engineer), Tom (Product Designer), Iris (Data Scientist), Marcus (Sales),
   Ruth (Privacy Counsel). Dana (VP Product) appears through Slack and the
   demo.
+- **A visually varied cast:** each character has their own skin tone, hair
+  style and colour, build and clothing cues (curls, locs, long hair, a silver
+  bob, a ginger beard, glasses, a skirt, a blazer, a hoodie).
 - **Twelve cards** covering the demo, privacy, promises, board work and an
   incident. Costs vary by seed.
 - **Three acts** in one week: ambiguity → squeeze → ship/cut.

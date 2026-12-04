@@ -1,5 +1,17 @@
 import type { ActorId, Card, Effect, GameState, Meter } from './types';
 
+export type HairStyle =
+  | 'short'
+  | 'curly'
+  | 'bun'
+  | 'ponytail'
+  | 'long'
+  | 'locs'
+  | 'bob'
+  | 'undercut';
+
+export type Outfit = 'shirt' | 'blazer' | 'hoodie';
+
 export interface ActorInfo {
   name: string;
   role: string;
@@ -7,6 +19,12 @@ export interface ActorInfo {
   color: string;
   skin: string;
   hair: string;
+  hairStyle: HairStyle;
+  build?: number;
+  glasses?: boolean;
+  beard?: boolean;
+  skirt?: boolean;
+  outfit?: Outfit;
   spawn: [number, number];
   home: string;
 }
@@ -17,8 +35,11 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     role: 'Customer Success Lead',
     short: 'CS',
     color: '#e8a15c',
-    skin: '#c98b63',
-    hair: '#3a2620',
+    skin: '#a86b4a',
+    hair: '#2b1d18',
+    hairStyle: 'curly',
+    build: 1.04,
+    skirt: true,
     spawn: [4.4, 1.0],
     home: 'Kitchen',
   },
@@ -27,8 +48,12 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     role: 'Staff Engineer',
     short: 'ENG',
     color: '#6f8cff',
-    skin: '#b5795c',
-    hair: '#1e1b2e',
+    skin: '#7a4a33',
+    hair: '#141018',
+    hairStyle: 'long',
+    build: 0.94,
+    glasses: true,
+    outfit: 'blazer',
     spawn: [-1.4, -3.0],
     home: 'Platform desk',
   },
@@ -37,8 +62,13 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     role: 'Product Designer',
     short: 'DES',
     color: '#d96c8a',
-    skin: '#e0b090',
-    hair: '#6b4a2f',
+    skin: '#e7b99a',
+    hair: '#b5652f',
+    hairStyle: 'short',
+    build: 0.95,
+    glasses: true,
+    beard: true,
+    outfit: 'hoodie',
     spawn: [-6.5, -1.4],
     home: 'Whiteboard',
   },
@@ -47,8 +77,10 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     role: 'Data Scientist',
     short: 'DATA',
     color: '#58c2a9',
-    skin: '#8a5a44',
-    hair: '#201a18',
+    skin: '#5c3a2a',
+    hair: '#1c1612',
+    hairStyle: 'locs',
+    build: 1.0,
     spawn: [1.9, -3.0],
     home: 'Data corner',
   },
@@ -57,8 +89,12 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     role: 'Sales Lead',
     short: 'SALES',
     color: '#b7d34c',
-    skin: '#d9a077',
-    hair: '#4a3524',
+    skin: '#c68a5e',
+    hair: '#1e1a17',
+    hairStyle: 'undercut',
+    build: 1.12,
+    beard: true,
+    outfit: 'blazer',
     spawn: [5.7, -3.0],
     home: 'Sales desk',
   },
@@ -67,8 +103,12 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     role: 'Privacy Counsel',
     short: 'LEGAL',
     color: '#b08bd9',
-    skin: '#e3b79a',
-    hair: '#7b6b5a',
+    skin: '#d9a982',
+    hair: '#c9c3b8',
+    hairStyle: 'bob',
+    build: 0.95,
+    glasses: true,
+    skirt: true,
     spawn: [3.4, 3.9],
     home: 'Meeting nook',
   },
@@ -77,8 +117,11 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     role: 'VP Product',
     short: 'VP',
     color: '#e6d3a3',
-    skin: '#c98b63',
-    hair: '#5b4632',
+    skin: '#6b4128',
+    hair: '#2a1a14',
+    hairStyle: 'bun',
+    build: 1.0,
+    outfit: 'blazer',
     spawn: [8.4, -4.6],
     home: 'Corner office',
   },

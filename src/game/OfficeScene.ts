@@ -3,7 +3,11 @@ import {
   CSS2DObject,
   CSS2DRenderer,
 } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
-import { ACTORS } from '../engine/content';
+import {
+  ACTORS,
+  type HairStyle,
+  type Outfit,
+} from '../engine/content';
 import { getWip, hasNewBeat } from '../engine/game';
 import type { ActorId, GameState } from '../engine/types';
 
@@ -46,8 +50,8 @@ type PendingAction =
   | { kind: 'desk' };
 
 const PLAYER_COLOR = '#2f7d6d';
-const PLAYER_SKIN = '#c98b63';
-const PLAYER_HAIR = '#2b201c';
+const PLAYER_SKIN = '#b97a54';
+const PLAYER_HAIR = '#2f211b';
 const BOUNDS = { minX: -8.6, maxX: 8.6, minZ: -5.6, maxZ: 5.6 };
 
 function mat(color: string, opts: THREE.MeshStandardMaterialParameters = {}) {
@@ -75,34 +79,196 @@ function box(
   return mesh;
 }
 
-function makeCharacter(
-  bodyColor: string,
-  skinColor: string,
-  hairColor: string,
-  player = false,
-) {
+interface CharacterLook {
+  bodyColor: string;
+  skin: string;
+  hair: string;
+  hairStyle: HairStyle;
+  build?: number;
+  glasses?: boolean;
+  beard?: boolean;
+  skirt?: boolean;
+  outfit?: Outfit;
+}
+
+function makeCharacter(look: CharacterLook, player = false) {
   const g = new THREE.Group();
+  const build = look.build ?? 1;
+  const hairMat = mat(look.hair);
 
   const body = new THREE.Mesh(
     new THREE.CapsuleGeometry(0.26, 0.55, 6, 12),
-    mat(bodyColor),
+    mat(look.bodyColor),
   );
   body.position.y = 0.78;
+  body.scale.x = build;
+  body.scale.z = build;
   g.add(body);
+
+  if (look.outfit === 'blazer') {
+    const jacket = box(
+      0.46 * build,
+      0.34,
+      0.1,
+      '#2b3440',
+      0,
+      0.94,
+      0.18,
+    );
+    g.add(jacket);
+    g.add(box(0.05, 0.24, 0.03, '#3a4a58', -0.1, 0.94, 0.235));
+    g.add(box(0.05, 0.24, 0.03, '#3a4a58', 0.1, 0.94, 0.235));
+  }
+
+  if (look.outfit === 'hoodie') {
+    const hood = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      mat(look.bodyColor),
+    );
+    hood.position.set(0, 1.25, -0.17);
+    hood.rotation.x = -0.35;
+    g.add(hood);
+    g.add(box(0.3, 0.13, 0.02, '#2b3440', 0, 0.73, 0.235));
+    g.add(box(0.015, 0.16, 0.015, '#f2ede2', -0.05, 0.94, 0.235));
+    g.add(box(0.015, 0.16, 0.015, '#f2ede2', 0.05, 0.94, 0.235));
+  }
+
+  if (look.skirt) {
+    const skirt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.38, 0.34, 10),
+      mat('#39424c'),
+    );
+    skirt.position.y = 0.56;
+    g.add(skirt);
+  }
 
   const head = new THREE.Mesh(
     new THREE.SphereGeometry(0.235, 18, 14),
-    mat(skinColor),
+    mat(look.skin),
   );
   head.position.y = 1.38;
   g.add(head);
 
-  const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.245, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
-    mat(hairColor),
+  // Base hair cap. Undercuts keep the sides deliberately short.
+  const capTheta =
+    look.hairStyle === 'undercut' ? Math.PI * 0.44 : Math.PI * 0.6;
+  const cap = new THREE.Mesh(
+    new THREE.SphereGeometry(
+      0.25,
+      18,
+      10,
+      0,
+      Math.PI * 2,
+      0,
+      capTheta,
+    ),
+    hairMat,
   );
-  hair.position.y = 1.41;
-  g.add(hair);
+  cap.position.y = 1.41;
+  g.add(cap);
+
+  // A readable hairline at the front. The camera is isometric and the heads
+  // are small, so a fringe does a lot of work for hair readability.
+  const fringe = new THREE.Mesh(
+    new THREE.BoxGeometry(0.3, 0.08, 0.07),
+    hairMat,
+  );
+  fringe.position.set(0, 1.53, 0.16);
+  fringe.rotation.x = -0.18;
+  g.add(fringe);
+
+  if (look.hairStyle === 'short' || look.hairStyle === 'undercut') {
+    const quiff = box(0.3, 0.08, 0.17, look.hair, 0, 1.56, 0.03);
+    quiff.rotation.x = -0.14;
+    g.add(quiff);
+  }
+
+  if (look.hairStyle === 'curly') {
+    const curls: [number, number, number][] = [
+      [0, 1.6, 0],
+      [-0.16, 1.56, 0.05],
+      [0.16, 1.56, 0.05],
+      [-0.2, 1.47, -0.02],
+      [0.2, 1.47, -0.02],
+      [0, 1.52, -0.16],
+      [-0.13, 1.5, -0.14],
+      [0.13, 1.5, -0.14],
+    ];
+    for (const [x, y, z] of curls) {
+      const curl = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 10, 8),
+        hairMat,
+      );
+      curl.position.set(x, y, z);
+      g.add(curl);
+    }
+  }
+
+  if (look.hairStyle === 'bun') {
+    const bun = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 12, 10),
+      hairMat,
+    );
+    bun.position.set(0, 1.61, -0.13);
+    g.add(bun);
+    g.add(box(0.1, 0.04, 0.04, '#1d2026', 0, 1.51, -0.11));
+  }
+
+  if (look.hairStyle === 'ponytail') {
+    const tail = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.075, 0.34, 4, 8),
+      hairMat,
+    );
+    tail.position.set(0, 1.2, -0.28);
+    tail.rotation.x = 0.35;
+    g.add(tail);
+    g.add(box(0.1, 0.05, 0.05, '#1d2026', 0, 1.4, -0.23));
+  }
+
+  if (look.hairStyle === 'long') {
+    for (const x of [-0.24, 0.24]) {
+      const side = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.06, 0.36, 4, 8),
+        hairMat,
+      );
+      side.position.set(x, 1.18, -0.02);
+      g.add(side);
+    }
+    const back = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.1, 0.34, 4, 8),
+      hairMat,
+    );
+    back.position.set(0, 1.16, -0.22);
+    g.add(back);
+  }
+
+  if (look.hairStyle === 'locs') {
+    const locs: [number, number, number, number][] = [
+      [-0.26, 1.26, 0.06, -0.25],
+      [0.26, 1.26, 0.06, 0.25],
+      [-0.28, 1.18, -0.06, -0.35],
+      [0.28, 1.18, -0.06, 0.35],
+      [-0.14, 1.16, -0.26, -0.12],
+      [0.14, 1.16, -0.26, 0.12],
+    ];
+    for (const [x, y, z, rz] of locs) {
+      const loc = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.03, 0.038, 0.48, 6),
+        hairMat,
+      );
+      loc.position.set(x, y, z);
+      loc.rotation.z = rz;
+      loc.rotation.x = -0.1;
+      g.add(loc);
+    }
+  }
+
+  if (look.hairStyle === 'bob') {
+    g.add(box(0.4, 0.3, 0.1, look.hair, 0, 1.22, -0.2));
+    for (const x of [-0.23, 0.23]) {
+      g.add(box(0.08, 0.3, 0.2, look.hair, x, 1.22, -0.02));
+    }
+  }
 
   const eyeMat = mat('#1d2026');
   const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), eyeMat);
@@ -111,6 +277,31 @@ function makeCharacter(
   const eyeR = eyeL.clone();
   eyeR.position.x = 0.075;
   g.add(eyeR);
+
+  if (look.glasses) {
+    const glassMat = mat('#c8a35e', { metalness: 0.45, roughness: 0.35 });
+    for (const x of [-0.082, 0.082]) {
+      const lens = new THREE.Mesh(
+        new THREE.TorusGeometry(0.055, 0.008, 6, 12),
+        glassMat,
+      );
+      lens.position.set(x, 1.4, 0.23);
+      g.add(lens);
+    }
+    g.add(box(0.045, 0.008, 0.008, '#c8a35e', 0, 1.4, 0.23));
+    g.add(box(0.09, 0.008, 0.008, '#c8a35e', -0.16, 1.4, 0.16));
+    g.add(box(0.09, 0.008, 0.008, '#c8a35e', 0.16, 1.4, 0.16));
+  }
+
+  if (look.beard) {
+    const beard = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 10, 8),
+      hairMat,
+    );
+    beard.scale.set(1, 0.55, 0.45);
+    beard.position.set(0, 1.23, 0.16);
+    g.add(beard);
+  }
 
   const legMat = mat('#2f3540');
   const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.18), legMat);
@@ -762,11 +953,16 @@ export class OfficeScene {
 
   private buildPlayer() {
     this.player = makeCharacter(
-      PLAYER_COLOR,
-      PLAYER_SKIN,
-      PLAYER_HAIR,
+      {
+        bodyColor: PLAYER_COLOR,
+        skin: PLAYER_SKIN,
+        hair: PLAYER_HAIR,
+        hairStyle: 'short',
+        build: 1,
+      },
       true,
     );
+
     this.player.position.set(2.8, 0, 1.0);
     this.player.rotation.y = Math.PI * 0.8;
     this.scene.add(this.player);
@@ -801,7 +997,7 @@ export class OfficeScene {
     label.className = 'player-label';
     label.textContent = 'YOU';
     const obj = new CSS2DObject(label);
-    obj.position.set(0, 2.05, 0);
+    obj.position.set(0, 2.2, 0);
     this.player.add(obj);
   }
 
@@ -809,7 +1005,17 @@ export class OfficeScene {
     for (const actor of Object.keys(ACTORS) as ActorId[]) {
       if (actor === 'dana') continue;
       const info = ACTORS[actor];
-      const group = makeCharacter(info.color, info.skin, info.hair);
+      const group = makeCharacter({
+        bodyColor: info.color,
+        skin: info.skin,
+        hair: info.hair,
+        hairStyle: info.hairStyle,
+        build: info.build,
+        glasses: info.glasses,
+        beard: info.beard,
+        skirt: info.skirt,
+        outfit: info.outfit,
+      });
       group.position.set(info.spawn[0], 0, info.spawn[1]);
       group.rotation.y = Math.PI * (0.15 + Math.random() * 0.5);
       this.scene.add(group);
@@ -818,14 +1024,14 @@ export class OfficeScene {
       name.className = 'npc-label';
       name.innerHTML = `<strong>${info.name}</strong><span>${info.role}</span>`;
       const nameObj = new CSS2DObject(name);
-      nameObj.position.set(0, 2.0, 0);
+      nameObj.position.set(0, 2.35, 0);
       group.add(nameObj);
 
       const mood = document.createElement('div');
       mood.className = 'npc-mood';
       mood.textContent = '…';
       const moodObj = new CSS2DObject(mood);
-      moodObj.position.set(0, 2.5, 0);
+      moodObj.position.set(0, 2.9, 0);
       group.add(moodObj);
 
       const ring = new THREE.Mesh(

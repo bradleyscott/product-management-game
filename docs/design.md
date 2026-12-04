@@ -131,6 +131,10 @@ is stupid. Their incentives are rational and their sample is biased.
 | **Tom — Product Designer** | The user journey | Craft, generalisation, ideal scope |
 | **Ruth — Privacy Counsel** | The data and the law | Constraint, not a slide |
 
+The cast is visually varied — skin tone, hair, build and presentation — and the
+writing never makes identity the joke. The archetypes are about workplace
+incentives and biases, not demographic shorthand.
+
 ### Nadia: the loud minority
 
 Customer Success looks after a small number of high-value accounts. Those

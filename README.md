@@ -81,6 +81,9 @@ the other available people are still marked.
 - **Three in-game days**, five time blocks a day, and a Wednesday demo.
 - **Six characters** with different wants, fears and biases: Customer Success,
   Staff Engineering, Product Design, Data Science, Sales and Privacy Counsel.
+- **A visually varied cast**: different skin tones, hair styles and colours,
+  body builds and presentation — curls, locs, a silver bob, a ginger beard,
+  glasses, a skirt, a blazer, a hoodie. Identity is never the punchline.
 - **A physical board** (Now / Next / Later, WIP limit of three) and a notebook
   that records what you have actually learned.
 - **Seeded variation**: costs, how broad the customer problem really is, whether
