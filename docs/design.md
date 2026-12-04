@@ -347,7 +347,10 @@ See `docs/slice.md` for the harness, the policies and the current results.
 
 ## 11. Presentation notes (three.js)
 
-- Fixed isometric/orthographic camera; one floor; rooms as stages.
+- Fixed isometric/orthographic camera; the office is a glass corner on the top
+  floor of an inner-city tower. Warm oak and soft furniture inside, a dense
+  procedural skyline outside, and the host tower continuing below the cutaway
+  edge. The city is scenery, not another room to walk to.
 - Fast movement (2–4 seconds across the office); click-to-move plus WASD.
 - Dialogue in a **DOM overlay**, not 3D text: crisp, accessible, easy to
   iterate. Dialogue portraits are SVG faces generated from the same actor data
@@ -355,7 +358,7 @@ See `docs/slice.md` for the harness, the policies and the current results.
   the person in the room stay in sync.
 - NPCs as low-poly capsules with billboard name labels and mood bubbles.
 - Heads tilt back slightly on a neck pivot and NPCs turn toward the viewer, so
-  the faces read from the high isometric camera instead of showing only hair.
+  the faces read from the isometric camera instead of showing only hair.
 - Diegetic but efficient: walk to the wall board to open it, _and_ `B` opens it.
   Never make the player walk to a menu.
 - The day clock has a shape: window light, a wall clock, the office going quiet

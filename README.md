@@ -10,7 +10,7 @@ promises, and try to ship one honest thing before 4:30.
 
 A run is **15–20 minutes**. Built with Vite, React, TypeScript and three.js.
 
-![The office](docs/screenshots/office.png)
+![The Northlight office at the top of the tower](docs/screenshots/office.png)
 
 ## Play it
 
@@ -98,6 +98,9 @@ the other available people are still marked.
   in a coloured square.
 - **A physical board** (Now / Next / Later, WIP limit of three) and a notebook
   that records what you have actually learned.
+- **A tower-top office**: a glass corner on a high floor, warm oak and soft
+  furniture inside, a dense inner-city skyline outside, and the host tower
+  falling away below the cutaway edge.
 - **Seeded variation**: costs, how broad the customer problem really is, whether
   the big design bet is worth it, and whether legal consent arrives in time.
 - **Nine endings** and a retro that is generated from how you played.

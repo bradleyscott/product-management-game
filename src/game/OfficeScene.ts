@@ -75,8 +75,8 @@ function box(
 ) {
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
   mesh.position.set(x, y, z);
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
   return mesh;
 }
 
@@ -391,8 +391,139 @@ function makeCharacter(look: CharacterLook, player = false) {
     g.add(backpack);
   }
 
+  g.traverse((child) => {
+    if ((child as THREE.Mesh).isMesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
   return g;
 }
+
+function canvasTexture(
+  width: number,
+  height: number,
+  draw: (ctx: CanvasRenderingContext2D) => void,
+) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+  draw(ctx);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function makeSky() {
+  return canvasTexture(96, 512, (ctx) => {
+    const sky = ctx.createLinearGradient(0, 0, 0, 512);
+    sky.addColorStop(0, '#2e6ea9');
+    sky.addColorStop(0.32, '#5e9bc6');
+    sky.addColorStop(0.58, '#a9cbd9');
+    sky.addColorStop(0.76, '#e3e7da');
+    sky.addColorStop(0.9, '#f5e3c0');
+    sky.addColorStop(1, '#ebd4b0');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 96, 512);
+
+    // A soft low sun, high over the city.
+    const glow = ctx.createRadialGradient(70, 96, 0, 70, 96, 190);
+    glow.addColorStop(0, 'rgba(255, 249, 224, 0.95)');
+    glow.addColorStop(0.18, 'rgba(255, 239, 190, 0.5)');
+    glow.addColorStop(0.55, 'rgba(255, 232, 180, 0.14)');
+    glow.addColorStop(1, 'rgba(255, 232, 180, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 96, 512);
+
+    // Thin, calm clouds near the horizon.
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+    ctx.beginPath();
+    ctx.ellipse(26, 300, 34, 5, -0.05, 0, Math.PI * 2);
+    ctx.ellipse(70, 344, 42, 4, 0.03, 0, Math.PI * 2);
+    ctx.ellipse(44, 386, 30, 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function makeFacadeTexture(
+  style: number,
+  cols: number,
+  rows: number,
+  seed: number,
+) {
+  const rand = (() => {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  })();
+
+  const walls = ['#93aebc', '#d3c6b0', '#a9b3b4', '#c4a68f'];
+  const wall = walls[style % walls.length];
+  const glass = ['#5d8195', '#557384', '#688a9a', '#4e6b7d'][style % 4];
+
+  return canvasTexture(160, 320, (ctx) => {
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, 0, 160, 320);
+
+    const gapX = 160 / cols;
+    const gapY = 320 / rows;
+
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const x = col * gapX;
+        const y = row * gapY;
+        const lit = rand();
+        const tone = lit > 0.72 ? '#bfd7dc' : glass;
+
+        if (style % 4 === 0) {
+          // Curtain-wall glass: tall panes with slim mullions.
+          ctx.fillStyle = tone;
+          ctx.fillRect(x + 2, y + 2, gapX - 3, gapY - 4);
+          ctx.fillStyle = 'rgba(255,255,255,0.16)';
+          ctx.fillRect(x + 3, y + 2, Math.max(1, gapX * 0.16), gapY - 4);
+        } else if (style % 4 === 1) {
+          // Punched stone windows with a sill.
+          ctx.fillStyle = '#655f57';
+          ctx.fillRect(x + gapX * 0.2, y + gapY * 0.28, gapX * 0.58, gapY * 0.5);
+          ctx.fillStyle = tone;
+          ctx.fillRect(x + gapX * 0.24, y + gapY * 0.3, gapX * 0.5, gapY * 0.42);
+          ctx.fillStyle = 'rgba(255,255,255,0.35)';
+          ctx.fillRect(x + gapX * 0.18, y + gapY * 0.81, gapX * 0.64, 2);
+        } else if (style % 4 === 2) {
+          // Ribbon windows.
+          ctx.fillStyle = '#4c5a60';
+          ctx.fillRect(0, y + gapY * 0.16, 160, gapY * 0.5);
+          ctx.fillStyle = tone;
+          ctx.fillRect(0, y + gapY * 0.2, 160, gapY * 0.4);
+          ctx.fillStyle = 'rgba(255,255,255,0.2)';
+          ctx.fillRect(0, y + gapY * 0.24, 160, 2);
+        } else {
+          // Warm brick with deep-set windows.
+          ctx.fillStyle = '#4d4640';
+          ctx.fillRect(x + gapX * 0.18, y + gapY * 0.22, gapX * 0.64, gapY * 0.5);
+          ctx.fillStyle = tone;
+          ctx.fillRect(x + gapX * 0.22, y + gapY * 0.25, gapX * 0.56, gapY * 0.42);
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.fillRect(x + gapX * 0.22, y + gapY * 0.25, gapX * 0.56, 2);
+        }
+      }
+    }
+
+    // A little grime and variation so a wall of windows never looks flat.
+    ctx.fillStyle = 'rgba(38, 45, 48, 0.1)';
+    ctx.fillRect(0, 318, 160, 2);
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = `rgba(30, 38, 42, ${0.03 + rand() * 0.04})`;
+      ctx.fillRect(rand() * 160, 0, 3 + rand() * 9, 320);
+    }
+  });
+}
+
+const ROOF_TONES = ['#8e9ba0', '#b7ac9c', '#9aa4a5', '#a88f7c'];
 
 function makePlant(x: number, z: number) {
   const g = new THREE.Group();
@@ -466,18 +597,19 @@ export class OfficeScene {
   private follow = false;
   private touch = false;
   private focusActor: ActorId | null = null;
+  private contactTexture: THREE.CanvasTexture | null = null;
 
   constructor(container: HTMLElement, callbacks: SceneCallbacks) {
     this.container = container;
     this.callbacks = callbacks;
 
-    this.scene.background = new THREE.Color('#13212a');
-    this.scene.fog = new THREE.Fog('#13212a', 28, 46);
+    this.scene.background = makeSky();
+    this.scene.fog = new THREE.Fog('#dbe6e4', 68, 165);
 
     const aspect = container.clientWidth / Math.max(container.clientHeight, 1);
     this.touch = window.matchMedia('(pointer: coarse)').matches;
     this.follow = this.touch || aspect < 1.05;
-    const view = this.follow ? 18 : 21.5;
+    const view = this.follow ? 20 : 23.5;
     this.camera = new THREE.OrthographicCamera(
       (-view * aspect) / 2,
       +view * aspect / 2,
@@ -486,13 +618,17 @@ export class OfficeScene {
       0.1,
       120,
     );
-    this.camera.position.set(12, 16, 12);
-    this.camera.lookAt(0, 0.4, 0);
+    this.camera.position.set(13.5, 11.5, 13.5);
+    this.camera.lookAt(0, 1.1, 0);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.9;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.domElement.className = 'office-canvas';
     container.appendChild(this.renderer.domElement);
 
@@ -510,204 +646,136 @@ export class OfficeScene {
   }
 
   private buildLights() {
-    const hemi = new THREE.HemisphereLight('#fff2d8', '#4b3e35', 2.1);
+    // Bright, high-floor daylight. The sky does most of the fill work; the
+    // interior gets a warm key so oak, brass and skin tones stay inviting
+    // against all that blue.
+    const hemi = new THREE.HemisphereLight('#e7f4ff', '#8a6a4c', 1.05);
     this.scene.add(hemi);
 
-    const key = new THREE.DirectionalLight('#ffe9c7', 2.3);
-    key.position.set(7, 13, 9);
+    const key = new THREE.DirectionalLight('#fff1d2', 2.9);
+    key.position.set(10, 18, 9);
+    key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.left = -14;
+    key.shadow.camera.right = 14;
+    key.shadow.camera.top = 14;
+    key.shadow.camera.bottom = -14;
+    key.shadow.camera.near = 1;
+    key.shadow.camera.far = 60;
+    key.shadow.bias = -0.0006;
+    key.shadow.normalBias = 0.02;
     this.scene.add(key);
 
-    const fill = new THREE.DirectionalLight('#b9d8e6', 0.9);
-    fill.position.set(-9, 7, 4);
+    const fill = new THREE.DirectionalLight('#bfe0f1', 0.55);
+    fill.position.set(-10, 9, -6);
     this.scene.add(fill);
 
-    const warm = new THREE.PointLight('#ffcf8a', 18, 12, 2);
-    warm.position.set(2, 3.2, 1);
+    const warm = new THREE.PointLight('#ffd39a', 8, 16, 2);
+    warm.position.set(2, 3.1, 2.5);
     this.scene.add(warm);
+
+    const lounge = new THREE.PointLight('#ffc884', 8, 9, 2);
+    lounge.position.set(-6.5, 2.2, 4.2);
+    this.scene.add(lounge);
   }
 
   private buildRoom() {
-    // Floor with a subtle carpet grid.
-    const canvas = document.createElement('canvas');
-    canvas.width = 128;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#d6c8b2';
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = '#c7b89f';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(0, 0, 128, 128);
-    ctx.strokeStyle = '#deceb7';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(64, 0);
-    ctx.lineTo(64, 128);
-    ctx.moveTo(0, 64);
-    ctx.lineTo(128, 64);
-    ctx.stroke();
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(9, 6);
-    tex.colorSpace = THREE.SRGBColorSpace;
+    // Pale oak planks, laid in long boards. The floor is the warm anchor of the
+    // room; everything above it is glass, city and daylight.
+    const floorTex = canvasTexture(256, 256, (ctx) => {
+      const tones = ['#d2ae80', '#c9a272', '#c39a6b', '#d8b78a', '#cba577'];
+      ctx.fillStyle = '#cfaa7b';
+      ctx.fillRect(0, 0, 256, 256);
+      const plank = 26;
+      for (let col = 0; col * plank < 256; col++) {
+        const x = col * plank;
+        ctx.fillStyle = tones[col % tones.length];
+        ctx.fillRect(x, 0, plank - 1, 256);
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = `rgba(122, 88, 54, ${0.05 + (col % 3) * 0.02})`;
+          ctx.fillRect(x + 3 + ((col * 7 + i * 17) % (plank - 8)), 0, 1, 256);
+        }
+        // Staggered end joints.
+        const joint = (col % 2) * 64 + 32;
+        ctx.fillStyle = 'rgba(105, 76, 46, 0.28)';
+        ctx.fillRect(x, joint, plank - 1, 2);
+        ctx.fillRect(x, (joint + 128) % 256, plank - 1, 2);
+      }
+      ctx.strokeStyle = 'rgba(101, 72, 43, 0.2)';
+      ctx.lineWidth = 1;
+      for (let col = 0; col * plank < 256; col++) {
+        ctx.beginPath();
+        ctx.moveTo(col * plank - 0.5, 0);
+        ctx.lineTo(col * plank - 0.5, 256);
+        ctx.stroke();
+      }
+    });
+    floorTex.wrapS = THREE.RepeatWrapping;
+    floorTex.wrapT = THREE.RepeatWrapping;
+    floorTex.repeat.set(7, 5);
 
     this.floor = new THREE.Mesh(
       new THREE.PlaneGeometry(20, 14),
       new THREE.MeshStandardMaterial({
-        map: tex,
-        roughness: 1,
-        metalness: 0,
+        map: floorTex,
+        roughness: 0.72,
+        metalness: 0.02,
       }),
     );
     this.floor.rotation.x = -Math.PI / 2;
     this.floor.position.y = 0;
+    this.floor.receiveShadow = true;
     this.scene.add(this.floor);
 
-    // Walls.
-    const wallMat = '#efe5d6';
-    const back = box(20, 3.8, 0.28, wallMat, 0, 1.9, -7);
-    this.scene.add(back);
-    const left = box(0.28, 3.8, 14, wallMat, -10, 1.9, 0);
-    this.scene.add(left);
-    const backBase = box(20, 0.16, 0.36, '#d3c5b2', 0, 0.08, -6.9);
-    this.scene.add(backBase);
-    const leftBase = box(0.36, 0.16, 14, '#d3c5b2', -9.9, 0.08, 0);
-    this.scene.add(leftBase);
+    // The roof slab and the tower continuing below the cutaway edge. This is
+    // what turns a nice room into a room at the top of a building.
+    this.scene.add(box(20.8, 0.5, 14.8, '#d9d2c3', 0, -0.32, 0));
+    this.addTowerBase();
 
-    // Windows on the back wall.
-    for (const x of [-6.4, -2.2, 2.2, 6.4]) {
-      const pane = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.8, 1.7),
-        new THREE.MeshStandardMaterial({
-          color: '#9fd4e4',
-          emissive: '#9fd4e4',
-          emissiveIntensity: 0.45,
-          roughness: 0.25,
-        }),
-      );
-      pane.position.set(x, 2.25, -6.84);
-      this.scene.add(pane);
-      const frame = box(3.0, 1.9, 0.06, '#e3d8c7', x, 2.25, -6.88);
-      this.scene.add(frame);
-      const mull = box(0.05, 1.7, 0.04, '#d8ccba', x, 2.25, -6.8);
-      this.scene.add(mull);
-    }
+    // Two floor-to-ceiling curtain walls and the solid service core.
+    this.addWindowWalls();
+    this.addCore();
 
-    // Dana's corner office door.
-    const door = box(1.7, 2.6, 0.12, '#a7755c', 8.4, 1.3, -6.82);
-    this.scene.add(door);
-    const knob = new THREE.Mesh(
-      new THREE.SphereGeometry(0.05, 8, 8),
-      mat('#e3c27d', { metalness: 0.6, roughness: 0.3 }),
-    );
-    knob.position.set(7.75, 1.25, -6.72);
-    this.scene.add(knob);
-    const doorLabel = document.createElement('div');
-    doorLabel.className = 'wall-label';
-    doorLabel.textContent = 'DANA · VP PRODUCT';
-    const dl = new CSS2DObject(doorLabel);
-    dl.position.set(8.4, 2.85, -6.7);
-    this.scene.add(dl);
-
-    // Desks along the back wall.
+    // Desks along the view.
     const deskXs = [-6, -2, 2, 6];
     for (const x of deskXs) {
       this.addDesk(x);
     }
 
-    // Whiteboard on the left wall.
+    // Whiteboard on a walnut panel between panes of glass.
     this.addBoard();
 
-    // Kitchen on the right.
+    // Kitchen along the right-hand cutaway.
     this.addKitchen();
 
-    // Meeting nook.
+    // Meeting nook, lounge and a long runner through the middle of the floor.
     this.addMeetingNook();
+    this.addLounge();
+    this.addRunner();
 
-    // Sofa / reading corner.
-    const rug = box(5.2, 0.04, 3.2, '#8d6b59', -5.1, 0.02, 4.1);
-    this.scene.add(rug);
-    const sofaSeat = box(3.4, 0.45, 1.0, '#5d7b73', -5.1, 0.42, 4.3);
-    this.scene.add(sofaSeat);
-    const sofaBack = box(3.4, 0.55, 0.3, '#4f6d66', -5.1, 0.72, 4.85);
-    this.scene.add(sofaBack);
-    const armL = box(0.3, 0.6, 1.0, '#4f6d66', -6.75, 0.5, 4.3);
-    this.scene.add(armL);
-    const armR = armL.clone();
-    armR.position.x = -3.45;
-    this.scene.add(armR);
-    const sideTable = box(0.7, 0.5, 0.7, '#a77d5f', -3.0, 0.25, 4.4);
-    this.scene.add(sideTable);
+    // Plants in the corners, plus one by the lounge.
+    const corners: [number, number, number][] = [
+      [-8.9, 5.9, 1.3],
+      [8.9, 5.7, 1.2],
+      [-8.8, -6.1, 1.1],
+      [7.3, -5.9, 1.0],
+    ];
+    for (const [x, z, scale] of corners) {
+      const plant = makePlant(x, z);
+      plant.scale.setScalar(scale);
+      this.scene.add(plant);
+      this.shadowUnder(x, z, 0.9 * scale, 0.9 * scale, 0.4);
+    }
+    const loungePlant = makePlant(-7.8, 1.9);
+    loungePlant.scale.setScalar(0.9);
+    this.scene.add(loungePlant);
+    this.shadowUnder(-7.8, 1.9, 0.8, 0.8, 0.36);
 
-    // A company poster, because every office has one.
-    const posterCanvas = document.createElement('canvas');
-    posterCanvas.width = 512;
-    posterCanvas.height = 340;
-    const pctx = posterCanvas.getContext('2d')!;
-    pctx.fillStyle = '#1d3438';
-    pctx.fillRect(0, 0, 512, 340);
-    pctx.fillStyle = '#7fd0c2';
-    pctx.beginPath();
-    pctx.arc(72, 92, 34, 0, Math.PI * 2);
-    pctx.fill();
-    pctx.fillStyle = '#13212a';
-    pctx.beginPath();
-    pctx.arc(72, 92, 17, 0, Math.PI * 2);
-    pctx.fill();
-    pctx.fillStyle = '#f2ede2';
-    pctx.font = '800 44px ui-sans-serif, system-ui, sans-serif';
-    pctx.letterSpacing = '2px';
-    pctx.fillText('NORTHLIGHT', 124, 104);
-    pctx.fillStyle = '#9fb8b2';
-    pctx.font = '600 17px ui-sans-serif, system-ui, sans-serif';
-    pctx.fillText('RETAIL INTELLIGENCE', 126, 134);
-    pctx.strokeStyle = 'rgba(127,208,194,0.35)';
-    pctx.lineWidth = 2;
-    pctx.beginPath();
-    pctx.moveTo(40, 180);
-    pctx.lineTo(472, 180);
-    pctx.stroke();
-    pctx.fillStyle = '#d8e5df';
-    pctx.font = '500 21px ui-sans-serif, system-ui, sans-serif';
-    pctx.fillText('See something. Say something.', 40, 225);
-    pctx.fillStyle = '#708a84';
-    pctx.font = '500 15px ui-sans-serif, system-ui, sans-serif';
-    pctx.fillText('A safer retail world, one signal at a time.', 40, 258);
-    const posterTex = new THREE.CanvasTexture(posterCanvas);
-    posterTex.colorSpace = THREE.SRGBColorSpace;
-    const poster = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.3, 1.52),
-      new THREE.MeshStandardMaterial({ map: posterTex, roughness: 0.9 }),
-    );
-    poster.rotation.y = Math.PI / 2;
-    poster.position.set(-9.84, 2.25, 2.6);
-    this.scene.add(poster);
+    // The city beyond the glass.
+    this.addCity();
 
-    // A wall clock, so the day has a shape.
-    const clockFace = new THREE.Mesh(
-      new THREE.CircleGeometry(0.28, 32),
-      new THREE.MeshStandardMaterial({ color: '#f6f0e2', roughness: 0.8 }),
-    );
-    clockFace.position.set(-4.3, 2.95, -6.82);
-    this.scene.add(clockFace);
-    const handA = box(0.025, 0.18, 0.01, '#30343b', -4.3, 3.03, -6.8);
-    handA.rotation.z = 0.4;
-    this.scene.add(handA);
-    const handB = box(0.025, 0.12, 0.01, '#30343b', -4.3, 2.9, -6.8);
-    handB.rotation.z = -1.1;
-    this.scene.add(handB);
-
-    // Plants.
-    this.scene.add(makePlant(-8.9, 5.9));
-    this.scene.add(makePlant(8.9, 5.7));
-    this.scene.add(makePlant(-8.9, -6.1));
-    this.scene.add(makePlant(8.9, -5.8));
-
-    // The room is lit by the hemisphere/key/fill lights above. We deliberately
-    // do not put light-bar meshes on the ceiling: in the isometric view they
-    // sit between the camera and the floor and visually cut across characters.
-
-    // Obstacles.
+    // Obstacles. Kept aligned with the furniture above so walking still feels
+    // the same as it did before the redesign.
     for (const x of deskXs) {
       this.obstacles.push({
         minX: x - 1.25,
@@ -724,69 +792,695 @@ export class OfficeScene {
     this.obstacles.push({ minX: 8.6, maxX: 9.2, minZ: 5.4, maxZ: 6.0 });
   }
 
-  private addDesk(x: number) {
-    const top = box(2.3, 0.09, 0.95, '#b58a63', x, 0.78, -4.45);
-    this.scene.add(top);
-    for (const [lx, lz] of [
-      [-1.02, -0.36],
-      [1.02, -0.36],
-      [-1.02, 0.36],
-      [1.02, 0.36],
-    ]) {
-      this.scene.add(box(0.08, 0.78, 0.08, '#7d5c43', x + lx, 0.39, -4.45 + lz));
+  private shadowUnder(x: number, z: number, w: number, d: number, opacity = 0.5) {
+    if (!this.contactTexture) {
+      this.contactTexture = canvasTexture(128, 128, (ctx) => {
+        const shade = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+        shade.addColorStop(0, 'rgba(28, 24, 19, 0.55)');
+        shade.addColorStop(0.5, 'rgba(28, 24, 19, 0.22)');
+        shade.addColorStop(1, 'rgba(28, 24, 19, 0)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, 128, 128);
+      });
     }
-    // Monitor.
-    const stand = box(0.05, 0.32, 0.05, '#30343b', x, 0.98, -4.6);
-    this.scene.add(stand);
-    const screen = box(0.95, 0.55, 0.05, '#232830', x, 1.28, -4.62);
-    this.scene.add(screen);
-    const glow = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.82, 0.44),
-      new THREE.MeshStandardMaterial({
-        color: x === -6 ? '#89cbb5' : '#6f8fb8',
-        emissive: x === -6 ? '#89cbb5' : '#6f8fb8',
-        emissiveIntensity: 0.55,
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({
+        map: this.contactTexture,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        toneMapped: false,
       }),
     );
-    glow.position.set(x, 1.28, -4.585);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.04, z);
+    this.scene.add(mesh);
+  }
+
+  private addTowerBase() {
+    // A few storeys of the host tower, seen edge-on under the cutaway. The
+    // facade is deliberately quiet: it should explain the height, not compete
+    // with the office.
+    const tex = makeFacadeTexture(0, 34, 9, 99);
+    const side = new THREE.MeshStandardMaterial({
+      map: tex,
+      color: '#c3c9c3',
+      roughness: 0.78,
+      metalness: 0.08,
+    });
+    const roof = new THREE.MeshStandardMaterial({
+      color: '#b8b1a2',
+      roughness: 0.95,
+    });
+    const shaft = new THREE.Mesh(
+      new THREE.BoxGeometry(20.8, 7.4, 14.8),
+      [side, side, roof, roof, side, side],
+    );
+    shaft.position.set(0, -4.2, 0);
+    this.scene.add(shaft);
+    this.scene.add(box(20.95, 0.16, 14.95, '#6d7471', 0, -0.62, 0));
+
+    const bandMat = '#d0c9bb';
+    this.scene.add(box(21.0, 0.22, 15.0, bandMat, 0, -1.45, 0));
+    this.scene.add(box(21.0, 0.22, 15.0, bandMat, 0, -4.55, 0));
+    for (const x of [-10.35, 10.35]) {
+      for (const z of [-7.35, 7.35]) {
+        this.scene.add(box(0.34, 7.2, 0.34, '#8b9294', x, -4.2, z));
+      }
+    }
+  }
+
+  private addWindowWalls() {
+    const glass = new THREE.MeshStandardMaterial({
+      color: '#7db8c8',
+      emissive: '#a9cfdb',
+      emissiveIntensity: 0.06,
+      transparent: true,
+      opacity: 0.5,
+      roughness: 0.06,
+      metalness: 0.22,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const frame = '#454a4d';
+
+    // Back wall: glass from the left corner to the service core, with slim
+    // bronze mullions and one horizontal transom.
+    const backLeft = -10;
+    const backRight = 5.1;
+    const backWidth = backRight - backLeft;
+    const backCenter = (backLeft + backRight) / 2;
+    const backGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(backWidth, 3.66),
+      glass,
+    );
+    backGlass.position.set(backCenter, 1.86, -6.97);
+    this.scene.add(backGlass);
+    const backBays = 6;
+    for (let i = 0; i <= backBays; i++) {
+      const x = backLeft + (backWidth / backBays) * i;
+      this.scene.add(box(0.09, 3.8, 0.18, frame, x, 1.9, -6.9));
+    }
+    this.scene.add(box(backWidth, 0.24, 0.34, frame, backCenter, 3.79, -6.9));
+    this.scene.add(box(backWidth, 0.18, 0.34, frame, backCenter, 0.09, -6.9));
+    this.scene.add(box(backWidth, 0.055, 0.12, frame, backCenter, 2.5, -6.88));
+
+    // Left wall: glass either side of the walnut media panel.
+    const leftSegments: [number, number][] = [
+      [-7, -3.0],
+      [0.9, 5.6],
+    ];
+    for (const [z0, z1] of leftSegments) {
+      const width = z1 - z0;
+      const center = (z0 + z1) / 2;
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(width, 3.66), glass);
+      pane.rotation.y = Math.PI / 2;
+      pane.position.set(-9.97, 1.86, center);
+      this.scene.add(pane);
+      const bays = Math.max(2, Math.round(width / 1.6));
+      for (let i = 0; i <= bays; i++) {
+        const z = z0 + (width / bays) * i;
+        this.scene.add(box(0.18, 3.8, 0.09, frame, -9.9, 1.9, z));
+      }
+      this.scene.add(box(0.34, 0.24, width, frame, -9.9, 3.79, center));
+      this.scene.add(box(0.34, 0.18, width, frame, -9.9, 0.09, center));
+      this.scene.add(box(0.12, 0.055, width, frame, -9.88, 2.5, center));
+    }
+
+    // A corner column, so the two walls meet convincingly.
+    this.scene.add(box(0.24, 3.8, 0.24, frame, -9.92, 1.9, -6.92));
+
+    // A shallow ceiling soffit along the two glass walls. Without it, a
+    // floor-to-ceiling frame in an isometric cutaway can read as a balcony
+    // railing; the band gives the room a roof and a sense of enclosure.
+    this.scene.add(box(backWidth + 0.3, 0.26, 1.15, '#e9dfcf', backCenter, 3.93, -6.42));
+    this.scene.add(box(1.15, 0.26, 12.7, '#e9dfcf', -9.42, 3.93, 0.05));
+    this.scene.add(box(backWidth + 0.3, 0.06, 0.12, '#c4b8a4', backCenter, 3.77, -5.9));
+    this.scene.add(box(0.12, 0.06, 12.7, '#c4b8a4', -9.0, 3.77, 0.05));
+
+    // The walnut media panel that carries the board.
+    const panel = box(0.34, 3.8, 4.0, '#a47c58', -9.84, 1.9, -1.05);
+    this.scene.add(panel);
+    for (let z = -2.95; z <= 0.9; z += 0.26) {
+      this.scene.add(box(0.08, 3.62, 0.055, '#8f6949', -9.65, 1.9, z));
+    }
+  }
+
+  private addCore() {
+    // Warm walnut service core: the only solid wall left in the room. It holds
+    // Dana's door and the Northlight poster, and gives the glass corner a
+    // necessary visual weight.
+    this.scene.add(box(4.9, 3.8, 0.34, '#ad855f', 7.55, 1.9, -6.84));
+    this.scene.add(box(0.09, 3.5, 0.1, '#c8a266', 7.65, 1.79, -6.64));
+    this.scene.add(box(0.09, 3.5, 0.1, '#c8a266', 9.3, 1.79, -6.64));
+
+    // Dana's door.
+    this.scene.add(box(1.5, 2.56, 0.12, '#674b38', 8.46, 1.28, -6.63));
+    const doorGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.72, 1.62),
+      new THREE.MeshStandardMaterial({
+        color: '#c9d7d6',
+        emissive: '#a9c7c6',
+        emissiveIntensity: 0.18,
+        roughness: 0.25,
+      }),
+    );
+    doorGlass.position.set(8.46, 1.55, -6.565);
+    this.scene.add(doorGlass);
+    this.scene.add(box(0.04, 0.52, 0.04, '#d8b26e', 7.84, 1.12, -6.54));
+    const doorLabel = document.createElement('div');
+    doorLabel.className = 'wall-label';
+    doorLabel.textContent = 'DANA · VP PRODUCT';
+    const dl = new CSS2DObject(doorLabel);
+    dl.position.set(8.46, 3.32, -6.56);
+    this.scene.add(dl);
+
+    // Northlight poster, on the core rather than floating on glass.
+    const posterTex = canvasTexture(512, 340, (ctx) => {
+      ctx.fillStyle = '#173236';
+      ctx.fillRect(0, 0, 512, 340);
+      ctx.fillStyle = '#7fd0c2';
+      ctx.beginPath();
+      ctx.arc(72, 92, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#13212a';
+      ctx.beginPath();
+      ctx.arc(72, 92, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f2ede2';
+      ctx.font = '800 44px ui-sans-serif, system-ui, sans-serif';
+      ctx.letterSpacing = '2px';
+      ctx.fillText('NORTHLIGHT', 124, 104);
+      ctx.fillStyle = '#9fb8b2';
+      ctx.font = '600 17px ui-sans-serif, system-ui, sans-serif';
+      ctx.fillText('RETAIL INTELLIGENCE', 126, 134);
+      ctx.strokeStyle = 'rgba(127,208,194,0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(40, 180);
+      ctx.lineTo(472, 180);
+      ctx.stroke();
+      ctx.fillStyle = '#d8e5df';
+      ctx.font = '500 21px ui-sans-serif, system-ui, sans-serif';
+      ctx.fillText('See something. Say something.', 40, 225);
+      ctx.fillStyle = '#708a84';
+      ctx.font = '500 15px ui-sans-serif, system-ui, sans-serif';
+      ctx.fillText('A safer retail world, one signal at a time.', 40, 258);
+    });
+    this.scene.add(box(1.62, 1.14, 0.06, '#3a3027', 6.25, 2.2, -6.63));
+    const poster = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.5, 1.0),
+      new THREE.MeshStandardMaterial({ map: posterTex, roughness: 0.9 }),
+    );
+    poster.position.set(6.25, 2.2, -6.59);
+    this.scene.add(poster);
+
+    // A small wall clock, so the day has a shape.
+    const clockFace = new THREE.Mesh(
+      new THREE.CircleGeometry(0.24, 32),
+      new THREE.MeshStandardMaterial({ color: '#f6f0e2', roughness: 0.8 }),
+    );
+    clockFace.position.set(6.25, 3.23, -6.6);
+    this.scene.add(clockFace);
+    const clockRim = new THREE.Mesh(
+      new THREE.RingGeometry(0.24, 0.28, 32),
+      mat('#5c4a3a'),
+    );
+    clockRim.position.set(6.25, 3.23, -6.605);
+    this.scene.add(clockRim);
+    const handA = box(0.022, 0.15, 0.008, '#30343b', 6.25, 3.29, -6.59);
+    handA.rotation.z = 0.45;
+    this.scene.add(handA);
+    const handB = box(0.022, 0.1, 0.008, '#30343b', 6.25, 3.2, -6.59);
+    handB.rotation.z = -1.0;
+    this.scene.add(handB);
+
+    // Low credenza under the poster, with books and a little greenery.
+    this.scene.add(box(2.3, 0.56, 0.42, '#594332', 6.25, 0.3, -6.45));
+    this.scene.add(box(2.38, 0.06, 0.46, '#d8cbb8', 6.25, 0.61, -6.45));
+    this.scene.add(box(0.06, 0.4, 0.02, '#c6a46b', 6.25, 0.3, -6.23));
+    for (const [x, h, color] of [
+      [5.55, 0.28, '#9c5c48'],
+      [5.78, 0.36, '#58716a'],
+      [5.98, 0.24, '#c9b17d'],
+    ] as [number, number, string][]) {
+      this.scene.add(box(0.09, h, 0.24, color, x, 0.64 + h / 2, -6.42));
+    }
+    const vase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.13, 0.26, 12),
+      mat('#c8bca9'),
+    );
+    vase.position.set(7.05, 0.76, -6.43);
+    this.scene.add(vase);
+  }
+
+  private addLounge() {
+    // Oatmeal rug with a quiet border.
+    const rugTex = canvasTexture(512, 320, (ctx) => {
+      ctx.fillStyle = '#d9cfbb';
+      ctx.fillRect(0, 0, 512, 320);
+      ctx.strokeStyle = '#b9a684';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(14, 14, 484, 292);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      for (let y = 40; y < 300; y += 18) {
+        ctx.beginPath();
+        ctx.moveTo(30, y);
+        ctx.lineTo(482, y);
+        ctx.stroke();
+      }
+    });
+    const rug = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.0, 4.0),
+      new THREE.MeshStandardMaterial({ map: rugTex, roughness: 1 }),
+    );
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(-5.1, 0.025, 4.15);
+    this.scene.add(rug);
+
+    this.shadowUnder(-5.1, 4.45, 4.1, 1.6, 0.5);
+    this.shadowUnder(-5.1, 3.35, 2.5, 1.3, 0.42);
+
+    // Low cream sectional with rust and teal cushions.
+    this.scene.add(box(3.5, 0.42, 1.14, '#6f857b', -5.1, 0.36, 4.42));
+    this.scene.add(box(3.5, 0.6, 0.28, '#63796f', -5.1, 0.78, 4.96));
+    this.scene.add(box(0.32, 0.62, 1.2, '#63796f', -6.9, 0.5, 4.42));
+    this.scene.add(box(0.32, 0.62, 1.2, '#63796f', -3.3, 0.5, 4.42));
+    this.scene.add(box(1.55, 0.15, 0.95, '#dfd6c3', -5.5, 0.65, 4.38));
+    this.scene.add(box(1.55, 0.15, 0.95, '#ddd3c1', -4.0, 0.65, 4.38));
+    for (const [x, color] of [
+      [-5.95, '#c06a4a'],
+      [-4.25, '#e2d6bd'],
+    ] as [number, string][]) {
+      const pillow = box(0.44, 0.42, 0.15, color, x, 0.88, 4.74);
+      pillow.rotation.x = -0.2;
+      this.scene.add(pillow);
+    }
+
+    // Oval walnut coffee table.
+    const top = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.9, 0.9, 0.09, 36),
+      mat('#8d6748', { roughness: 0.6 }),
+    );
+    top.scale.set(1.9, 1, 1);
+    top.position.set(-5.1, 0.4, 3.35);
+    this.scene.add(top);
+    const tableBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.32, 0.38, 18),
+      mat('#6f5139'),
+    );
+    tableBase.position.set(-5.1, 0.19, 3.35);
+    this.scene.add(tableBase);
+    this.scene.add(box(0.52, 0.06, 0.36, '#3a4a52', -5.55, 0.47, 3.3));
+    const cup = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.07, 0.055, 0.12, 12),
+      mat('#ece4d5'),
+    );
+    cup.position.set(-4.65, 0.51, 3.35);
+    this.scene.add(cup);
+
+    this.scene.add(box(0.7, 0.5, 0.7, '#a77d5f', -2.95, 0.25, 4.4));
+
+    // A slim floor lamp in the corner, with a warm shade.
+    this.scene.add(box(0.06, 1.95, 0.06, '#393d3f', -7.55, 0.98, 2.7));
+    this.scene.add(box(0.42, 0.04, 0.42, '#393d3f', -7.55, 0.02, 2.7));
+    const shade = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.26, 0.34, 0.38, 18, 1, true),
+      new THREE.MeshStandardMaterial({
+        color: '#f1dfb8',
+        emissive: '#ffd79a',
+        emissiveIntensity: 0.55,
+        side: THREE.DoubleSide,
+        roughness: 0.9,
+      }),
+    );
+    shade.position.set(-7.55, 1.98, 2.7);
+    this.scene.add(shade);
+  }
+
+  private addRunner() {
+    const runnerTex = canvasTexture(256, 512, (ctx) => {
+      ctx.fillStyle = '#c9ad85';
+      ctx.fillRect(0, 0, 256, 512);
+      ctx.fillStyle = '#a7654c';
+      ctx.fillRect(0, 0, 256, 18);
+      ctx.fillRect(0, 494, 256, 18);
+      ctx.fillStyle = '#617a72';
+      ctx.fillRect(0, 24, 256, 6);
+      ctx.fillRect(0, 482, 256, 6);
+      // Kilim diamonds down the centre.
+      for (let y = 46; y < 470; y += 74) {
+        ctx.strokeStyle = 'rgba(112, 74, 57, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(128, y);
+        ctx.lineTo(178, y + 32);
+        ctx.lineTo(128, y + 64);
+        ctx.lineTo(78, y + 32);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(83, 110, 101, 0.5)';
+        ctx.beginPath();
+        ctx.moveTo(128, y + 10);
+        ctx.lineTo(162, y + 32);
+        ctx.lineTo(128, y + 54);
+        ctx.lineTo(94, y + 32);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1;
+      for (let x = 18; x < 256; x += 20) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 512);
+        ctx.stroke();
+      }
+    });
+    const runner = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.0, 6.4),
+      new THREE.MeshStandardMaterial({ map: runnerTex, roughness: 1 }),
+    );
+    runner.rotation.x = -Math.PI / 2;
+    runner.position.set(0.15, 0.028, 0.45);
+    runner.receiveShadow = true;
+    this.scene.add(runner);
+  }
+
+  private addCity() {
+    const city = new THREE.Group();
+    this.scene.add(city);
+
+    let seed = 8171;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    const tower = (
+      x: number,
+      z: number,
+      width: number,
+      depth: number,
+      height: number,
+      style: number,
+    ) => {
+      const cols = Math.max(3, Math.round(width / 1.5));
+      const rows = Math.max(5, Math.round(height / 2.1));
+      const map = makeFacadeTexture(style, cols, rows, (seed = seed + 1));
+      const side = new THREE.MeshStandardMaterial({
+        map,
+        roughness: style === 0 ? 0.5 : 0.86,
+        metalness: style === 0 ? 0.2 : 0.04,
+      });
+      const roof = new THREE.MeshStandardMaterial({
+        color: ROOF_TONES[style % ROOF_TONES.length],
+        roughness: 0.94,
+      });
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.7, height * 0.58, depth * 0.7),
+        [side, side, roof, roof, side, side],
+      );
+      const h = height * 0.58;
+      body.position.set(x, -30 + h / 2, z);
+      city.add(body);
+
+      const top = -30 + h;
+      city.add(
+        box(
+          width * 0.7 + 0.18,
+          0.18,
+          depth * 0.7 + 0.18,
+          ROOF_TONES[style % ROOF_TONES.length],
+          x,
+          top + 0.09,
+          z,
+        ),
+      );
+
+      // Rooftop plant: enough silhouette to read as a real city roof.
+      if (rand() > 0.4) {
+        city.add(
+          box(
+            width * 0.2,
+            0.4,
+            depth * 0.2,
+            '#8b8d87',
+            x + (rand() - 0.5) * width * 0.2,
+            top + 0.36,
+            z + (rand() - 0.5) * depth * 0.2,
+          ),
+        );
+      }
+      if (rand() > 0.62) {
+        const tank = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.32, 0.7, 10),
+          mat('#9b978c'),
+        );
+        tank.position.set(
+          x + (rand() - 0.5) * width * 0.35,
+          top + 0.45,
+          z + (rand() - 0.5) * depth * 0.35,
+        );
+        city.add(tank);
+      }
+      if (rand() > 0.78) {
+        city.add(
+          box(
+            0.07,
+            0.8 + rand() * 1.4,
+            0.07,
+            '#777b78',
+            x,
+            top + 0.6,
+            z,
+          ),
+        );
+      }
+    };
+
+    // Back skyline. The centre is left lower so the glass keeps a long view;
+    // taller neighbours frame the corners.
+    const backRows = [
+      { z: -27, xs: [-36, -28, 28, 36], h: [14, 20] },
+      { z: -41, xs: [-47, -38, -29, -20, -10, 11, 21, 31, 42, 52], h: [13, 20] },
+      { z: -59, xs: [-55, -45, -34, -23, -11, 1, 13, 25, 37, 49, 60], h: [12, 19] },
+      { z: -82, xs: [-66, -54, -42, -29, -16, -2, 12, 26, 40, 54, 68], h: [11, 18] },
+    ];
+    for (const row of backRows) {
+      for (const x of row.xs) {
+        const width = 4.2 + rand() * 3.8;
+        const depth = 4.2 + rand() * 4.0;
+        const height = row.h[0] + rand() * (row.h[1] - row.h[0]);
+        tower(
+          x + (rand() - 0.5) * 2.2,
+          row.z + (rand() - 0.5) * 3.0,
+          width,
+          depth,
+          height,
+          Math.floor(rand() * 4),
+        );
+      }
+    }
+
+    // Left-hand skyline, seen through the second glass wall.
+    const leftRows = [
+      { x: -35, zs: [-21, -11, 15, 25], h: [14, 20] },
+      { x: -51, zs: [-31, -19, -7, 5, 17, 29, 40], h: [13, 20] },
+      { x: -70, zs: [-38, -25, -12, 2, 16, 30, 43], h: [12, 19] },
+      { x: -92, zs: [-46, -32, -18, -4, 10, 24, 38, 51], h: [11, 18] },
+    ];
+    for (const row of leftRows) {
+      for (const z of row.zs) {
+        const width = 4.2 + rand() * 4.0;
+        const depth = 4.2 + rand() * 3.8;
+        const height = row.h[0] + rand() * (row.h[1] - row.h[0]);
+        tower(
+          row.x + (rand() - 0.5) * 3.0,
+          z + (rand() - 0.5) * 2.4,
+          width,
+          depth,
+          height,
+          Math.floor(rand() * 4),
+        );
+      }
+    }
+
+    // Lower rooftops just beyond the open cutaway edges. These make the drop
+    // legible: from this floor you look down onto other people's roofs.
+    const nearRows = [
+      { z: 22, xs: [-8, 1, 10, 20, 30], h: [11, 16] },
+      { z: 33, xs: [-15, -5, 6, 17, 28, 39], h: [9, 15] },
+    ];
+    for (const row of nearRows) {
+      for (const x of row.xs) {
+        tower(
+          x + (rand() - 0.5) * 2,
+          row.z + (rand() - 0.5) * 2.4,
+          4.5 + rand() * 3.4,
+          4.5 + rand() * 3.4,
+          row.h[0] + rand() * (row.h[1] - row.h[0]),
+          Math.floor(rand() * 4),
+        );
+      }
+    }
+    for (const z of [7, 18, 29]) {
+      tower(
+        24 + (rand() - 0.5) * 2.4,
+        z + (rand() - 0.5) * 2,
+        4.5 + rand() * 3.4,
+        4.5 + rand() * 3.4,
+        11 + rand() * 5,
+        Math.floor(rand() * 4),
+      );
+    }
+
+    // Two landmarks give the skyline a sense of place.
+    // A slender spire tower.
+    tower(-14, -39, 4.4, 4.4, 48, 0);
+    const spireTop = -30 + 48 * 0.58;
+    const crown = new THREE.Mesh(
+      new THREE.ConeGeometry(1.8, 4.6, 8),
+      mat('#7f8f96', { metalness: 0.25, roughness: 0.55 }),
+    );
+    crown.position.set(-14, spireTop + 2.3, -39);
+    city.add(crown);
+    city.add(box(0.1, 5.2, 0.1, '#d5cec0', -14, spireTop + 6.4, -39));
+    const beacon = new THREE.Mesh(
+      new THREE.SphereGeometry(0.16, 8, 8),
+      new THREE.MeshBasicMaterial({ color: '#e46a55' }),
+    );
+    beacon.position.set(-14, spireTop + 9.0, -39);
+    city.add(beacon);
+
+    // A stepped, warm-stone deco tower.
+    const decoX = 25;
+    const decoZ = -36;
+    tower(decoX, decoZ, 9.2, 8.4, 36, 1);
+    const decoTop = -30 + 36 * 0.58;
+    city.add(box(7.0, 3.0, 6.8, '#bdae96', decoX, decoTop + 1.5, decoZ));
+    city.add(box(5.0, 2.6, 5.2, '#c6b8a1', decoX, decoTop + 4.3, decoZ));
+    city.add(box(3.2, 2.2, 3.6, '#cfc2ac', decoX, decoTop + 6.7, decoZ));
+    city.add(box(0.16, 3.4, 0.16, '#8e8779', decoX, decoTop + 9.5, decoZ));
+
+    // A hazy far ground, mostly read as atmosphere below the cutaway.
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(220, 220),
+      new THREE.MeshStandardMaterial({ color: '#a9b0ac', roughness: 1 }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -30.5;
+    city.add(ground);
+  }
+
+  private addDesk(x: number) {
+    this.shadowUnder(x, -4.35, 2.7, 1.6, 0.55);
+    this.shadowUnder(x, -3.2, 0.9, 0.9, 0.42);
+    // Slim oak desktop on a dark steel frame.
+    this.scene.add(box(2.25, 0.08, 0.92, '#c9a271', x, 0.77, -4.45));
+    for (const [lx, lz] of [
+      [-1.03, -0.38],
+      [1.03, -0.38],
+      [-1.03, 0.38],
+      [1.03, 0.38],
+    ]) {
+      this.scene.add(
+        box(0.055, 0.74, 0.055, '#3c4142', x + lx, 0.37, -4.45 + lz),
+      );
+    }
+    this.scene.add(box(2.12, 0.05, 0.06, '#3c4142', x, 0.5, -4.45));
+
+    // Monitor on a low arm, with the screen facing into the room.
+    this.scene.add(box(0.05, 0.3, 0.05, '#2f3437', x, 0.96, -4.6));
+    this.scene.add(box(0.34, 0.025, 0.2, '#2f3437', x, 0.8, -4.58));
+    this.scene.add(box(0.98, 0.56, 0.045, '#22272b', x, 1.27, -4.62));
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.86, 0.46),
+      new THREE.MeshStandardMaterial({
+        color: x === -6 ? '#9fd8c4' : x === 2 ? '#a8c8e6' : '#b9d2df',
+        emissive: x === -6 ? '#8fd0bb' : '#87aecb',
+        emissiveIntensity: 0.5,
+        roughness: 0.3,
+      }),
+    );
+    glow.position.set(x, 1.27, -4.595);
     this.scene.add(glow);
 
-    // Chair.
-    const seat = box(0.62, 0.12, 0.62, '#3a4650', x, 0.48, -3.25);
+    // A rust or teal task chair, so the row of desks has some life.
+    const chairColor = x === 2 ? '#3f6f68' : x === 6 ? '#8a5b45' : '#4a5a63';
+    const seat = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.31, 0.3, 0.1, 16),
+      mat(chairColor),
+    );
+    seat.position.set(x, 0.48, -3.22);
     this.scene.add(seat);
-    const chairBack = box(0.62, 0.55, 0.12, '#3a4650', x, 0.72, -2.98);
+    const chairBack = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.3, 0.3, 0.52, 16, 1, false, 0, Math.PI),
+      mat(chairColor),
+    );
+    chairBack.rotation.x = Math.PI / 2;
+    chairBack.rotation.z = Math.PI;
+    chairBack.position.set(x, 0.76, -2.99);
     this.scene.add(chairBack);
-    for (const [lx, lz] of [
-      [-0.22, -0.22],
-      [0.22, -0.22],
-      [-0.22, 0.22],
-      [0.22, 0.22],
-    ]) {
-      this.scene.add(box(0.05, 0.42, 0.05, '#2b333b', x + lx, 0.23, -3.25 + lz));
-    }
+    this.scene.add(box(0.08, 0.36, 0.08, '#2b333b', x, 0.24, -3.22));
+    this.scene.add(box(0.48, 0.04, 0.48, '#2b333b', x, 0.04, -3.22));
 
     // Desk clutter.
     const mug = new THREE.Mesh(
       new THREE.CylinderGeometry(0.07, 0.06, 0.12, 10),
-      mat('#e7e0d2'),
+      mat(x === 6 ? '#c06a4a' : '#ece4d5'),
     );
-    mug.position.set(x + 0.75, 0.85, -4.25);
+    mug.position.set(x + 0.76, 0.85, -4.25);
     this.scene.add(mug);
-    const papers = box(0.42, 0.015, 0.3, '#f2eadb', x - 0.75, 0.835, -4.3);
+    const papers = box(0.42, 0.015, 0.3, '#f2eadb', x - 0.76, 0.835, -4.3);
     papers.rotation.y = 0.2;
     this.scene.add(papers);
+    if (x === 2) {
+      // Iris gets a second screen; this is the data corner.
+      this.scene.add(box(0.72, 0.44, 0.04, '#22272b', x + 0.7, 1.18, -4.7));
+      const glow2 = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.62, 0.35),
+        new THREE.MeshStandardMaterial({
+          color: '#9fd8c4',
+          emissive: '#86cbb8',
+          emissiveIntensity: 0.44,
+        }),
+      );
+      glow2.position.set(x + 0.7, 1.18, -4.675);
+      this.scene.add(glow2);
+    }
   }
 
   private addBoard() {
-    const frame = box(0.1, 2.05, 3.6, '#d8cbb8', -9.82, 1.85, -1.1);
-    this.scene.add(frame);
+    // A whiteboard mounted on the walnut media panel. The interactive coords
+    // and the halo anchors are unchanged so board focus and walking still line
+    // up with the rest of the game.
+    this.scene.add(box(0.09, 2.02, 3.56, '#4b4034', -9.62, 1.85, -1.1));
     const board = new THREE.Mesh(
       new THREE.PlaneGeometry(3.3, 1.8),
-      new THREE.MeshStandardMaterial({ color: '#f7f4ec', roughness: 0.9 }),
+      new THREE.MeshStandardMaterial({ color: '#f8f5ec', roughness: 0.9 }),
     );
     board.rotation.y = Math.PI / 2;
-    board.position.set(-9.75, 1.85, -1.1);
+    board.position.set(-9.55, 1.85, -1.1);
     this.scene.add(board);
+
+    // Marker tray.
+    this.scene.add(box(0.12, 0.05, 3.2, '#c9bda9', -9.5, 0.9, -1.1));
+    for (const [z, color] of [
+      [-1.7, '#d96c8a'],
+      [-1.5, '#4f7b52'],
+      [-1.3, '#3a5f8a'],
+    ] as [number, string][]) {
+      const marker = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.025, 0.025, 0.22, 8),
+        mat(color),
+      );
+      marker.rotation.x = Math.PI / 2;
+      marker.position.set(-9.48, 0.94, z);
+      this.scene.add(marker);
+    }
 
     // A thin additive frame around the board. It is hidden until the next
     // suggested action is a card, then it pulses so the board is easy to find
@@ -824,7 +1518,7 @@ export class OfficeScene {
     );
     right.position.z = hw / 2;
     halo.add(top, bottom, left, right);
-    halo.position.set(-9.66, 1.85, -1.1);
+    halo.position.set(-9.44, 1.85, -1.1);
     halo.visible = false;
     this.scene.add(halo);
     this.boardHalo = halo;
@@ -858,8 +1552,9 @@ export class OfficeScene {
         }),
       );
       note.rotation.y = Math.PI / 2;
+      note.rotation.z = ((i * 7) % 5 - 2) * 0.035;
       note.position.set(
-        -9.74,
+        -9.5,
         1.35 + (i % 3) * 0.48,
         -2.35 + Math.floor(i / 3) * 0.65 + (i % 3) * 0.22,
       );
@@ -881,33 +1576,56 @@ export class OfficeScene {
         depthWrite: false,
       }),
     );
-    hit.position.set(-9.65, 1.85, -1.1);
+    hit.position.set(-9.55, 1.85, -1.1);
     hit.userData = { kind: 'board' };
     this.scene.add(hit);
     this.interactive.push(hit);
   }
 
   private addKitchen() {
-    const counter = box(1.4, 0.94, 4.2, '#c7a17c', 8.9, 0.47, 0.6);
-    this.scene.add(counter);
-    const counterTop = box(1.5, 0.08, 4.3, '#e8ddcd', 8.9, 0.98, 0.6);
-    this.scene.add(counterTop);
-    const fridge = box(1.05, 1.9, 0.95, '#dce2e3', 8.95, 0.95, 3.0);
+    this.shadowUnder(8.9, 0.6, 1.9, 4.5, 0.5);
+    this.shadowUnder(8.95, 3.05, 1.4, 1.3, 0.44);
+    // Dark walnut kitchen against the open edge, with a pale stone top and a
+    // tall brushed-steel fridge.
+    this.scene.add(box(1.4, 0.9, 4.2, '#4f3e30', 8.9, 0.45, 0.6));
+    this.scene.add(box(0.06, 0.78, 4.05, '#453528', 8.17, 0.5, 0.6));
+    this.scene.add(box(1.52, 0.08, 4.32, '#e9e3d6', 8.9, 0.94, 0.6));
+    this.scene.add(box(1.5, 0.04, 4.3, '#d7d0c2', 8.9, 0.2, 0.6));
+    for (let z = -1.2; z < 2.6; z += 0.82) {
+      this.scene.add(box(0.03, 0.6, 0.03, '#c8ab74', 8.16, 0.62, z));
+    }
+    const fridge = box(1.08, 1.92, 0.98, '#cfd5d3', 8.95, 0.96, 3.05);
     this.scene.add(fridge);
-    const fridgeHandle = box(0.04, 0.55, 0.05, '#aab5b7', 8.4, 1.15, 3.0);
-    this.scene.add(fridgeHandle);
+    this.scene.add(box(0.05, 0.62, 0.05, '#8c9695', 8.4, 1.2, 2.7));
+    this.scene.add(box(0.05, 0.62, 0.05, '#8c9695', 8.4, 1.2, 3.0));
 
     // Coffee machine.
-    const machine = box(0.55, 0.75, 0.5, '#3a4046', 8.55, 1.38, -1.0);
-    this.scene.add(machine);
-    const machineFace = box(0.42, 0.22, 0.02, '#7fd0c2', 8.55, 1.55, -0.74);
-    this.scene.add(machineFace);
+    this.scene.add(box(0.58, 0.78, 0.52, '#2e3337', 8.52, 1.38, -1.0));
+    this.scene.add(box(0.44, 0.1, 0.02, '#d8b26e', 8.52, 1.56, -0.73));
+    this.scene.add(box(0.36, 0.18, 0.02, '#7fd0c2', 8.52, 1.38, -0.73));
     const cup = new THREE.Mesh(
       new THREE.CylinderGeometry(0.075, 0.06, 0.15, 12),
       mat('#f0e8da'),
     );
-    cup.position.set(8.55, 1.05, -0.68);
+    cup.position.set(8.52, 1.06, -0.68);
     this.scene.add(cup);
+
+    // A bowl of fruit and a kettle give the counter some life.
+    const bowl = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.16, 0.12, 18),
+      mat('#cfc6b6'),
+    );
+    bowl.position.set(8.72, 1.03, 1.65);
+    this.scene.add(bowl);
+    for (const [dz, color] of [
+      [-0.08, '#d98a4a'],
+      [0.08, '#a8b94f'],
+      [0, '#c65a4e'],
+    ] as [number, string][]) {
+      const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), mat(color));
+      fruit.position.set(8.72, 1.13, 1.65 + dz);
+      this.scene.add(fruit);
+    }
 
     this.coffeeLabel = document.createElement('div');
     this.coffeeLabel.className = 'coffee-label';
@@ -929,9 +1647,8 @@ export class OfficeScene {
     this.scene.add(hit);
     this.interactive.push(hit);
 
-    // Laptop at the player's desk.
-    const base = box(0.6, 0.03, 0.42, '#3a4046', -6, 0.84, -4.25);
-    this.scene.add(base);
+    // The player's laptop at their desk.
+    this.scene.add(box(0.6, 0.03, 0.42, '#3a4046', -6, 0.84, -4.25));
     const lid = box(0.6, 0.4, 0.03, '#3a4046', -6, 1.03, -4.46);
     lid.rotation.x = -0.18;
     this.scene.add(lid);
@@ -969,31 +1686,69 @@ export class OfficeScene {
   }
 
   private addMeetingNook() {
-    const rug = box(6.4, 0.04, 3.8, '#6f8a86', 5.0, 0.02, 4.1);
+    // Soft teal rug under an oval oak table.
+    const rugTex = canvasTexture(512, 320, (ctx) => {
+      ctx.fillStyle = '#587771';
+      ctx.fillRect(0, 0, 512, 320);
+      ctx.strokeStyle = 'rgba(230, 238, 231, 0.45)';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(16, 16, 480, 288);
+      ctx.strokeStyle = 'rgba(40, 62, 58, 0.25)';
+      ctx.lineWidth = 2;
+      for (let y = 46; y < 288; y += 20) {
+        ctx.beginPath();
+        ctx.moveTo(32, y);
+        ctx.lineTo(480, y);
+        ctx.stroke();
+      }
+    });
+    const rug = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.4, 3.8),
+      new THREE.MeshStandardMaterial({ map: rugTex, roughness: 1 }),
+    );
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(5.0, 0.02, 4.1);
     this.scene.add(rug);
-    const table = box(3.4, 0.1, 1.55, '#a97c5a', 5.2, 0.76, 4.1);
-    this.scene.add(table);
-    for (const [lx, lz] of [
-      [-1.45, -0.55],
-      [1.45, -0.55],
-      [-1.45, 0.55],
-      [1.45, 0.55],
-    ]) {
-      this.scene.add(box(0.1, 0.76, 0.1, '#7e5c43', 5.2 + lx, 0.38, 4.1 + lz));
-    }
+
+    this.shadowUnder(5.2, 4.1, 3.4, 1.9, 0.48);
+    this.shadowUnder(3.45, 3.5, 0.8, 0.8, 0.34);
+    this.shadowUnder(6.95, 3.5, 0.8, 0.8, 0.34);
+    this.shadowUnder(3.45, 4.7, 0.8, 0.8, 0.34);
+    this.shadowUnder(6.95, 4.7, 0.8, 0.8, 0.34);
+
+    const tableTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.82, 0.82, 0.1, 36),
+      mat('#9a7351', { roughness: 0.62 }),
+    );
+    tableTop.scale.set(2.0, 1, 1);
+    tableTop.position.set(5.2, 0.76, 4.1);
+    this.scene.add(tableTop);
+    const tableBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.34, 0.44, 0.68, 18),
+      mat('#76583f'),
+    );
+    tableBase.position.set(5.2, 0.36, 4.1);
+    this.scene.add(tableBase);
+
+    // Four leather chairs around the table.
     for (const [x, z, rot] of [
-      [3.3, 3.4, 0.2],
-      [7.1, 3.4, -0.2],
-      [3.3, 4.8, 0.1],
-      [7.1, 4.8, -0.1],
+      [3.45, 3.5, 0.18],
+      [6.95, 3.5, -0.18],
+      [3.45, 4.7, 0.12],
+      [6.95, 4.7, -0.12],
     ]) {
-      const chair = box(0.55, 0.1, 0.55, '#3b4a52', x, 0.48, z);
+      const chair = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.3, 0.28, 0.1, 16),
+        mat('#8b5c43'),
+      );
+      chair.position.set(x, 0.47, z);
       chair.rotation.y = rot;
       this.scene.add(chair);
-      const back = box(0.55, 0.5, 0.1, '#3b4a52', x, 0.72, z + 0.25);
+      const back = box(0.55, 0.5, 0.1, '#7a4f3b', x, 0.72, z + 0.25);
       back.rotation.y = rot;
       this.scene.add(back);
     }
+
     // Laptop and notebook on the table.
     this.scene.add(box(0.45, 0.03, 0.32, '#3a4046', 4.7, 0.83, 4.05));
     this.scene.add(box(0.35, 0.02, 0.25, '#f1e9dc', 5.9, 0.82, 4.15));
@@ -1037,12 +1792,12 @@ export class OfficeScene {
     if (this.follow) {
       this.camera.position.set(
         this.player.position.x + 8,
-        14,
+        10.5,
         this.player.position.z + 8,
       );
       this.camera.lookAt(
         this.player.position.x,
-        0.6,
+        1.0,
         this.player.position.z,
       );
     }
@@ -1219,7 +1974,7 @@ export class OfficeScene {
     const h = Math.max(this.container.clientHeight, 1);
     const aspect = w / h;
     this.follow = this.touch || aspect < 1.05;
-    const view = this.follow ? 18 : 21.5;
+    const view = this.follow ? 20 : 23.5;
     this.camera.left = (-view * aspect) / 2;
     this.camera.right = (view * aspect) / 2;
     this.camera.top = view / 2;
@@ -1229,17 +1984,17 @@ export class OfficeScene {
       if (this.follow) {
         this.camera.position.set(
           this.player.position.x + 8,
-          14,
+          10.5,
           this.player.position.z + 8,
         );
         this.camera.lookAt(
           this.player.position.x,
-          0.6,
+          1.0,
           this.player.position.z,
         );
       } else {
-        this.camera.position.set(12, 16, 12);
-        this.camera.lookAt(0, 0.4, 0);
+        this.camera.position.set(13.5, 11.5, 13.5);
+        this.camera.lookAt(0, 1.1, 0);
       }
     }
     this.renderer.setSize(w, h);
@@ -1498,7 +2253,7 @@ export class OfficeScene {
         (desiredX - this.camera.position.x) * k;
       this.camera.position.z +=
         (desiredZ - this.camera.position.z) * k;
-      this.camera.lookAt(p.x, 0.6, p.z);
+      this.camera.lookAt(p.x, 1.0, p.z);
     }
 
     if (!this.paused) this.updateNearby();
