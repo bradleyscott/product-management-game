@@ -305,20 +305,29 @@ function makeCharacter(look: CharacterLook, player = false) {
   }
 
   const legMat = mat('#2f3540');
-  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.18), legMat);
-  legL.position.set(-0.12, 0.26, 0);
-  g.add(legL);
-  const legR = legL.clone();
-  legR.position.x = 0.12;
-  g.add(legR);
-
   const shoeMat = mat('#1b1e24');
-  const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.28), shoeMat);
-  shoeL.position.set(-0.12, 0.05, 0.04);
-  g.add(shoeL);
-  const shoeR = shoeL.clone();
-  shoeR.position.x = 0.12;
-  g.add(shoeR);
+  const makeLeg = (x: number) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, 0.42, 0);
+    const leg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.26, 0.18),
+      legMat,
+    );
+    leg.position.y = -0.16;
+    pivot.add(leg);
+    const shoe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.18, 0.09, 0.28),
+      shoeMat,
+    );
+    shoe.position.set(0, -0.37, 0.04);
+    pivot.add(shoe);
+    g.add(pivot);
+    return pivot;
+  };
+  const legL = makeLeg(-0.12);
+  const legR = makeLeg(0.12);
+  g.userData.legL = legL;
+  g.userData.legR = legR;
 
   // Lanyard + badge: every good office worker has one.
   const lanyard = new THREE.Mesh(
@@ -410,6 +419,7 @@ export class OfficeScene {
   private playerVel = new THREE.Vector3();
   private stuckTime = 0;
   private lastPos = new THREE.Vector3();
+  private walkPhase = 0;
   private follow = false;
   private touch = false;
   private focusActor: ActorId | null = null;
@@ -1382,9 +1392,21 @@ export class OfficeScene {
     }
 
     if (this.moving) {
-      this.player.position.y = Math.abs(Math.sin(this.clock.elapsedTime * 10)) * 0.045;
+      this.walkPhase += dt * 11;
+      this.player.position.y =
+        Math.abs(Math.sin(this.walkPhase)) * 0.045;
     } else {
+      this.walkPhase = 0;
       this.player.position.y = 0;
+    }
+
+    const legL = this.player.userData.legL as THREE.Group | undefined;
+    const legR = this.player.userData.legR as THREE.Group | undefined;
+    if (legL && legR) {
+      const swing = this.moving ? Math.sin(this.walkPhase) * 0.7 : 0;
+      const ease = 1 - Math.pow(0.0001, dt);
+      legL.rotation.x += (swing - legL.rotation.x) * ease;
+      legR.rotation.x += (-swing - legR.rotation.x) * ease;
     }
 
     // NPC idle motion + facing.
