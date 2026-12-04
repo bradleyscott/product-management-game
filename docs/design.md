@@ -360,9 +360,10 @@ See `docs/slice.md` for the harness, the policies and the current results.
   Never make the player walk to a menu.
 - The day clock has a shape: window light, a wall clock, the office going quiet
   before the demo.
-- Typography: **Silkscreen** for HUD labels, tags, buttons and the logo;
-  **Pixelify Sans** for dialogue and body copy. Both are open-source pixel
-  fonts, bundled with the game so there is no font-CDN dependency.
+- Typography: **Fredoka** for the rounded game-UI chrome, labels, buttons and
+  headings; **Nunito** for dialogue and body copy; **Silkscreen** only for the
+  logo and grade stamp. The pixel face is a small identity accent, not the
+  reading face. All are bundled locally, with no font-CDN dependency.
 - Mobile: the camera follows the player on narrow screens, the HUD reflows,
   dialogue becomes a scrollable sheet, touch targets are at least 44px, and the
   scene labels shrink to names plus the `!` marker. The goal is legibility, not

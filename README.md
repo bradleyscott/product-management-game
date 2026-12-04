@@ -105,9 +105,9 @@ the other available people are still marked.
   system, and a free greeting/Not now gate before a conversation's time block
   is committed.
 - **A pure headless engine** and a six-policy simulator for balance work.
-- **Bundled pixel typography** — Silkscreen for the chrome, Pixelify Sans for
-  reading — with no font CDN dependency. Both are SIL OFL; see
-  `public/fonts/`.
+- **Bundled game typography** — Fredoka for the rounded chrome/labels/headings,
+  Nunito for dialogue and reading, Silkscreen only for the logo and grade stamp.
+  No font CDN dependency; all SIL OFL, see `public/fonts/`.
 
 A first run is 15–20 minutes. The first real choice arrives in about 90
 seconds. The first "oh no" is around minute 8–10.

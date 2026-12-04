@@ -1,7 +1,15 @@
 @font-face {
-  font-family: 'Pixelify Sans';
-  src: url('/fonts/pixelify-sans-latin.woff2') format('woff2');
+  font-family: 'Fredoka';
+  src: url('/fonts/fredoka-latin.woff2') format('woff2');
   font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Nunito';
+  src: url('/fonts/nunito-latin.woff2') format('woff2');
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
 }
@@ -39,7 +47,7 @@
   --purple: #b8a6ff;
   --green: #a6e38a;
   --cream: #f6f1e6;
-  font-family: 'Pixelify Sans', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  font-family: 'Nunito', 'Trebuchet MS', 'Segoe UI', sans-serif;
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -47,11 +55,17 @@
   -webkit-text-size-adjust: 100%;
 }
 
-/* A little pixel-font texture for the interface chrome. Body copy stays in
-   Pixelify Sans, which is much easier to read at length. */
+/* Display type: a rounded, game-like face for labels, buttons and headings.
+   Body copy uses Nunito. The pixel logo and grade stamp remain as a small nod
+   to the old 8-bit look, but nothing you have to read at length is pixelated. */
 .brand,
+.grade-badge strong {
+  font-family: 'Silkscreen', monospace;
+}
+
 .brand-sub,
 .clock,
+.clock-sub,
 .meter-head,
 .risk-head,
 .hud-button,
@@ -68,10 +82,24 @@
 .npc-mood,
 .wip-pill,
 .wip-big,
-.grade-badge strong,
 .primary-button,
 .secondary-button {
-  font-family: 'Silkscreen', 'Pixelify Sans', monospace;
+  font-family: 'Fredoka', 'Nunito', sans-serif;
+}
+
+.panel h2,
+.debrief-head h2,
+.debrief-next h3,
+.ending h1,
+.ending-archetype,
+.retro-head h2,
+.retro-name,
+.board-card h4,
+.fact h4,
+.field-note h4,
+.column-head h3,
+.speaker-row strong {
+  font-family: 'Fredoka', 'Nunito', sans-serif;
 }
 
 * {
@@ -361,7 +389,7 @@ button {
   border: 1px solid rgba(255, 146, 163, 0.42);
   background: rgba(255, 146, 163, 0.08);
   color: var(--coral);
-  font-family: 'Silkscreen', monospace;
+  font-family: 'Fredoka', sans-serif;
   font-size: 7.5px;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -383,7 +411,7 @@ button {
   border-radius: 4px;
   background: rgba(255, 211, 110, 0.18);
   color: var(--amber);
-  font-family: 'Silkscreen', 'Pixelify Sans', monospace;
+  font-family: 'Fredoka', sans-serif;
   font-size: 9px;
   letter-spacing: 0.08em;
   vertical-align: 1px;
@@ -408,7 +436,7 @@ button {
   border: 1px solid rgba(255, 211, 110, 0.55);
   background: rgba(255, 211, 110, 0.12);
   color: var(--amber);
-  font-family: 'Pixelify Sans', sans-serif;
+  font-family: 'Nunito', sans-serif;
   font-size: 11.5px;
   font-weight: 600;
   transition: background 0.14s ease, border-color 0.14s ease;
@@ -420,7 +448,7 @@ button {
 }
 
 .hint-board-button span {
-  font-family: 'Silkscreen', monospace;
+  font-family: 'Fredoka', sans-serif;
   font-size: 9px;
 }
 
@@ -854,7 +882,7 @@ button {
   border: 1px solid rgba(190, 220, 212, 0.26);
   background: transparent;
   color: #c2d2cc;
-  font-family: 'Pixelify Sans', sans-serif;
+  font-family: 'Nunito', sans-serif;
   font-size: 11px;
   transition: color 0.14s ease, border-color 0.14s ease,
     background 0.14s ease;
@@ -915,7 +943,7 @@ button {
 }
 
 .delta-chip span {
-  font-family: 'Silkscreen', monospace;
+  font-family: 'Fredoka', sans-serif;
   font-size: 8.5px;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -960,7 +988,7 @@ button {
 
 .debrief-item strong {
   margin-right: 4px;
-  font-family: 'Silkscreen', monospace;
+  font-family: 'Fredoka', sans-serif;
   font-size: 8.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1467,7 +1495,7 @@ button {
   height: 17px;
   border-radius: 50%;
   font-style: normal;
-  font-family: 'Silkscreen', monospace;
+  font-family: 'Fredoka', sans-serif;
   font-size: 8px;
   line-height: 1;
   border: 1px solid var(--line);
