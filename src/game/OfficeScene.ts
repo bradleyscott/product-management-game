@@ -143,16 +143,27 @@ function makeCharacter(look: CharacterLook, player = false) {
     g.add(skirt);
   }
 
+  // Keep the head on a neck pivot and tilt it back slightly. The camera
+  // looks down at the office; a small upward head tilt presents the face
+  // without making the character look like they are staring at the ceiling.
+  const headPivot = new THREE.Group();
+  headPivot.position.set(0, 1.22, 0);
+  headPivot.rotation.x = -0.24;
+  const headSpace = new THREE.Group();
+  headSpace.position.set(0, -1.22, 0);
+  headPivot.add(headSpace);
+  g.add(headPivot);
+
   const head = new THREE.Mesh(
     new THREE.SphereGeometry(0.235, 18, 14),
     mat(look.skin),
   );
   head.position.y = 1.38;
-  g.add(head);
+  headSpace.add(head);
 
   // Base hair cap. Undercuts keep the sides deliberately short.
   const capTheta =
-    look.hairStyle === 'undercut' ? Math.PI * 0.44 : Math.PI * 0.6;
+    look.hairStyle === 'undercut' ? Math.PI * 0.4 : Math.PI * 0.53;
   const cap = new THREE.Mesh(
     new THREE.SphereGeometry(
       0.25,
@@ -166,22 +177,22 @@ function makeCharacter(look: CharacterLook, player = false) {
     hairMat,
   );
   cap.position.y = 1.41;
-  g.add(cap);
+  headSpace.add(cap);
 
   // A readable hairline at the front. The camera is isometric and the heads
   // are small, so a fringe does a lot of work for hair readability.
   const fringe = new THREE.Mesh(
-    new THREE.BoxGeometry(0.3, 0.08, 0.07),
+    new THREE.BoxGeometry(0.28, 0.06, 0.06),
     hairMat,
   );
-  fringe.position.set(0, 1.53, 0.16);
-  fringe.rotation.x = -0.18;
-  g.add(fringe);
+  fringe.position.set(0, 1.55, 0.16);
+  fringe.rotation.x = -0.15;
+  headSpace.add(fringe);
 
   if (look.hairStyle === 'short' || look.hairStyle === 'undercut') {
     const quiff = box(0.3, 0.08, 0.17, look.hair, 0, 1.56, 0.03);
     quiff.rotation.x = -0.14;
-    g.add(quiff);
+    headSpace.add(quiff);
   }
 
   if (look.hairStyle === 'curly') {
@@ -201,7 +212,7 @@ function makeCharacter(look: CharacterLook, player = false) {
         hairMat,
       );
       curl.position.set(x, y, z);
-      g.add(curl);
+      headSpace.add(curl);
     }
   }
 
@@ -211,8 +222,8 @@ function makeCharacter(look: CharacterLook, player = false) {
       hairMat,
     );
     bun.position.set(0, 1.61, -0.13);
-    g.add(bun);
-    g.add(box(0.1, 0.04, 0.04, '#1d2026', 0, 1.51, -0.11));
+    headSpace.add(bun);
+    headSpace.add(box(0.1, 0.04, 0.04, '#1d2026', 0, 1.51, -0.11));
   }
 
   if (look.hairStyle === 'ponytail') {
@@ -222,8 +233,8 @@ function makeCharacter(look: CharacterLook, player = false) {
     );
     tail.position.set(0, 1.2, -0.28);
     tail.rotation.x = 0.35;
-    g.add(tail);
-    g.add(box(0.1, 0.05, 0.05, '#1d2026', 0, 1.4, -0.23));
+    headSpace.add(tail);
+    headSpace.add(box(0.1, 0.05, 0.05, '#1d2026', 0, 1.4, -0.23));
   }
 
   if (look.hairStyle === 'long') {
@@ -233,14 +244,14 @@ function makeCharacter(look: CharacterLook, player = false) {
         hairMat,
       );
       side.position.set(x, 1.18, -0.02);
-      g.add(side);
+      headSpace.add(side);
     }
     const back = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.1, 0.34, 4, 8),
       hairMat,
     );
     back.position.set(0, 1.16, -0.22);
-    g.add(back);
+    headSpace.add(back);
   }
 
   if (look.hairStyle === 'locs') {
@@ -260,38 +271,70 @@ function makeCharacter(look: CharacterLook, player = false) {
       loc.position.set(x, y, z);
       loc.rotation.z = rz;
       loc.rotation.x = -0.1;
-      g.add(loc);
+      headSpace.add(loc);
     }
   }
 
   if (look.hairStyle === 'bob') {
-    g.add(box(0.4, 0.3, 0.1, look.hair, 0, 1.22, -0.2));
+    headSpace.add(box(0.4, 0.3, 0.1, look.hair, 0, 1.22, -0.2));
     for (const x of [-0.23, 0.23]) {
-      g.add(box(0.08, 0.3, 0.2, look.hair, x, 1.22, -0.02));
+      headSpace.add(box(0.08, 0.3, 0.2, look.hair, x, 1.22, -0.02));
     }
   }
 
   const eyeMat = mat('#1d2026');
-  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), eyeMat);
-  eyeL.position.set(-0.075, 1.4, 0.205);
-  g.add(eyeL);
+  const eyeL = new THREE.Mesh(
+    new THREE.SphereGeometry(0.032, 10, 10),
+    eyeMat,
+  );
+  eyeL.position.set(-0.078, 1.41, 0.212);
+  headSpace.add(eyeL);
   const eyeR = eyeL.clone();
-  eyeR.position.x = 0.075;
-  g.add(eyeR);
+  eyeR.position.x = 0.078;
+  headSpace.add(eyeR);
+
+  for (const x of [-0.078, 0.078]) {
+    const brow = box(0.09, 0.018, 0.018, look.hair, x, 1.47, 0.215);
+    brow.rotation.z = x < 0 ? 0.08 : -0.08;
+    headSpace.add(brow);
+  }
+
+  headSpace.add(box(0.045, 0.045, 0.035, look.skin, 0, 1.35, 0.235));
+  const noseShadow = new THREE.Mesh(
+    new THREE.BoxGeometry(0.05, 0.012, 0.012),
+    new THREE.MeshBasicMaterial({
+      color: '#1d2026',
+      transparent: true,
+      opacity: 0.2,
+    }),
+  );
+  noseShadow.position.set(0, 1.325, 0.245);
+  headSpace.add(noseShadow);
+
+  const mouth = new THREE.Mesh(
+    new THREE.BoxGeometry(0.09, 0.015, 0.012),
+    new THREE.MeshBasicMaterial({
+      color: '#5b2f2b',
+      transparent: true,
+      opacity: 0.85,
+    }),
+  );
+  mouth.position.set(0, 1.29, 0.235);
+  headSpace.add(mouth);
 
   if (look.glasses) {
     const glassMat = mat('#c8a35e', { metalness: 0.45, roughness: 0.35 });
     for (const x of [-0.082, 0.082]) {
       const lens = new THREE.Mesh(
-        new THREE.TorusGeometry(0.055, 0.008, 6, 12),
+        new THREE.TorusGeometry(0.062, 0.008, 6, 12),
         glassMat,
       );
-      lens.position.set(x, 1.4, 0.23);
-      g.add(lens);
+      lens.position.set(x, 1.41, 0.235);
+      headSpace.add(lens);
     }
-    g.add(box(0.045, 0.008, 0.008, '#c8a35e', 0, 1.4, 0.23));
-    g.add(box(0.09, 0.008, 0.008, '#c8a35e', -0.16, 1.4, 0.16));
-    g.add(box(0.09, 0.008, 0.008, '#c8a35e', 0.16, 1.4, 0.16));
+    headSpace.add(box(0.045, 0.008, 0.008, '#c8a35e', 0, 1.41, 0.235));
+    headSpace.add(box(0.09, 0.008, 0.008, '#c8a35e', -0.16, 1.41, 0.16));
+    headSpace.add(box(0.09, 0.008, 0.008, '#c8a35e', 0.16, 1.41, 0.16));
   }
 
   if (look.beard) {
@@ -301,7 +344,7 @@ function makeCharacter(look: CharacterLook, player = false) {
     );
     beard.scale.set(1, 0.55, 0.45);
     beard.position.set(0, 1.23, 0.16);
-    g.add(beard);
+    headSpace.add(beard);
   }
 
   const legMat = mat('#2f3540');
@@ -1028,7 +1071,11 @@ export class OfficeScene {
         outfit: info.outfit,
       });
       group.position.set(info.spawn[0], 0, info.spawn[1]);
-      group.rotation.y = Math.PI * (0.15 + Math.random() * 0.5);
+      const cam = this.camera.position;
+      group.rotation.y = Math.atan2(
+        cam.x - info.spawn[0],
+        cam.z - info.spawn[1],
+      );
       this.scene.add(group);
 
       const name = document.createElement('div');
@@ -1413,11 +1460,13 @@ export class OfficeScene {
     for (const [, npc] of this.npcs) {
       npc.group.position.y =
         Math.sin(this.clock.elapsedTime * 1.8 + npc.phase) * 0.022;
-      const dxN = p.x - npc.group.position.x;
-      const dzN = p.z - npc.group.position.z;
-      const dist = Math.hypot(dxN, dzN);
-      const targetAngle =
-        dist < 3.2 ? Math.atan2(dxN, dzN) : Math.PI * 0.15;
+      // Face the viewer/camera, not the avatar. The camera is the player's
+      // viewpoint; if NPCs turn toward the avatar instead, their backs are
+      // often toward the camera in this isometric view.
+      const cam = this.camera.position;
+      const dxC = cam.x - npc.group.position.x;
+      const dzC = cam.z - npc.group.position.z;
+      const targetAngle = Math.atan2(dxC, dzC);
       npc.group.rotation.y = this.lerpAngle(
         npc.group.rotation.y,
         targetAngle,

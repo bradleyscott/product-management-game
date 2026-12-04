@@ -350,6 +350,8 @@ See `docs/slice.md` for the harness, the policies and the current results.
   as the 3D models (skin, hair, glasses, beard, outfit), so the portrait and
   the person in the room stay in sync.
 - NPCs as low-poly capsules with billboard name labels and mood bubbles.
+- Heads tilt back slightly on a neck pivot and NPCs turn toward the viewer, so
+  the faces read from the high isometric camera instead of showing only hair.
 - Diegetic but efficient: walk to the wall board to open it, _and_ `B` opens it.
   Never make the player walk to a menu.
 - The day clock has a shape: window light, a wall clock, the office going quiet

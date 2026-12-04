@@ -86,6 +86,9 @@ the other available people are still marked.
 - **A visually varied cast**: different skin tones, hair styles and colours,
   body builds and presentation — curls, locs, a silver bob, a ginger beard,
   glasses, a skirt, a blazer, a hoodie. Identity is never the punchline.
+- **Faces built for the camera**: heads tilt slightly back, NPCs turn toward
+  the viewer, and the faces have eyes, brows, noses and mouths so they are not
+  just a hair silhouette from the isometric angle.
 - **Illustrated dialogue portraits** generated from the same actor data as
   the 3D models — face, hair, glasses, beard and outfit — instead of a letter
   in a coloured square.

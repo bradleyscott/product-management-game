@@ -21,6 +21,9 @@ one week, one product story, one office. The point is to test whether the
   bob, a ginger beard, glasses, a skirt, a blazer, a hoodie).
 - **Illustrated dialogue portraits:** SVG faces generated from the same actor
   data as the 3D models, replacing the old coloured initials.
+- **Camera-readable faces:** a neck-pivoted head tilt, a more open hairline,
+  larger eyes and added brows/nose/mouth; NPCs face the viewer rather than
+  the avatar so their faces are visible in the isometric view.
 - **Twelve cards** covering the demo, privacy, promises, board work and an
   incident. Costs vary by seed.
 - **Three acts** in one week: ambiguity → squeeze → ship/cut.
