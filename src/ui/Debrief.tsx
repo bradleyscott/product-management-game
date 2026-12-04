@@ -47,7 +47,7 @@ export function Debrief({ data, onClose }: Props) {
             </h2>
             <p className="panel-sub">
               {data.cancelled
-                ? 'Nothing spent. You can come back when you know more.'
+                ? 'The time block is spent. You can come back, but hearing them out again costs another block.'
                 : data.dayEnded
                   ? `After ${data.speaker}. Here is what carried over, and what is worth doing next.`
                   : 'Here is what moved, and what is worth doing next.'}
@@ -109,7 +109,7 @@ export function Debrief({ data, onClose }: Props) {
         ) : (
           <div className="debrief-empty">
             {data.cancelled
-              ? 'Nothing changed. No time, no trust, no promises.'
+              ? 'The block is committed. You heard them out, even if you did not answer.'
               : 'Nothing changed, except the clock.'}
           </div>
         )}

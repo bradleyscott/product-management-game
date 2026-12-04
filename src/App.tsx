@@ -61,7 +61,8 @@ function buildDebrief(
     !pending ||
     pending.slack ||
     pending.id === 'intro' ||
-    pending.id.startsWith('nothing-')
+    pending.id.startsWith('nothing-') ||
+    pending.id.startsWith('greet-')
   ) {
     return null;
   }
@@ -265,6 +266,10 @@ export default function App() {
           conversationStart.current = state;
         } else if (curr.id === 'demo') {
           conversationStart.current = null;
+        } else if (prev.id.startsWith('greet-')) {
+          // The greeting was free; the debrief should start when the real
+          // conversation does.
+          conversationStart.current = state;
         }
       }
       prevPending.current = curr;

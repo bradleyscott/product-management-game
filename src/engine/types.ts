@@ -61,6 +61,7 @@ export interface ResolvedOption {
   hint?: string;
   effects: Effect[];
   next?: string;
+  startConversation?: boolean;
   end?: boolean;
 }
 
@@ -73,6 +74,7 @@ export interface Pending {
   options: ResolvedOption[];
   costsBlock: boolean;
   cancellable: boolean;
+  foot?: string;
   slack?: boolean;
 }
 

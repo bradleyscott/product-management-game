@@ -39,14 +39,16 @@ there if you access the game under a different name.
 | **B** | Open the board |
 | **N** | Open the notebook |
 | **1–5** | Choose a dialogue option |
-| **Esc** | Leave a conversation before choosing, or close an overlay |
+| **Esc** | Leave a committed conversation (the block stays spent), or close an overlay |
 
 Click a person from across the room to walk over and talk to them. The wall
 board, the coffee machine and your laptop are clickable too.
 
-You can always **leave a conversation for now** with the button at the top of
-the dialogue (or Esc). Leaving costs no time, trust or energy; the beat stays
-available when you come back.
+Approaching someone opens a **free greeting**. You can say **Not now** and walk
+away for nothing — the conversation stays available. If you choose **Hear them
+out**, the time block is committed: the real conversation opens, and leaving
+after that does **not** refund the block. You cannot read the full problem and
+its options for free.
 
 On a phone or tablet, **tap the floor to move**, **tap a person to walk over and
 talk**, and use the large **Board** and **Notebook** buttons. The camera follows
@@ -74,6 +76,8 @@ is at least 44px tall.
 The point is guidance without a railroad: you can ignore the suggestion, and
 the other available people are still marked.
 
+<img src="docs/screenshots/greeting.png" width="620" alt="Nadia's free greeting with Hear them out and Not now options" />
+
 <img src="docs/screenshots/dialogue.png" width="620" alt="Nadia's illustrated portrait in the conversation panel" />
 
 <img src="docs/screenshots/mobile.png" width="320" alt="The office on a phone" />
@@ -98,7 +102,8 @@ the other available people are still marked.
   the big design bet is worth it, and whether legal consent arrives in time.
 - **Nine endings** and a retro that is generated from how you played.
 - **Autosave/resume**, a post-conversation debrief, a one-lead-at-a-time hint
-  system, and a free "leave for now" option in every conversation.
+  system, and a free greeting/Not now gate before a conversation's time block
+  is committed.
 - **A pure headless engine** and a six-policy simulator for balance work.
 - **Bundled pixel typography** — Silkscreen for the chrome, Pixelify Sans for
   reading — with no font CDN dependency. Both are SIL OFL; see

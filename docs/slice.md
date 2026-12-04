@@ -38,8 +38,10 @@ one week, one product story, one office. The point is to test whether the
   board gets a pulsing amber halo, a floor ring at the approach point and a
   `WORK HERE` label. The top briefing card has a direct **Open the board**
   action, and the suggested card is highlighted on the board.
-- **A free "leave for now"** option in every initial conversation, so you can
-  gather more information before choosing.
+- **A free greeting gate** before every real conversation: **Not now** is
+  free and keeps the beat available; **Hear them out** commits the time block
+  and reveals the real prompt/options. Leaving after committing does not refund
+  the block.
 - **A seeded engine** and a headless simulator with six policies.
 
 Run time: **15–20 minutes** for a first run, ~10–12 on replay. The first
@@ -190,7 +192,7 @@ needs humans.
 
 | Policy | S/A | S/A/B | Avg score | Avg risk | Common endings |
 |---|---:|---:|---:|---:|---|
-| random | 0.1% | 4.0% | 31.3 | 43 | Survivor 28%, Ghost 24% |
+| random | 0.9% | 6.1% | 44.7 | 41 | Survivor 26%, Firefighter 20% |
 | pleaser | 0.0% | 0.0% | −3.8 | 62 | People Pleaser 54%, Ghost 46% |
 | greedy | 0.0% | 35.1% | 98.9 | 40 | Gambler 100% |
 | pm | 45.6% | 93.2% | 137.3 | 19 | Synthesizer 46%, Gambler 46% |
@@ -263,9 +265,11 @@ npm run sim      # headless balance report -> sim-report.md
 ```
 
 Controls: **WASD / arrows** or click to move, **E** interact, **B** board,
-**N** notebook, **1–5** choose a dialogue option, **Esc** leave a conversation
-before choosing or close an overlay. The top-right of every conversation also
-has **Leave for now**; it costs no time, trust or energy.
+**N** notebook, **1–5** choose a dialogue option, **Esc** leave a committed
+conversation or close an overlay. Approaching someone opens a free greeting
+with **Not now** / **Hear them out**. Not now is free and keeps the beat
+available; Hear them out commits the block. Once the real conversation is open,
+the top-right **Leave for now** is still there, but the block stays spent.
 On touch: tap the floor to move, tap people or objects to interact, and use the
 Board/Notebook buttons. Add `?seed=12345` to the URL to replay a specific week.
 "Run it back" generates a new seed. Progress autosaves locally after every

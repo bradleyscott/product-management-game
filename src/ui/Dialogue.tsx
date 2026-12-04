@@ -66,11 +66,12 @@ export function Dialogue({ pending, onChoose, onLeave }: Props) {
           </div>
           <div className="dialogue-foot">
             <span>
-              {pending.id === 'demo'
-                ? 'The room is waiting.'
-                : pending.costsBlock
-                  ? 'This conversation costs a time block. You can leave and come back before choosing.'
-                  : 'No time cost.'}
+              {pending.foot ??
+                (pending.id === 'demo'
+                  ? 'The room is waiting.'
+                  : pending.costsBlock
+                    ? 'This conversation costs a time block. Leaving now will not refund it.'
+                    : 'No time cost.')}
             </span>
           </div>
         </div>

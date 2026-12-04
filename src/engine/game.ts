@@ -211,6 +211,7 @@ function buildPending(
       hint: o.hint,
       effects: o.effects,
       next: o.next,
+      startConversation: o.startConversation,
       end: o.end,
     }));
   return {
@@ -294,6 +295,34 @@ function genericBeat(s: GameState, actor: ActorId): Pending {
   };
 }
 
+function greeting(s: GameState, actor: ActorId, beat: BeatDef): Pending {
+  const info = ACTORS[actor];
+  return {
+    id: `greet-${actor}`,
+    actor,
+    speaker: info.name,
+    role: info.role,
+    text: info.greeting,
+    options: [
+      {
+        label: 'Hear them out',
+        hint: '1 time block',
+        effects: [],
+        next: beat.id,
+        startConversation: true,
+      },
+      {
+        label: 'Not now',
+        hint: 'No cost',
+        effects: [],
+      },
+    ],
+    costsBlock: false,
+    cancellable: false,
+    foot: 'Saying hello is free. Hearing them out costs one block.',
+  };
+}
+
 function resolveOption(s: GameState, index: number): GameState {
   const pending = s.pending;
   if (!pending) return s;
@@ -311,7 +340,11 @@ function resolveOption(s: GameState, index: number): GameState {
   if (option.next) {
     const next = getBeatById(option.next);
     if (next) {
-      s.pending = buildPending(s, next, pending.costsBlock, false);
+      const costsBlock = option.startConversation
+        ? true
+        : pending.costsBlock;
+      const cancellable = option.startConversation ? true : false;
+      s.pending = buildPending(s, next, costsBlock, cancellable);
       return s;
     }
   }
@@ -658,7 +691,16 @@ export function performAction(state: GameState, action: Action): GameState {
   if (s.ended) return s;
 
   if (action.type === 'cancel') {
-    if (s.pending?.cancellable) s.pending = null;
+    if (s.pending?.cancellable) {
+      const costsBlock = s.pending.costsBlock;
+      s.pending = null;
+      // Greetings are free. Once someone has started telling you the actual
+      // problem, the time block is committed even if you walk away.
+      if (costsBlock) {
+        s.meters.energy = clamp(s.meters.energy - 4);
+        advanceTime(s);
+      }
+    }
     return s;
   }
 
@@ -678,7 +720,7 @@ export function performAction(state: GameState, action: Action): GameState {
         s.pending = genericBeat(s, actor);
         return s;
       }
-      s.pending = buildPending(s, beat, !beat.free, true);
+      s.pending = greeting(s, actor, beat);
       return s;
     }
     case 'work': {

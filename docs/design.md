@@ -229,9 +229,13 @@ other dotted characters, or open the board and choose differently.
 
 Two other pieces of respect for the player's time:
 
-- **Leave for now** (or Esc) ends a conversation before choosing. It costs no
-  time, trust or energy, and the beat stays available. This is what lets a
-  player say "I want to hear from Iris before I decide what to tell Tom."
+- **Free greeting, paid conversation.** Approaching someone opens a short
+  greeting with **Not now** and **Hear them out**. Not now costs nothing and
+  keeps the beat available. Hear them out commits the time block: only then do
+  the real prompt, options and facts appear. Leaving after that does not refund
+  the block. This stops the "open everyone, read everything, pay nothing"
+  exploit while preserving the "I want to hear from Iris before I decide what
+  to tell Tom" loop.
 - **Autosave** writes the run to local storage after every action and when the
   tab is hidden. A phone discarding a background tab should not erase the
   week.

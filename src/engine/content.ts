@@ -26,6 +26,7 @@ export interface PortraitLook {
 export interface ActorInfo extends PortraitLook {
   role: string;
   short: string;
+  greeting: string;
   build?: number;
   skirt?: boolean;
   spawn: [number, number];
@@ -46,6 +47,8 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     name: 'Nadia',
     role: 'Customer Success Lead',
     short: 'CS',
+    greeting:
+      "Nadia looks up from her phone, then at you. 'Got a minute? It's about Meridian.'",
     color: '#e8a15c',
     skin: '#c08a66',
     hair: '#2b1d18',
@@ -59,6 +62,8 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     name: 'Priya',
     role: 'Staff Engineer',
     short: 'ENG',
+    greeting:
+      'Priya has one headphone off and a wall of red tests on the monitor. She looks up.',
     color: '#6f8cff',
     skin: '#b57d5e',
     hair: '#141018',
@@ -73,6 +78,8 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     name: 'Tom',
     role: 'Product Designer',
     short: 'DES',
+    greeting:
+      'Tom is three markers into a whiteboard sketch. He turns, still holding one.',
     color: '#d96c8a',
     skin: '#e7b99a',
     hair: '#b5652f',
@@ -88,6 +95,8 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     name: 'Iris',
     role: 'Data Scientist',
     short: 'DATA',
+    greeting:
+      "Iris is watching a graph that hasn't moved in a while.",
     color: '#58c2a9',
     skin: '#a87256',
     hair: '#1c1612',
@@ -100,6 +109,8 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     name: 'Marcus',
     role: 'Sales Lead',
     short: 'SALES',
+    greeting:
+      'Marcus is on a call, waving you over.',
     color: '#b7d34c',
     skin: '#d2a17c',
     hair: '#1e1a17',
@@ -114,6 +125,8 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     name: 'Ruth',
     role: 'Privacy Counsel',
     short: 'LEGAL',
+    greeting:
+      'Ruth has a folder marked DEMO DATA open on the table.',
     color: '#b08bd9',
     skin: '#d9a982',
     hair: '#c9c3b8',
@@ -128,6 +141,8 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     name: 'Dana',
     role: 'VP Product',
     short: 'VP',
+    greeting:
+      'Dana looks up from her laptop.',
     color: '#e6d3a3',
     skin: '#a87256',
     hair: '#2a1a14',
@@ -397,6 +412,7 @@ interface OptionDef {
   hint?: string;
   effects: Effect[];
   next?: string;
+  startConversation?: boolean;
   end?: boolean;
   requires?: (s: GameState) => boolean;
 }
