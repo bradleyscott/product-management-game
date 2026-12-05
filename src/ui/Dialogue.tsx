@@ -77,7 +77,7 @@ export function Dialogue({
         return;
       }
       if (!done) {
-        if (e.key === ' ' || e.key === 'Enter') {
+        if (e.key === 'Enter') {
           e.preventDefault();
           reveal();
         }
@@ -154,16 +154,12 @@ export function Dialogue({
                 </button>
               ))}
             </div>
-          ) : showShortcuts ? (
-            <div className="dialogue-typing">Space to reveal</div>
           ) : null}
 
           <div className="dialogue-foot">
             <span>{pending.foot ?? 'This conversation spends one slot.'}</span>
-            {showShortcuts && (
-              <span className="dialogue-slots">
-                {done ? '1–5 choose · Esc leave' : 'Space reveal'}
-              </span>
+            {showShortcuts && done && (
+              <span className="dialogue-slots">1–5 choose · Esc leave</span>
             )}
           </div>
 

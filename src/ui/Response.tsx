@@ -58,7 +58,7 @@ export function Response({ data, reducedMotion, onContinue }: Props) {
       ) {
         return;
       }
-      if (e.key === ' ' || e.key === 'Enter') {
+      if (e.key === 'Enter') {
         e.preventDefault();
         if (done) {
           playSfx('confirm');

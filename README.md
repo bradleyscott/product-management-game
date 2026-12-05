@@ -59,17 +59,17 @@ what the next conversation is.
 The office is a stage, not a navigation puzzle. All decisions are explicit
 choices.
 
-| Input                | Action                                                         |
-| -------------------- | -------------------------------------------------------------- |
-| Click / tap a person | Talk to them                                                   |
-| **1–5**              | Choose a person, dialogue option or work card                  |
-| **↑ / ↓**            | Move focus in a list                                           |
-| **Enter**            | Open, talk or confirm                                          |
-| **Space**            | Continue or skip a transition; reveal a character's line early |
-| **Esc**              | Back, leave, or close a confirm                                |
-| **C**                | Commit the team on the work screen                             |
-| **M**                | Mute or unmute all sound                                       |
-| **?**                | Shortcut help                                                  |
+| Input                | Action                                        |
+| -------------------- | --------------------------------------------- |
+| Click / tap a person | Talk to them                                  |
+| **1–5**              | Choose a person, dialogue option or work card |
+| **↑ / ↓**            | Move focus in a list                          |
+| **Enter**            | Open, talk or confirm                         |
+| **Space**            | Continue or skip a transition                 |
+| **Esc**              | Back, leave, or close a confirm               |
+| **C**                | Commit the team on the work screen            |
+| **M**                | Mute or unmute all sound                      |
+| **?**                | Shortcut help                                 |
 
 Shortcuts are shown on desktop and hidden on touch. A physical keyboard on a
 tablet switches them on after the first keypress. Committing the team always
@@ -114,7 +114,7 @@ Tom, the designer, is deferred for this sprint.
 - **Synthesized character voices and UI sound effects**, with a master sound
   toggle in the UI and on **M**. Audio starts after your first tap or key press,
   as mobile browsers require.
-- **Streaming character dialogue**: lines type in real time; Space or a tap
+- **Streaming character dialogue**: lines type in real time; a click or tap
   reveals the full line before the options appear. After you choose, the
   character answers in the same streaming style, and that answer is the lesson
   the debrief records.
