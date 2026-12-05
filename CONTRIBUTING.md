@@ -28,9 +28,11 @@ npm run check:state   # engine state/dialogue consistency checks
 npm run build         # production build
 npm run sim           # deterministic balance report
 npm run smoke         # browser smoke test (requires Playwright Chromium)
+npm run screenshots   # rebuild every image in docs/screenshots
 ```
 
-`npm run check` is the full local gate and mirrors the main CI job.
+`npm run check` is the full local gate and mirrors the main CI job. Do not edit
+screenshots by hand; regenerate them so they match the current build.
 
 For the browser test:
 
