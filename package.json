@@ -2,6 +2,16 @@
   "name": "ship-it",
   "private": true,
   "version": "0.1.0",
+  "description": "A small playable game about the impossible job of product management.",
+  "license": "MIT",
+  "homepage": "https://bradleyscott.github.io/product-management-game/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bradleyscott/product-management-game.git"
+  },
+  "bugs": {
+    "url": "https://github.com/bradleyscott/product-management-game/issues"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -9,6 +19,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "sim": "tsx scripts/sim.ts",
     "smoke": "node scripts/smoke.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
     "check:state": "tsx scripts/check-state.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
