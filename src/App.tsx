@@ -146,7 +146,7 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(() => {
     if (typeof window === 'undefined') return true;
     try {
-      return window.localStorage.getItem('ship-it.sound') !== 'off';
+      return window.localStorage.getItem('table-stakes.sound') !== 'off';
     } catch {
       return true;
     }
@@ -161,7 +161,7 @@ export default function App() {
         playSfx('select');
       }
       try {
-        window.localStorage.setItem('ship-it.sound', next ? 'on' : 'off');
+        window.localStorage.setItem('table-stakes.sound', next ? 'on' : 'off');
       } catch {
         // Sound still works for this session if storage is unavailable.
       }
@@ -272,7 +272,10 @@ export default function App() {
   useEffect(() => {
     setSoundEnabled(soundEnabled);
     try {
-      window.localStorage.setItem('ship-it.sound', soundEnabled ? 'on' : 'off');
+      window.localStorage.setItem(
+        'table-stakes.sound',
+        soundEnabled ? 'on' : 'off',
+      );
     } catch {
       // Sound still works for this session if storage is unavailable.
     }
@@ -518,7 +521,7 @@ export default function App() {
   // Dev hook for smoke tests and balance exploration.
   useEffect(() => {
     if (!import.meta.env.DEV) return;
-    (window as unknown as { __shipit?: unknown }).__shipit = {
+    (window as unknown as { __tableStakes?: unknown }).__tableStakes = {
       get state() {
         return stateRef.current;
       },

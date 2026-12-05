@@ -31,6 +31,7 @@ export function CharacterSelect({ onConfirm }: Props) {
         aria-label="Choose your character"
       >
         <header className="character-head">
+          <div className="game-wordmark">TABLE STAKES</div>
           <div className="eyebrow">BEFORE THE WEEK</div>
           <h2>Choose your character.</h2>
           <p className="panel-sub">

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping with Ship It. This project uses a small, strict pipeline so
+Thanks for helping with Table Stakes. This project uses a small, strict pipeline so
 agents and humans can make changes without weakening the repository.
 
 ## Setup

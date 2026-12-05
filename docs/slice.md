@@ -314,7 +314,7 @@ Board/Notebook buttons. Add `?seed=12345` to the URL to replay a specific week.
 "Play again" generates a new seed. Progress autosaves locally after every
 action and when the tab is hidden; reopening the page resumes the same week.
 
-The dev-only `window.__shipit` hook exposes the current state, dispatch,
+The dev-only `window.__tableStakes` hook exposes the current state, dispatch,
 `hasNewBeat`, `getWip`, `getNextHint` and the office scene. It is used by the
 Playwright scripts and is not part of the production build.
 

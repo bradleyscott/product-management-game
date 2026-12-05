@@ -1,6 +1,6 @@
 import type { GameState } from './types';
 
-const KEY = 'ship-it.restaurant.v4';
+const KEY = 'table-stakes.restaurant.v4';
 const VERSION = 4;
 
 interface SavedGame {

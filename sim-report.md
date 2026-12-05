@@ -1,4 +1,4 @@
-# Ship It — restaurant sprint balance report
+# Table Stakes — restaurant sprint balance report
 
 Generated from **300 seeds per policy** (1500 runs). Deterministic engine, no UI.
 

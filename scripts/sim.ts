@@ -214,7 +214,7 @@ function main() {
     Array.from({ length: seeds }, (_, i) => runOne(policy, (i + 1) * 7919)),
   );
   const lines: string[] = [];
-  lines.push('# Ship It — restaurant sprint balance report');
+  lines.push('# Table Stakes — restaurant sprint balance report');
   lines.push('');
   lines.push(
     `Generated from **${seeds} seeds per policy** (${results.length} runs). Deterministic engine, no UI.`,

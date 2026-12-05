@@ -198,5 +198,5 @@ export function computeOutcome(s: GameState, framing: string): Outcome {
 export function shareText(s: GameState): string {
   const o = s.outcome;
   if (!o) return '';
-  return `Ship It — ${o.grade} · ${o.archetype}\n${o.headline}\n\n${o.demoText}\n\nCedar & Salt Hospitality · seed ${s.seed}`;
+  return `Table Stakes — ${o.grade} · ${o.archetype}\n${o.headline}\n\n${o.demoText}\n\nCedar & Salt Hospitality · seed ${s.seed}`;
 }

@@ -1,4 +1,4 @@
-# Ship It — design notes
+# Table Stakes — design notes
 
 > **Current build:** the implemented sprint is the restaurant reservation/waitlist scenario. The retail-intelligence examples below are the original concept, kept for background.
 

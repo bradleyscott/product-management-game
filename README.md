@@ -1,4 +1,4 @@
-# Ship It
+# Table Stakes
 
 A small playable game about the impossible job of product management, set in a
 restaurant software company.

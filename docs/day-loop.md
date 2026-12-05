@@ -1,4 +1,4 @@
-# Ship It — the day loop
+# Table Stakes — the day loop
 
 > **Current build:** the day-loop mechanics are implemented with the restaurant reservation/waitlist scenario. The retail examples below illustrate the loop, not the current content.
 

@@ -20,11 +20,11 @@ function freePort() {
 
 async function openGame(page, url) {
   await page.goto(`${url}/?seed=${seed}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => Boolean(window.__shipit), null, {
+  await page.waitForFunction(() => Boolean(window.__tableStakes), null, {
     timeout: 30000,
   });
   await page.evaluate((nextSeed) => {
-    const api = window.__shipit;
+    const api = window.__tableStakes;
     if (
       api.state.phase !== 'character' ||
       api.state.seed !== Number(nextSeed)
@@ -33,7 +33,7 @@ async function openGame(page, url) {
     }
   }, seed);
   await page.waitForFunction(
-    () => window.__shipit.state.phase === 'character',
+    () => window.__tableStakes.state.phase === 'character',
     null,
     { timeout: 5000 },
   );
@@ -42,13 +42,13 @@ async function openGame(page, url) {
 
 async function chooseCharacter(page) {
   await page.evaluate(() => {
-    const api = window.__shipit;
+    const api = window.__tableStakes;
     if (api.state.phase === 'character') {
       api.dispatch({ type: 'chooseCharacter', name: 'Alex', avatar: 'alex' });
     }
   });
   await page.waitForFunction(
-    () => window.__shipit.state.phase === 'company',
+    () => window.__tableStakes.state.phase === 'company',
     null,
     { timeout: 5000 },
   );
@@ -56,12 +56,12 @@ async function chooseCharacter(page) {
 
 async function enterBrief(page) {
   await page.evaluate(() => {
-    if (window.__shipit.state.phase === 'company') {
-      window.__shipit.dispatch({ type: 'continueCompany' });
+    if (window.__tableStakes.state.phase === 'company') {
+      window.__tableStakes.dispatch({ type: 'continueCompany' });
     }
   });
   await page.waitForFunction(
-    () => window.__shipit.state.phase === 'brief',
+    () => window.__tableStakes.state.phase === 'brief',
     null,
     { timeout: 5000 },
   );
@@ -69,12 +69,12 @@ async function enterBrief(page) {
 
 async function enterHub(page) {
   await page.evaluate(() => {
-    if (window.__shipit.state.phase === 'brief') {
-      window.__shipit.dispatch({ type: 'start' });
+    if (window.__tableStakes.state.phase === 'brief') {
+      window.__tableStakes.dispatch({ type: 'start' });
     }
   });
   await page.waitForFunction(
-    () => window.__shipit.state.phase === 'hub',
+    () => window.__tableStakes.state.phase === 'hub',
     null,
     {
       timeout: 5000,
@@ -96,7 +96,7 @@ async function shot(page, name) {
 async function playToEnding(page) {
   const ended = await page.evaluate(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const api = window.__shipit;
+    const api = window.__tableStakes;
     const order = ['priya', 'ruth', 'iris', 'nadia', 'marcus'];
     for (let i = 0; i < 300; i += 1) {
       const s = api.state;
@@ -200,7 +200,7 @@ try {
   await page.addInitScript(() => {
     try {
       localStorage.clear();
-      localStorage.setItem('ship-it.sound', 'off');
+      localStorage.setItem('table-stakes.sound', 'off');
     } catch {}
   });
 
@@ -220,7 +220,7 @@ try {
   await shot(page, 'office.png');
 
   await page.evaluate(() =>
-    window.__shipit.dispatch({ type: 'talk', actor: 'nadia' }),
+    window.__tableStakes.dispatch({ type: 'talk', actor: 'nadia' }),
   );
   await page.waitForSelector('.dialogue-overlay');
   await page.waitForSelector('.options.is-revealed .option', {
@@ -232,7 +232,9 @@ try {
   await chooseCharacter(page);
   await enterBrief(page);
   await enterHub(page);
-  await page.evaluate(() => window.__shipit.dispatch({ type: 'goToWork' }));
+  await page.evaluate(() =>
+    window.__tableStakes.dispatch({ type: 'goToWork' }),
+  );
   await page.waitForSelector('.work-panel');
   await page.click('[data-work="waitlist-fix"]');
   await shot(page, 'work.png');
@@ -258,7 +260,7 @@ try {
   await mobilePage.addInitScript(() => {
     try {
       localStorage.clear();
-      localStorage.setItem('ship-it.sound', 'off');
+      localStorage.setItem('table-stakes.sound', 'off');
     } catch {}
   });
   await openGame(mobilePage, url);

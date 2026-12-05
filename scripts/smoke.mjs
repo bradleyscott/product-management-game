@@ -22,7 +22,7 @@ await page.addInitScript(() => {
 await page.goto(`${baseUrl}/?seed=4242`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
 
-const initialScene = await page.evaluate(() => window.__shipit.scene());
+const initialScene = await page.evaluate(() => window.__tableStakes.scene());
 if (!initialScene) {
   console.error('Smoke test failed: office scene debug hook is missing.');
   process.exit(1);
@@ -48,7 +48,7 @@ if (canvasCount !== 1 || labelLayerCount !== 1) {
 
 const outcome = await page.evaluate(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const api = window.__shipit;
+  const api = window.__tableStakes;
   if (!api) throw new Error('no dev hook');
 
   let sawHubRunning = false;
@@ -166,11 +166,11 @@ cameraPage.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 
 const camera = await (async () => {
   await cameraPage.goto(`${baseUrl}/?seed=4242`, { waitUntil: 'load' });
-  await cameraPage.waitForFunction(() => Boolean(window.__shipit));
+  await cameraPage.waitForFunction(() => Boolean(window.__tableStakes));
 
   const ready = await cameraPage.evaluate(async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-    const api = window.__shipit;
+    const api = window.__tableStakes;
     for (let i = 0; i < 120; i++) {
       const s = api.state;
       if (s.phase === 'character') {
@@ -209,12 +209,12 @@ const camera = await (async () => {
   const samples = [];
   for (let i = 0; i < 100; i++) {
     const sample = await cameraPage.evaluate(() => {
-      const scene = window.__shipit.scene();
+      const scene = window.__tableStakes.scene();
       const rect = document
         .querySelector('.office-canvas')
         .getBoundingClientRect();
       return {
-        phase: window.__shipit.state.phase,
+        phase: window.__tableStakes.state.phase,
         interlude: Boolean(document.querySelector('.interlude-layer')),
         player: scene?.player,
         playerScreen: scene?.playerScreen,

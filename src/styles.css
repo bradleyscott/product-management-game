@@ -5339,6 +5339,14 @@ button {
   overflow: auto;
 }
 
+.game-wordmark {
+  margin-bottom: 6px;
+  color: var(--teal);
+  font-family: 'Silkscreen', monospace;
+  font-size: calc(15px * var(--type-scale));
+  letter-spacing: 0.16em;
+}
+
 .character-head h2 {
   margin: 5px 0 5px;
   font-family: 'Fredoka', sans-serif;
