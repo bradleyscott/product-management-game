@@ -1,55 +1,24 @@
-export type ActorId =
-  | 'nadia'
-  | 'priya'
-  | 'tom'
-  | 'iris'
-  | 'marcus'
-  | 'ruth'
-  | 'dana';
+export type ActorId = 'nadia' | 'priya' | 'iris' | 'marcus' | 'ruth' | 'dana';
 
-export type Meter = 'team' | 'customer' | 'exec' | 'energy';
-export type Column = 'now' | 'next' | 'later';
 export type Tone = 'info' | 'good' | 'bad' | 'story';
 
-export interface Card {
-  id: string;
-  title: string;
-  owner: ActorId | 'you';
-  column: Column;
-  cost: number;
-  progress: number;
-  value: number;
-  dueDay: number;
-  tag: 'demo' | 'ops' | 'promise' | 'vision';
-  note?: string;
-  penalized?: boolean;
-}
-
-export interface LogEntry {
-  id: number;
-  text: string;
-  tone: Tone;
-  day: number;
-  block: number;
-}
+export type Phase =
+  | 'character'
+  | 'company'
+  | 'brief'
+  | 'hub'
+  | 'dialogue'
+  | 'response'
+  | 'debrief'
+  | 'work'
+  | 'recap'
+  | 'arrival'
+  | 'demo'
+  | 'ended';
 
 export interface Effect {
-  t:
-    | 'meter'
-    | 'risk'
-    | 'debt'
-    | 'fact'
-    | 'card'
-    | 'advance'
-    | 'move'
-    | 'flag'
-    | 'log'
-    | 'removeCard'
-    | 'revealRisk';
-  meter?: Meter;
-  d?: number;
+  t: 'fact' | 'flag' | 'log';
   id?: string;
-  column?: Column;
   key?: string;
   value?: boolean | number | string;
   text?: string;
@@ -60,74 +29,108 @@ export interface ResolvedOption {
   label: string;
   hint?: string;
   effects: Effect[];
-  next?: string;
-  startConversation?: boolean;
-  end?: boolean;
+  response?: string;
+}
+
+export interface ResponseData {
+  actor: ActorId;
+  speaker: string;
+  role: string;
+  text: string;
+  debrief: DebriefData;
 }
 
 export interface Pending {
   id: string;
-  actor: ActorId | 'you';
+  actor: ActorId;
   speaker: string;
   role: string;
   text: string;
   options: ResolvedOption[];
-  costsBlock: boolean;
-  cancellable: boolean;
   foot?: string;
-  slack?: boolean;
 }
 
-export interface World {
-  breadthCount: number;
-  trustFixCost: number;
-  aiDemoCost: number;
-  sliceCost: number;
-  visionCost: number;
-  visionWorthIt: boolean;
-  consentArrives: boolean;
-  incidentThreshold: number;
+export interface DebriefData {
+  actor?: ActorId;
+  speaker: string;
+  title: string;
+  text: string;
+  fact?: { id: string; title: string; body: string };
+  /** A legal/risk consequence, not just a fact learned. */
+  warning?: boolean;
+  next: string;
+}
+
+export interface RecapData {
+  day: number;
+  workTitle: string;
+  workResult: string;
+  facts: { id: string; title: string; body: string }[];
+  openQuestions: { actor: ActorId; name: string; question: string }[];
+  assets: string[];
+}
+
+export interface Outcome {
+  grade: 'S' | 'A' | 'B' | 'C' | 'D';
+  archetype: string;
+  headline: string;
+  demoText: string;
+  score: number;
+  retro: string[];
+  lessons: string[];
+  nextSteps: string[];
+}
+
+export interface LogEntry {
+  id: number;
+  text: string;
+  tone: Tone;
+  day: number;
 }
 
 export interface GameState {
   seed: number;
-  rng: number;
-  world: World;
+  playerName: string;
+  playerAvatar: string;
   day: number;
-  block: number;
-  meters: Record<Meter, number>;
-  risk: number;
-  designDebt: number;
-  riskRevealed: boolean;
-  cards: Card[];
+  phase: Phase;
+  slotsLeft: number;
+  slotsTotal: number;
   facts: Record<string, boolean>;
   flags: Record<string, boolean | number | string>;
-  usedBeats: Record<string, boolean>;
+  /** How many times you have heard each person. 0 = first, 1 = follow-up. */
+  talked: Record<string, number>;
   pending: Pending | null;
+  response: ResponseData | null;
+  debrief: DebriefData | null;
+  recap: RecapData | null;
+  workProgress: Record<string, number>;
+  workDone: string[];
+  dayFacts: string[];
+  dayWorkTitle?: string;
+  dayWorkResult?: string;
+  briefing: string;
+  interruption?: string;
+  framing?: string;
+  outcome?: Outcome;
   log: LogEntry[];
   nextLogId: number;
-  talkCount: Record<string, number>;
-  coffeeUsedDay: number;
   ended: boolean;
-  outcome?: Outcome;
-  demoLine?: string;
-}
-
-export interface Outcome {
-  archetype: string;
-  grade: string;
-  score: number;
-  headline: string;
-  demoLine: string;
-  retro: { actor: string; role: string; line: string }[];
-  lessons: string[];
 }
 
 export type Action =
+  | { type: 'chooseCharacter'; name: string; avatar: string }
+  | { type: 'continueCompany' }
+  | { type: 'finishResponse' }
+  | { type: 'start' }
   | { type: 'talk'; actor: ActorId }
   | { type: 'option'; index: number }
-  | { type: 'work'; cardId: string }
-  | { type: 'moveCard'; cardId: string; column: Column }
-  | { type: 'coffee' }
-  | { type: 'cancel' }
-  | { type: 'reset'; seed: number };
+  | { type: 'leave' }
+  | { type: 'continueAfterDebrief' }
+  | { type: 'goToWork' }
+  | { type: 'chooseFocus'; ids: string[] }
+  | { type: 'nextDay' }
+  | { type: 'startDemo' }
+  | { type: 'enterDemo' }
+  | { type: 'chooseFraming'; id: string }
+  | { type: 'restart'; seed: number };

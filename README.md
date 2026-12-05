@@ -1,192 +1,211 @@
 # Ship It
 
-A small, playable game about the impossible job of product management.
+A small playable game about the impossible job of product management, set in a
+restaurant software company.
 
-You are the PM at **Northlight**, a fictional retail-crime-intelligence
-company. It is Monday. The biggest renewal of the quarter is coming to
-Wednesday's demo. Customer Success has three noisy accounts. Design wants three
-weeks. Engineering says it will be fine. Walk the office, read the room, make
-promises, and try to ship one honest thing before 4:30.
+You are the PM at **Northlight**, which sells reservations, waitlists, table
+maps and guest messaging to restaurant groups. **Cedar & Salt Hospitality** —
+forty locations, the biggest renewal of the quarter — is coming in on Wednesday
+for a demo. Marcus is selling the AI wait-time predictor as the centrepiece;
+the flagship’s Friday night says the front desk needs something simpler. You have three days, five
+conversations and two team-focus days to find the demo that actually earns the
+renewal.
 
-A run is **15–20 minutes**. Built with Vite, React, TypeScript and three.js.
-
-![The Northlight office at the top of the tower](docs/screenshots/office.png)
+You start by choosing an avatar and a name; characters use that name in dialogue. A first run is roughly **15–20 minutes**.
 
 ## Play it
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Open <http://localhost:5173> (or `http://localhost:5173` from another machine
-on the same network). Add `?seed=12345` to replay a specific week.
+Open <http://localhost:5173>. Add `?seed=12345` to replay a specific week.
+Progress autosaves in this browser after every action. Saves from earlier
+builds are invalid; the restaurant sprint uses a new save key.
 
-Progress **autosaves in this browser** after every action, and again when the
-tab is hidden. Reloading — or coming back after a phone discards the tab —
-resumes the same week. To start a different week, open a different seed in the
-URL; the ending also has "Run it back".
+## The loop
 
-local development hostnames and `localhost` are allowed in `vite.config.ts`; add your own hostname
-there if you access the game under a different name.
+- **Before Monday:** choose your character, then read the Northlight company
+  brief and the “You are the PM” week explainer: what conversations are for,
+  what a team focus is, and how both feed Wednesday’s demo.
+- **Monday:** Dana gives you the brief at the meeting nook. The briefing uses
+  the same split view as a conversation: the office on the left, Dana’s brief
+  on the right. Dana remains in the office afterwards, but she is not a
+  conversation target. You have **2 conversations** and **1 team focus**. The
+  AI predictor is the CEO’s thesis; the front desk is the reality.
+- **Tuesday:** **2 conversations** and **1 team focus**. Ruth flags the
+  demo data: real guest names and phone numbers cannot be shown or texted.
+  That interruption competes with the demo.
+- **Wednesday:** **1 conversation**, then the demo. The room judges the story
+  you chose, not the number of features you shipped.
 
-### Controls
+Conversations reveal partial truths. Each person has a first conversation and a
+follow-up. The first talk gives you their surface view; the second gives you the
+sharper detail. You cannot hear everyone and follow up with everyone, so the
+choice is real.
 
-| Input | Action |
-|---|---|
-| **WASD / arrows** or click | Walk |
-| **E** | Interact with a nearby person, the board, the coffee machine, or your desk |
-| **B** | Open the board |
-| **N** | Open the notebook |
-| **1–5** | Choose a dialogue option |
-| **Esc** | Leave a committed conversation (the block stays spent), or close an overlay |
+Team focus is explicit. The board shows known effort, known risk and one open
+unknown. You choose a focus that fills one full day — one full-day task, two
+half-day tasks, or one multi-day focus. The choice is confirmed, and you cannot
+switch later that day.
 
-Click a person from across the room to walk over and talk to them. The wall
-board, the coffee machine and your laptop are clickable too.
+The demo is the end of the sprint, not a signed renewal. A good demo earns the
+pilot. The retro tells you what the room believed, what you left unresolved and
+what the next conversation is.
 
-Approaching someone opens a **free greeting**. You can say **Not now** and walk
-away for nothing — the conversation stays available. If you choose **Hear them
-out**, the time block is committed: the real conversation opens, and leaving
-after that does **not** refund the block. You cannot read the full problem and
-its options for free.
+## Controls
 
-On a phone or tablet, **tap the floor to move**, **tap a person to walk over and
-talk**, and use the large **Board** and **Notebook** buttons. The camera follows
-you, the dialogue and overlays use larger type, and every interactive control
-is at least 44px tall.
+The office is a stage, not a navigation puzzle. All decisions are explicit
+choices.
 
-### Reading the room
+| Input                | Action                                                         |
+| -------------------- | -------------------------------------------------------------- |
+| Click / tap a person | Talk to them                                                   |
+| **1–5**              | Choose a person, dialogue option or work card                  |
+| **↑ / ↓**            | Move focus in a list                                           |
+| **Enter**            | Open, talk or confirm                                          |
+| **Space**            | Continue or skip a transition; reveal a character's line early |
+| **Esc**              | Back, leave, or close a confirm                                |
+| **C**                | Commit the team on the work screen                             |
+| **M**                | Mute or unmute all sound                                       |
+| **?**                | Shortcut help                                                  |
 
-- **Yellow `!`** — the recommended next person to talk to.
-- **Small amber `•`** — they have something to say, but they are not the most
-  urgent lead.
-- **`…`** — nothing new right now.
-- **Pulsing Board button** — the next step is a card, not a conversation.
-- **`NEXT` in the top briefing card** — the current best suggestion. It updates
-  as the week changes. When the next step is a card, the card also shows a big
-  **Open the board** button, so you never have to guess where to go.
-- **The wall board glows** when it is time to work a card: a pulsing amber halo
-  around the board, a floor ring where you should stand, and a `WORK HERE`
-  label.
-- **The board highlights the suggested card** with an amber outline and shows
-  the same `NEXT` line at the top.
-- **The debrief after a conversation** — shows exactly what moved (trust, risk,
-  energy), any new cards or notebook facts, and what to do next.
+Shortcuts are shown on desktop and hidden on touch. A physical keyboard on a
+tablet switches them on after the first keypress. Committing the team always
+takes a second confirmation, and the confirm focuses Cancel rather than Commit.
+Shortcuts never fire while typing.
 
-The point is guidance without a railroad: you can ignore the suggestion, and
-the other available people are still marked.
+On desktop, the office stays in a framed stage on the left while the people
+list, conversation or board sits in a reading column on the right. The camera
+keeps the wide room for the hub, then pushes in on the person or the wall board.
 
-<img src="docs/screenshots/greeting.png" width="620" alt="Nadia's free greeting with Hear them out and Not now options" />
+On mobile the same choices become large tap cards, a full-width dialogue sheet,
+and a two-tap team focus. The office auto-walk still plays as a short,
+skippable interlude; there is no walking required.
 
-<img src="docs/screenshots/dialogue.png" width="620" alt="Nadia's illustrated portrait in the conversation panel" />
+## Cast
 
-<img src="docs/screenshots/mobile.png" width="320" alt="The office on a phone" />
+- **Dana — CEO.** The brief, the deadline and the AI ambition. She briefs you at
+  the meeting nook and stays in the office afterwards, but cannot be approached
+  or talked to.
+- **Marcus — Sales.** Sells the live AI predictor as the demo wow. His follow-up admits he never confirmed it, and the renewal may really be about no-shows and table turns.
+- **Nadia — Customer Success.** The flagship front desk is drowning.
+- **Priya — Engineering.** What can actually ship by Wednesday.
+- **Iris — Data.** Is the flagship representative of the group?
+- **Ruth — Legal.** What a safe demo dataset requires.
+
+Tom, the designer, is deferred for this sprint.
 
 ## What is in this build
 
-- **Three in-game days**, five time blocks a day, and a Wednesday demo.
-- **Six characters** with different wants, fears and biases: Customer Success,
-  Staff Engineering, Product Design, Data Science, Sales and Privacy Counsel.
-- **A visually varied cast**: different skin tones, hair styles and colours,
-  body builds and presentation — curls, locs, a silver bob, a ginger beard,
-  glasses, a skirt, a blazer, a hoodie. Identity is never the punchline.
-- **Faces built for the camera**: heads tilt slightly back, NPCs turn toward
-  the viewer, and the faces have eyes, brows, noses and mouths so they are not
-  just a hair silhouette from the isometric angle.
-- **Illustrated dialogue portraits** generated from the same actor data as
-  the 3D models — face, hair, glasses, beard and outfit — instead of a letter
-  in a coloured square.
-- **A physical board** (Now / Next / Later, WIP limit of three) and a notebook
-  that records what you have actually learned.
-- **A tower-top office**: a glass corner on a high floor, warm oak and soft
-  furniture inside, a dense inner-city skyline outside, and the host tower
-  falling away below the cutaway edge.
-- **Seeded variation**: costs, how broad the customer problem really is, whether
-  the big design bet is worth it, and whether legal consent arrives in time.
-- **Nine endings** and a retro that is generated from how you played.
-- **Autosave/resume**, a post-conversation debrief, a one-lead-at-a-time hint
-  system, and a free greeting/Not now gate before a conversation's time block
-  is committed.
-- **A pure headless engine** and a six-policy simulator for balance work.
-- **Bundled game typography** — Fredoka for the rounded chrome/labels/headings,
-  Nunito for dialogue and reading, Silkscreen only for the logo and grade stamp.
-  No font CDN dependency; all SIL OFL, see `public/fonts/`.
-
-A first run is 15–20 minutes. The first real choice arrives in about 90
-seconds. The first "oh no" is around minute 8–10.
-
-![The ending](docs/screenshots/ending.png)
-
-## What it is trying to teach
-
-Not a lecture. Four things, felt rather than explained:
-
-1. **Attention is the scarce resource.** Every conversation is a time block.
-2. **Everyone is a biased sample.** Customer Success sees twelve accounts and
-   hears "everyone". Sales sees the deal. The exec sees the room. Data sees the
-   average. You are the only role holding all of them.
-3. **Scope is a negotiation, not a decree.** Tom's big vision is sometimes
-   right. The job is to find the version that earns its cost.
-4. **Consequences arrive later.** The shortcut that buys the demo is the
-   incident that costs the quarter.
-
-The retro is the point: it tells each character what your actual choices felt
-like, then asks whether you want to run it back.
+- A **choice-first UI**: character select, Northlight company brief with the
+  “You are the PM” explainer, people menu, typewriter dialogue and answers, team
+  focus, sunset recap, demo framing and ending.
+- **Three in-game days** with **five conversation slots** (2 / 2 / 1), a Tuesday
+  legal interruption, and a Wednesday demo for **Cedar & Salt Hospitality — The
+  Wharf**.
+- **A demo runway** in the HUD: the three-day countdown, the current day, the
+  conversations left and the Cedar & Salt arrival time.
+- **A skippable arrival sequence** when the last Wednesday conversation ends:
+  the title card, the room filling, and then the demo-framing decision.
+- **A finite player avatar set and a chosen name**, used in dialogue and on the
+  office name label.
+- **Synthesized character voices and UI sound effects**, with a master sound
+  toggle in the UI and on **M**. Audio starts after your first tap or key press,
+  as mobile browsers require.
+- **Streaming character dialogue**: lines type in real time; Space or a tap
+  reveals the full line before the options appear. After you choose, the
+  character answers in the same streaming style, and that answer is the lesson
+  the debrief records.
+- **Five walkable characters plus Dana in the meeting nook**; the office
+  auto-walks to a selected person as a skippable interlude. Dana’s briefing is a
+  split-view scene, and she remains in the office as a non-interactive
+  character. Free movement is deferred.
+- **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus, with known effort, risk and an open unknown.
+- **Synthetic demo data** and a **legal review** path; the AI predictor can be
+  built as a demo-quality model or left as a roadmap item.
+- **Demo outcomes earned by choices**: the fix, the front desk story, the buyer’s real
+  need, Iris’s forty-location numbers slide, the safe data and the framing all matter.
+- **Autosave/resume**, desktop keyboard shortcuts, mobile tap flows, reduced
+  motion, and a focus trap in the decision dialogs.
+- **A pure headless engine** and a restaurant-sprint simulator.
 
 ## Development
 
 ```bash
-npm run build      # type-check + production build
-npm run sim        # 500 seeded runs per policy -> sim-report.md
-npm run sim -- --seeds=1000
-npm run smoke      # headless full-run smoke test (needs Chromium)
+npm ci                # reproducible install
+npm run check         # format, lint, types, unit tests, state checks, build
+npm run format        # write Prettier formatting
+npm run format:check  # verify formatting
+npm run lint          # ESLint, zero warnings
+npm run typecheck     # TypeScript
+npm test              # Vitest unit tests
+npm run test:coverage # unit tests + coverage
+npm run check:state   # dialogue/progress consistency checks
+npm run build         # type-check + production build
+npm run check:bundle  # JS/CSS raw and gzip budgets
+npm run sim           # seeded simulator -> sim-report.md
+npm run smoke         # browser smoke test (needs Playwright Chromium)
 ```
 
-`npm run smoke` uses `playwright-core`. On this host it points at the installed
-Chromium; elsewhere, set `CHROMIUM_PATH` to a Chromium executable. It plays a
-full week through the dev hook, checks that the run reaches an ending, and fails
-on page errors.
+For the browser smoke test:
+
+```bash
+npx playwright install chromium
+npm run dev -- --host 127.0.0.1 --port 5173
+SMOKE_URL=http://127.0.0.1:5173 npm run smoke
+```
 
 The game is split into:
 
 ```
 src/engine/     pure TypeScript, deterministic, no DOM
-src/game/       three.js office and characters
-src/ui/         React HUD, dialogue, board, notebook, ending
-scripts/sim.ts  headless policies, metrics, Markdown report
-docs/           concept and vertical-slice design notes
+src/game/       three.js office, characters and auto-walk interludes
+src/ui/         choice-first React screens
+tests/          Vitest engine tests
+scripts/sim.ts          seeded policies and the balance report
+scripts/check-state.ts  dialogue/progress consistency checks
 ```
 
-The simulator is deliberately structural. It measures whether choices matter,
-whether a dominant strategy exists, whether every ending is reachable, and what
-the skill ladder looks like. It cannot measure whether the game is funny. That
-still needs people.
+## CI and security
 
-### Dev hook
+GitHub Actions runs:
 
-In dev, `window.__shipit` exposes the current state, dispatch, `hasNewBeat`,
-`getWip` and the office scene. It is only installed when the Vite dev server is
-running; it is not part of the production build. It is used by the smoke test.
+- **CI / quality** — Prettier check, ESLint, TypeScript, Vitest and coverage,
+  state checks, production build, and a deterministic balance-report check.
+- **CI / security** — `npm audit --audit-level=high` and a TruffleHog secret scan.
+- **CI / dependency-review** — blocks high-severity dependency changes on pull
+  requests.
+- **CI / e2e** — installs Chromium and runs the full browser smoke test.
+- **CodeQL** — JavaScript/TypeScript security-and-quality analysis on pushes,
+  pull requests and a weekly schedule.
+- **Dependabot** — weekly npm and GitHub Actions updates.
 
-## Design notes
+Game-specific checks include:
 
-- [`docs/design.md`](docs/design.md) — concept, thesis, cast, tone, tuning
-  philosophy.
-- [`docs/slice.md`](docs/slice.md) — the implemented slice, beat sheet, card
-  list, outcome rules and simulator results.
-- [`sim-report.md`](sim-report.md) — the latest headless balance report.
+- **Bundle budgets** for the Three.js-heavy JS and CSS output.
+- A browser smoke test that asserts one canvas and label layer, the scene loop
+  is stopped during dialogs and running in the hub, pixel ratio stays at or
+  below 1.5, the WebGL context is alive, and draw calls/triangles stay within
+  budget.
+- Engine invariant fuzzing across random playthroughs.
+- Save round-trip, version rejection, corrupt-data and blocked-storage tests.
+- Three.js lifecycle handling for context loss, resize observation and
+  geometry/material/texture disposal.
 
-## Status and next
+See `CONTRIBUTING.md` for the repository settings that should be enabled on
+GitHub (branch protection, secret scanning, push protection and required
+checks). Agent-specific rules are in `AGENTS.md`; vulnerability reporting is in
+`SECURITY.md`.
 
-This is a **vertical slice**, not a finished game. There is no audio, final art
-or meta progression yet. Progress autosaves locally, but there are no cloud
-saves or multiple slots. The responsive/touch pass is in, but it still needs a
-real-device playtest. The current question is not "what else can we add?" but
-"does the first ten minutes make someone want to play a second week?"
+## Status
 
-The next step is five human playtests, watching the first 90 seconds, then one
-tuning change at a time. See `docs/slice.md` for the protocol.
+This is a playable first sprint, not a finished game. The restaurant scenario,
+choice UI and three-day demo are implemented. The balance is a first pass: the
+simulator shows a strong PM route reaching The Closer, a careful route reaching
+The Operator, and AI-first or unsafe routes landing as The Gambler. The next
+step is human playtesting: does the first standup read, does the Tuesday legal
+interruption feel like a real choice, and does the demo verdict feel earned?
 
-Northlight is fictional. The texture is inspired by retail-crime-intelligence
-product work; the people, company and specifics are invented. The game is not
-affiliated with Auror.
+Northlight and Cedar & Salt are fictional.

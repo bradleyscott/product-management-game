@@ -1,244 +1,202 @@
 import type { GameState, Outcome } from './types';
 
-function demoDone(s: GameState) {
-  return s.cards.filter((c) => c.tag === 'demo' && c.progress >= c.cost);
+function clampGrade(score: number): Outcome['grade'] {
+  if (score >= 150) return 'S';
+  if (score >= 115) return 'A';
+  if (score >= 95) return 'B';
+  if (score >= 70) return 'C';
+  return 'D';
 }
 
-export function computeOutcome(s: GameState): Outcome {
-  const done = demoDone(s);
-  const demoValue = done.reduce((sum, c) => sum + c.value, 0);
-  const visionDone = s.cards.filter(
-    (c) => c.tag === 'vision' && c.progress >= c.cost,
-  );
-  const visionValue = visionDone.reduce((sum, c) => sum + c.value, 0);
-  const minTrust = Math.min(
-    s.meters.team,
-    s.meters.customer,
-    s.meters.exec,
-  );
-  const privacySafe =
-    s.cards.some(
-      (c) => c.id === 'privacy-anonymize' && c.progress >= c.cost,
-    ) ||
-    s.cards.some((c) => c.id === 'synthetic-data' && c.progress >= c.cost) ||
-    !!s.flags.consent_granted ||
-    !!s.flags.no_data;
+export function computeOutcome(s: GameState, framing: string): Outcome {
+  const fixed = !!s.flags.waitlist_fixed;
+  const predictor = !!s.flags.predictor_built;
+  const spiked = !!s.flags.predictor_spiked;
+  const safeData = !!s.flags.demo_data_safe;
+  const legalReview = !!s.flags.legal_review;
+  const legalSafe = safeData && legalReview;
+  const legalIgnored = !!s.flags.legal_ignored;
+  const portfolio = !!s.flags.portfolio_case;
+  const buyerRealNeed = !!s.facts.buyer_real_need;
+  const hostStory = !!s.facts.host_story;
+  const engEstimates = !!s.facts.eng_estimates;
 
-  let score =
-    demoValue * 0.85 +
-    visionValue * 0.5 +
-    (s.meters.team + s.meters.customer + s.meters.exec) * 0.42 -
-    s.risk * 1.1 -
-    s.designDebt * 0.55;
+  let score = 50;
+  if (fixed) score += 36;
+  if (hostStory) score += 10;
+  if (portfolio) score += 12;
+  if (buyerRealNeed) score += 8;
+  if (legalSafe) score += 12;
+  if (predictor) score += 16;
+  if (spiked && !predictor) score += 4;
+  if (engEstimates) score += 2;
+  if (legalIgnored) score -= 22;
+  if (!legalSafe) score -= 18;
+  if (!fixed && !predictor) score -= 22;
+  if (!buyerRealNeed) score -= 4;
+  if (!portfolio) score -= 4;
 
-  if (s.meters.energy < 30) score -= 8;
-  if (s.flags.demo_synth) score += 18;
-  else if (s.flags.demo_honest) score += 8;
-  else if (s.flags.demo_human) score += 7;
-  if (s.flags.demo_vision) {
-    score += s.world.visionWorthIt ? 14 : -6;
+  if (framing === 'host-first') {
+    score += fixed ? 8 : -6;
+    score += hostStory ? 4 : 0;
+    score -= predictor ? 0 : 2;
+  } else if (framing === 'vision-first') {
+    score += predictor ? 10 : -6;
+    score += buyerRealNeed ? 4 : 0;
+    score -= fixed ? 0 : 4;
+  } else {
+    score += fixed && hostStory ? 10 : -4;
+    score += legalSafe ? 3 : -6;
   }
-  if (s.flags.tom_demo_ready) score += 4;
-  if (s.flags.demo_plan) score += 3;
-  if (s.flags.demo_winged_good) score += 6;
-  if (s.flags.demo_winged_bad) score -= 15;
-  if (s.flags.overpromised && !s.flags.walked_back) score -= 8;
-  if (s.flags.privacy_ignored && !s.flags.privacy_fixed) score -= 10;
-  if (!privacySafe) score -= 10;
-  if (s.flags.metric_theater) score -= 5;
 
-  score = Math.round(score);
+  score = Math.max(0, Math.round(score));
+  let grade = clampGrade(score);
+  if (!legalSafe && (grade === 'S' || grade === 'A')) grade = 'B';
 
   let archetype = 'The Survivor';
-  if (done.length === 0) {
-    archetype = 'The Ghost';
-  } else if (s.flags.overpromised && !s.flags.walked_back && done.length < 2) {
-    archetype = 'The People Pleaser';
-  } else if (
-    s.risk >= 55 ||
-    (s.flags.privacy_ignored && !s.flags.privacy_fixed)
-  ) {
-    archetype = 'The Firefighter';
-  } else if (s.flags.tom_vision_approved && done.length < 2) {
-    archetype = 'The Visionary';
-  } else if (minTrust >= 62 && done.length < 2) {
-    archetype = 'The Diplomat';
-  } else if (done.length >= 2 && !privacySafe) {
-    archetype = 'The Gambler';
-  } else if (
-    done.length >= 2 &&
-    s.risk < 38 &&
-    minTrust >= 50 &&
-    s.flags.demo_synth
-  ) {
+  if (!fixed && !predictor) archetype = 'The Ghost';
+  else if (!legalSafe) archetype = 'The Gambler';
+  else if (predictor && !fixed) archetype = 'The Visionary';
+  else if (fixed && legalSafe && buyerRealNeed && portfolio)
     archetype = 'The Synthesizer';
-  } else if (done.length >= 2) {
-    archetype = 'The Operator';
-  }
-
-  let grade = 'D';
-  if (score >= 155) grade = 'S';
-  else if (score >= 128) grade = 'A';
-  else if (score >= 100) grade = 'B';
-  else if (score >= 75) grade = 'C';
-
-  // A great demo on data you had no right to show is not a great week.
-  if (!privacySafe && (grade === 'S' || grade === 'A')) grade = 'B';
+  else if (fixed && legalSafe && (hostStory || portfolio))
+    archetype = 'The Closer';
+  else if (fixed && legalSafe) archetype = 'The Operator';
+  else if (fixed) archetype = 'The Firefighter';
 
   const headlines: Record<string, string> = {
-    'The Synthesizer': 'You held the whole system in your head.',
-    'The Operator': 'You shipped. The room noticed.',
-    'The Visionary': 'You bet on the dream. Wednesday had other plans.',
+    'The Synthesizer':
+      'You held the whole system and shipped the honest story.',
+    'The Closer':
+      'You fixed the thing that mattered, then stayed for the follow-through.',
+    'The Operator': 'You shipped something real. The room noticed.',
+    'The Visionary':
+      'You built the wow. The front desk still had the old problem.',
     'The Firefighter': 'You saved the demo. The next fire is already lit.',
-    'The Diplomat': 'Everyone likes you. Nothing shipped.',
-    'The People Pleaser': 'You said yes to everyone. The bill arrived.',
-    'The Ghost': 'You protected the team from the week. The week happened anyway.',
     'The Gambler': 'You told a great story on data you should not have shown.',
+    'The Ghost':
+      'You protected the team from the week. The week happened anyway.',
     'The Survivor': 'You made it to the end. Mostly.',
   };
 
-  let demoLine = 'You got through it. The room applauded politely.';
-  if (s.flags.demo_synth) {
-    demoLine = privacySafe
-      ? 'You showed the crack, the fix, and the store manager who started trusting the alert again. The room exhaled.'
-      : 'You showed the crack, the fix, and the store manager who started trusting the alert again — on customer data Legal never approved. Ruth watched from the back.';
-  } else if (s.flags.demo_vision) {
-    demoLine = s.world.visionWorthIt
-      ? 'The guided first week landed exactly as Tom promised. The room leaned in.'
-      : 'It was beautiful. The room admired it. Nobody asked when they could have it.';
-  } else if (s.flags.demo_honest) {
-    demoLine =
-      'You showed them the crack and the fix. They believed the fix.';
-  } else if (s.flags.demo_human) {
-    demoLine =
-      'The store-manager story landed. For a minute, the room was a store.';
-  } else if (s.flags.demo_flashy) {
-    if (s.risk >= 55) {
-      demoLine =
-        'A false flag appeared on the big screen with a store manager\'s own name on it. The silence had a shape.';
-    } else {
-      demoLine =
-        'The demo wowed them. Nobody asked what was underneath. You did.';
-    }
-  } else if (s.flags.demo_plan) {
-    demoLine =
-      'You told them it was not ready. It cost you the room, or maybe earned it.';
-  } else if (s.flags.demo_winged_good) {
-    demoLine =
-      'You winged it, and somehow the story held together. Do not do that again.';
-  } else if (s.flags.demo_winged_bad) {
-    demoLine =
-      'You winged it. The demo did not wing back.';
-  } else if (s.flags.demo_small) {
-    demoLine =
-      'You showed the button. It was fixed. Nobody clapped.';
+  let demoText: string;
+  if (legalIgnored) {
+    demoText =
+      'Ruth stands up halfway through the demo. The screen is showing a real guest name and phone number. The room goes cold. The ops director thanks you for your time; Legal is now the renewal conversation.';
+  } else if (!fixed && !predictor) {
+    demoText =
+      'You show slides. The front desk lead at the back leaves before the end. The ops director is polite. The renewal is in trouble, and everyone in the room knows it.';
+  } else if (predictor && !fixed) {
+    demoText =
+      'The predictor demo lands. The room leans in. Then the front desk lead asks whether the table map is true. You do not have a good answer. Sales is happy; the front desk is not. The ops director wants a pilot, not a signature.';
+  } else if (fixed && !legalSafe) {
+    demoText =
+      'The front desk workflow lands. The room believes the fix. Then Ruth asks what data is on the screen. The demo is impressive and unsafe. The ops director agrees to a pilot, but Legal has to be in the room next time.';
+  } else if (framing === 'problem-first') {
+    demoText =
+      'You open with the patio double-booking. The room winces. Then the front desk seats a walk-in in twelve minutes and the quote is honest. The ops director believes the fix. The AI roadmap is a next-quarter bet, not a promise. They agree to a two-week flagship pilot. The renewal is still open, but the room is with you.';
+  } else if (framing === 'vision-first') {
+    demoText =
+      'You open with the AI roadmap. The buyer leans forward. Then you show the front desk fix as the foundation. The room believes the fix, but the AI is clearly a slide. The ops director asks for a date; you do not have one. They agree to a pilot and a data working session.';
+  } else {
+    demoText =
+      'You open with the front desk workflow. A walk-in party is seated in twelve minutes. The room believes it. Then the AI roadmap goes up as the next step. The ops director asks whether the AI will be live; Sales is exposed. They agree to a pilot, not a signed renewal.';
   }
 
-  const retro: Outcome['retro'] = [];
-
-  retro.push({
-    actor: 'Priya',
-    role: 'Staff Engineer',
-    line:
-      s.meters.team < 40
-        ? 'You changed the plan every time I turned around. I stopped telling you when things were on fire.'
-        : done.some((c) => c.id === 'trust-fix')
-          ? 'We shipped the honest version. I did not hate that.'
-          : 'The demo was held together with tape. I can do that once. Not twice.',
-  });
-
-  retro.push({
-    actor: 'Tom',
-    role: 'Product Designer',
-    line:
-      s.flags.tom_overridden && !s.flags.tom_negotiated
-        ? 'You got the button fixed. The experience still does not sing.'
-        : s.flags.tom_negotiated
-          ? 'You pushed back on the vision, but you fought for the good version. I would work with you again.'
-          : s.flags.tom_vision_approved
-            ? 'We were building something beautiful. We just ran out of Wednesday.'
-            : 'The onboarding story was the only human thing in the room.',
-  });
-
-  retro.push({
-    actor: 'Nadia',
-    role: 'Customer Success Lead',
-    line:
-      s.meters.customer >= 60
-        ? 'Meridian renewed. They said you listened.'
-        : s.flags.nadia_dismissed
-          ? 'I stopped escalating because it did not seem to matter. That is on me too.'
-          : 'Next time, tell me what you can actually do. I can work with that.',
-  });
-
-  retro.push({
-    actor: 'Iris',
-    role: 'Data Scientist',
-    line: s.flags.metric_theater
-      ? 'The number you showed was technically true. That is the worst kind.'
-      : s.facts.onboarding_churn_driver
-        ? 'You found the real story. Most people stop at the metric.'
-        : 'You asked a good question once. It was enough.',
-  });
-
-  if (s.flags.overpromised && !s.flags.walked_back) {
-    retro.push({
-      actor: 'Marcus',
-      role: 'Sales Lead',
-      line: 'I have a date I cannot deliver. Thanks for that.',
-    });
+  const retro: string[] = [];
+  if (fixed && hostStory) {
+    retro.push(
+      'The waitlist fix plus Nadia’s front desk story gave the room something real to believe.',
+    );
+  } else if (fixed) {
+    retro.push(
+      'The waitlist fix was real, but you never got the front desk’s own story into the room.',
+    );
   }
-
-  if (!privacySafe) {
-    retro.push({
-      actor: 'Ruth',
-      role: 'Privacy Counsel',
-      line: 'I asked one question on Monday. You never answered it. Legal remembers.',
-    });
+  if (legalSafe) {
+    retro.push(
+      'Ruth’s synthetic dataset kept the demo safe without weakening the front desk story.',
+    );
+  } else {
+    retro.push(
+      'The demo data was never fully cleared. That is now a legal conversation, not a demo detail.',
+    );
   }
-
-  if (s.flags.board_missed) {
-    retro.push({
-      actor: 'Dana',
-      role: 'VP Product',
-      line: 'I wrote the pre-read at 11pm. The board asked why the PM was not across it.',
-    });
+  if (!buyerRealNeed) {
+    retro.push(
+      'You never renegotiated the buyer’s AI expectation with Marcus. Sales carried that alone.',
+    );
+  }
+  if (!portfolio) {
+    retro.push(
+      'You never used Iris’s forty-location numbers. The renewal case is one flagship, not forty locations.',
+    );
+  }
+  if (!predictor && !spiked) {
+    retro.push(
+      'You never tested the predictor. The roadmap is a guess, not an estimate.',
+    );
+  }
+  if (!fixed) {
+    retro.push(
+      'The front desk still has the old table map. The Friday-night problem is still there.',
+    );
   }
 
   const lessons: string[] = [];
-  if (s.facts.breadth_checked) lessons.push('Loud is not broad.');
-  if (s.flags.tom_negotiated) {
-    lessons.push('Scope is a negotiation, not a decree.');
-  }
-  if (done.some((c) => c.id === 'trust-fix')) {
-    lessons.push('The honest demo is the stronger demo.');
-  }
-  if (privacySafe) {
-    lessons.push('Trust is a constraint, not a slide.');
-  }
-  if (s.flags.overpromised) {
-    lessons.push('Every promise is a card. Cards have weight.');
-  }
-  if (s.risk >= 45) {
-    lessons.push('Delayed consequences are still consequences.');
-  }
-  if (lessons.length === 0) {
-    lessons.push('The week is a system. It will teach you again.');
-  }
+  if (fixed) lessons.push('The unglamorous fix can be the demo.');
+  if (hostStory) lessons.push('The customer’s own words beat a feature list.');
+  if (legalSafe)
+    lessons.push(
+      'A safe demo is a design constraint, not a legal afterthought.',
+    );
+  if (!buyerRealNeed)
+    lessons.push('A stated request is not the same as the renewal driver.');
+  if (!portfolio) lessons.push('One loud location is not the whole portfolio.');
+  if (predictor)
+    lessons.push('A demo-quality model is not a reliable product.');
+
+  const nextSteps: string[] = [];
+  nextSteps.push(
+    'Run the two-week flagship pilot and measure no-shows and table turns.',
+  );
+  if (legalSafe)
+    nextSteps.push('Keep the synthetic-data label and Ruth in the demo loop.');
+  else
+    nextSteps.push(
+      'Close the legal loop before any real guest data is shown again.',
+    );
+  if (buyerRealNeed)
+    nextSteps.push(
+      'Give Sales a realistic AI date contingent on the group’s turn-time data.',
+    );
+  else
+    nextSteps.push(
+      'Reset the buyer’s AI expectation with Marcus before the next room.',
+    );
+  if (portfolio)
+    nextSteps.push(
+      'Use Iris’s forty-location no-show numbers to turn the pilot into a renewal conversation.',
+    );
+  else
+    nextSteps.push(
+      'Ask Iris for the forty-location numbers; the flagship alone will not carry forty locations.',
+    );
 
   return {
-    archetype,
     grade,
-    score,
+    archetype,
     headline: headlines[archetype] ?? headlines['The Survivor'],
-    demoLine,
-    retro,
+    demoText,
+    score,
+    retro: retro.slice(0, 4),
     lessons: lessons.slice(0, 4),
+    nextSteps: nextSteps.slice(0, 4),
   };
 }
 
 export function shareText(s: GameState): string {
   const o = s.outcome;
   if (!o) return '';
-  return `Ship It — ${o.grade} · ${o.archetype}\n${o.headline}\n\n"${o.demoLine}"\n\nPlayed the week at Northlight.`;
+  return `Ship It — ${o.grade} · ${o.archetype}\n${o.headline}\n\n${o.demoText}\n\nCedar & Salt Hospitality · seed ${s.seed}`;
 }

@@ -9,8 +9,10 @@ import {
   type HairStyle,
   type Outfit,
 } from '../engine/content';
-import { getWip, hasNewBeat } from '../engine/game';
+import { hasNewBeat } from '../engine/game';
 import type { ActorId, GameState } from '../engine/types';
+
+export type Ambience = 'morning' | 'day' | 'sunset' | 'night' | 'sunrise';
 
 export interface SceneCallbacks {
   onTalk: (actor: ActorId) => void;
@@ -28,7 +30,7 @@ interface NpcView {
   label: HTMLDivElement;
   mood: HTMLDivElement;
   ring: THREE.Mesh;
-  hit: THREE.Mesh;
+  talkable: boolean;
 }
 
 interface Obstacle {
@@ -80,7 +82,7 @@ function box(
   return mesh;
 }
 
-interface CharacterLook {
+export interface CharacterLook {
   bodyColor: string;
   skin: string;
   hair: string;
@@ -107,15 +109,7 @@ function makeCharacter(look: CharacterLook, player = false) {
   g.add(body);
 
   if (look.outfit === 'blazer') {
-    const jacket = box(
-      0.46 * build,
-      0.34,
-      0.1,
-      '#2b3440',
-      0,
-      0.94,
-      0.18,
-    );
+    const jacket = box(0.46 * build, 0.34, 0.1, '#2b3440', 0, 0.94, 0.18);
     g.add(jacket);
     g.add(box(0.05, 0.24, 0.03, '#3a4a58', -0.1, 0.94, 0.235));
     g.add(box(0.05, 0.24, 0.03, '#3a4a58', 0.1, 0.94, 0.235));
@@ -165,15 +159,7 @@ function makeCharacter(look: CharacterLook, player = false) {
   const capTheta =
     look.hairStyle === 'undercut' ? Math.PI * 0.4 : Math.PI * 0.53;
   const cap = new THREE.Mesh(
-    new THREE.SphereGeometry(
-      0.25,
-      18,
-      10,
-      0,
-      Math.PI * 2,
-      0,
-      capTheta,
-    ),
+    new THREE.SphereGeometry(0.25, 18, 10, 0, Math.PI * 2, 0, capTheta),
     hairMat,
   );
   cap.position.y = 1.41;
@@ -217,10 +203,7 @@ function makeCharacter(look: CharacterLook, player = false) {
   }
 
   if (look.hairStyle === 'bun') {
-    const bun = new THREE.Mesh(
-      new THREE.SphereGeometry(0.13, 12, 10),
-      hairMat,
-    );
+    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), hairMat);
     bun.position.set(0, 1.61, -0.13);
     headSpace.add(bun);
     headSpace.add(box(0.1, 0.04, 0.04, '#1d2026', 0, 1.51, -0.11));
@@ -283,10 +266,7 @@ function makeCharacter(look: CharacterLook, player = false) {
   }
 
   const eyeMat = mat('#1d2026');
-  const eyeL = new THREE.Mesh(
-    new THREE.SphereGeometry(0.032, 10, 10),
-    eyeMat,
-  );
+  const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), eyeMat);
   eyeL.position.set(-0.078, 1.41, 0.212);
   headSpace.add(eyeL);
   const eyeR = eyeL.clone();
@@ -352,10 +332,7 @@ function makeCharacter(look: CharacterLook, player = false) {
   const makeLeg = (x: number) => {
     const pivot = new THREE.Group();
     pivot.position.set(x, 0.42, 0);
-    const leg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.26, 0.18),
-      legMat,
-    );
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.26, 0.18), legMat);
     leg.position.y = -0.16;
     pivot.add(leg);
     const shoe = new THREE.Mesh(
@@ -488,9 +465,19 @@ function makeFacadeTexture(
         } else if (style % 4 === 1) {
           // Punched stone windows with a sill.
           ctx.fillStyle = '#655f57';
-          ctx.fillRect(x + gapX * 0.2, y + gapY * 0.28, gapX * 0.58, gapY * 0.5);
+          ctx.fillRect(
+            x + gapX * 0.2,
+            y + gapY * 0.28,
+            gapX * 0.58,
+            gapY * 0.5,
+          );
           ctx.fillStyle = tone;
-          ctx.fillRect(x + gapX * 0.24, y + gapY * 0.3, gapX * 0.5, gapY * 0.42);
+          ctx.fillRect(
+            x + gapX * 0.24,
+            y + gapY * 0.3,
+            gapX * 0.5,
+            gapY * 0.42,
+          );
           ctx.fillStyle = 'rgba(255,255,255,0.35)';
           ctx.fillRect(x + gapX * 0.18, y + gapY * 0.81, gapX * 0.64, 2);
         } else if (style % 4 === 2) {
@@ -504,9 +491,19 @@ function makeFacadeTexture(
         } else {
           // Warm brick with deep-set windows.
           ctx.fillStyle = '#4d4640';
-          ctx.fillRect(x + gapX * 0.18, y + gapY * 0.22, gapX * 0.64, gapY * 0.5);
+          ctx.fillRect(
+            x + gapX * 0.18,
+            y + gapY * 0.22,
+            gapX * 0.64,
+            gapY * 0.5,
+          );
           ctx.fillStyle = tone;
-          ctx.fillRect(x + gapX * 0.22, y + gapY * 0.25, gapX * 0.56, gapY * 0.42);
+          ctx.fillRect(
+            x + gapX * 0.22,
+            y + gapY * 0.25,
+            gapX * 0.56,
+            gapY * 0.42,
+          );
           ctx.fillStyle = 'rgba(255,255,255,0.28)';
           ctx.fillRect(x + gapX * 0.22, y + gapY * 0.25, gapX * 0.56, 2);
         }
@@ -569,6 +566,15 @@ export class OfficeScene {
   private pointer = new THREE.Vector2();
   private player!: THREE.Group;
   private playerRing!: THREE.Mesh;
+  private playerLabel: HTMLDivElement | null = null;
+  private playerName = 'YOU';
+  private playerLook: CharacterLook = {
+    bodyColor: PLAYER_COLOR,
+    skin: PLAYER_SKIN,
+    hair: PLAYER_HAIR,
+    hairStyle: 'short',
+    build: 1,
+  };
   private floor!: THREE.Mesh;
   private npcs = new Map<ActorId, NpcView>();
   private obstacles: Obstacle[] = [];
@@ -590,6 +596,12 @@ export class OfficeScene {
   private moving = false;
   private disposed = false;
   private frame = 0;
+  private running = false;
+  private resizeObserver: ResizeObserver | null = null;
+  private lastFrame = 0;
+  private renderCount = 0;
+  private lastAnimateAt = 0;
+  private readonly frameInterval = 1000 / 30;
   private playerVel = new THREE.Vector3();
   private stuckTime = 0;
   private lastPos = new THREE.Vector3();
@@ -597,7 +609,19 @@ export class OfficeScene {
   private follow = false;
   private touch = false;
   private focusActor: ActorId | null = null;
+  private stageMode = false;
+  private stageFocus: { x: number; y: number; z: number } | null = null;
+  private stageZoom = 1;
+  private readonly defaultView = 23.5;
   private contactTexture: THREE.CanvasTexture | null = null;
+  private hemi!: THREE.HemisphereLight;
+  private keyLight!: THREE.DirectionalLight;
+  private fillLight!: THREE.DirectionalLight;
+  private warmLight!: THREE.PointLight;
+  private loungeLight!: THREE.PointLight;
+  private ambience: Ambience = 'day';
+  private interlude = false;
+  private pendingInterlude: (() => void) | null = null;
 
   constructor(container: HTMLElement, callbacks: SceneCallbacks) {
     this.container = container;
@@ -612,7 +636,7 @@ export class OfficeScene {
     const view = this.follow ? 20 : 23.5;
     this.camera = new THREE.OrthographicCamera(
       (-view * aspect) / 2,
-      +view * aspect / 2,
+      (+view * aspect) / 2,
       view / 2,
       -view / 2,
       0.1,
@@ -621,15 +645,37 @@ export class OfficeScene {
     this.camera.position.set(13.5, 11.5, 13.5);
     this.camera.lookAt(0, 1.1, 0);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !this.touch,
+      alpha: false,
+      powerPreference: 'low-power',
+    });
+    this.renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, this.touch ? 1.25 : 1.5),
+    );
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.9;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = this.touch
+      ? THREE.PCFShadowMap
+      : THREE.PCFSoftShadowMap;
+    // The room is static most of the time. Only refresh shadows when the
+    // player actually moves or the scene state changes.
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
     this.renderer.domElement.className = 'office-canvas';
+    this.renderer.domElement.addEventListener(
+      'webglcontextlost',
+      this.onContextLost,
+      false,
+    );
+    this.renderer.domElement.addEventListener(
+      'webglcontextrestored',
+      this.onContextRestored,
+      false,
+    );
     container.appendChild(this.renderer.domElement);
 
     this.labelRenderer = new CSS2DRenderer();
@@ -642,7 +688,9 @@ export class OfficeScene {
     this.buildPlayer();
     this.buildNpcs();
     this.bindEvents();
-    this.animate();
+    this.resizeObserver = new ResizeObserver(() => this.onResize());
+    this.resizeObserver.observe(container);
+    this.renderOnce();
   }
 
   private buildLights() {
@@ -650,12 +698,13 @@ export class OfficeScene {
     // interior gets a warm key so oak, brass and skin tones stay inviting
     // against all that blue.
     const hemi = new THREE.HemisphereLight('#e7f4ff', '#8a6a4c', 1.05);
+    this.hemi = hemi;
     this.scene.add(hemi);
 
     const key = new THREE.DirectionalLight('#fff1d2', 2.9);
     key.position.set(10, 18, 9);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(this.touch ? 1024 : 2048, this.touch ? 1024 : 2048);
     key.shadow.camera.left = -14;
     key.shadow.camera.right = 14;
     key.shadow.camera.top = 14;
@@ -664,19 +713,131 @@ export class OfficeScene {
     key.shadow.camera.far = 60;
     key.shadow.bias = -0.0006;
     key.shadow.normalBias = 0.02;
+    this.keyLight = key;
     this.scene.add(key);
 
     const fill = new THREE.DirectionalLight('#bfe0f1', 0.55);
     fill.position.set(-10, 9, -6);
+    this.fillLight = fill;
     this.scene.add(fill);
 
     const warm = new THREE.PointLight('#ffd39a', 8, 16, 2);
     warm.position.set(2, 3.1, 2.5);
+    this.warmLight = warm;
     this.scene.add(warm);
 
     const lounge = new THREE.PointLight('#ffc884', 8, 9, 2);
     lounge.position.set(-6.5, 2.2, 4.2);
+    this.loungeLight = lounge;
     this.scene.add(lounge);
+  }
+
+  /**
+   * The day is the clock. The 3D room leans into the phase: cool morning,
+   * warm afternoon, amber sunset, dark night, rose sunrise. The DOM overlay
+   * does the sky; these values make the office agree with it.
+   */
+  setAmbience(mode: Ambience) {
+    if (this.ambience === mode) return;
+    this.ambience = mode;
+    const presets: Record<
+      Ambience,
+      {
+        hemi: number;
+        hemiSky: string;
+        hemiGround: string;
+        key: number;
+        keyColor: string;
+        fill: number;
+        fillColor: string;
+        warm: number;
+        lounge: number;
+        exposure: number;
+        fog: string;
+      }
+    > = {
+      morning: {
+        hemi: 1.15,
+        hemiSky: '#eaf6ff',
+        hemiGround: '#9b7a58',
+        key: 2.7,
+        keyColor: '#fff0d0',
+        fill: 0.55,
+        fillColor: '#cfe6f2',
+        warm: 7,
+        lounge: 7,
+        exposure: 0.93,
+        fog: '#dbe6e4',
+      },
+      day: {
+        hemi: 1.05,
+        hemiSky: '#e7f4ff',
+        hemiGround: '#8a6a4c',
+        key: 2.9,
+        keyColor: '#fff1d2',
+        fill: 0.55,
+        fillColor: '#bfe0f1',
+        warm: 8,
+        lounge: 8,
+        exposure: 0.9,
+        fog: '#dbe6e4',
+      },
+      sunset: {
+        hemi: 0.62,
+        hemiSky: '#ffd6a6',
+        hemiGround: '#7a4e38',
+        key: 1.55,
+        keyColor: '#ffb26b',
+        fill: 0.32,
+        fillColor: '#c58c78',
+        warm: 13,
+        lounge: 12,
+        exposure: 0.84,
+        fog: '#d8a07c',
+      },
+      night: {
+        hemi: 0.24,
+        hemiSky: '#243a52',
+        hemiGround: '#1a1612',
+        key: 0.18,
+        keyColor: '#7f9cc0',
+        fill: 0.16,
+        fillColor: '#4b6685',
+        warm: 10,
+        lounge: 9,
+        exposure: 0.68,
+        fog: '#1b2833',
+      },
+      sunrise: {
+        hemi: 0.78,
+        hemiSky: '#ffe0c4',
+        hemiGround: '#8a654c',
+        key: 1.9,
+        keyColor: '#ffd0a0',
+        fill: 0.42,
+        fillColor: '#c7d9e6',
+        warm: 9,
+        lounge: 9,
+        exposure: 0.84,
+        fog: '#d7cfc2',
+      },
+    };
+    const p = presets[mode];
+    this.hemi.intensity = p.hemi;
+    this.hemi.color.set(p.hemiSky);
+    this.hemi.groundColor.set(p.hemiGround);
+    this.keyLight.intensity = p.key;
+    this.keyLight.color.set(p.keyColor);
+    this.fillLight.intensity = p.fill;
+    this.fillLight.color.set(p.fillColor);
+    this.warmLight.intensity = p.warm;
+    this.loungeLight.intensity = p.lounge;
+    this.renderer.toneMappingExposure = p.exposure;
+    if (this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.color.set(p.fog);
+    }
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
   }
 
   private buildRoom() {
@@ -784,7 +945,7 @@ export class OfficeScene {
         maxZ: -3.9,
       });
     }
-    this.obstacles.push({ minX: 3.5, maxX: 6.9, minZ: 3.3, maxZ: 4.95 });
+    this.obstacles.push({ minX: 3.5, maxX: 7.25, minZ: 3.3, maxZ: 4.95 });
     this.obstacles.push({ minX: 8.15, maxX: 9.6, minZ: -1.5, maxZ: 2.7 });
     this.obstacles.push({ minX: -6.95, maxX: -3.25, minZ: 3.75, maxZ: 5.0 });
     this.obstacles.push({ minX: -3.4, maxX: -2.6, minZ: 4.0, maxZ: 4.8 });
@@ -792,7 +953,13 @@ export class OfficeScene {
     this.obstacles.push({ minX: 8.6, maxX: 9.2, minZ: 5.4, maxZ: 6.0 });
   }
 
-  private shadowUnder(x: number, z: number, w: number, d: number, opacity = 0.5) {
+  private shadowUnder(
+    x: number,
+    z: number,
+    w: number,
+    d: number,
+    opacity = 0.5,
+  ) {
     if (!this.contactTexture) {
       this.contactTexture = canvasTexture(128, 128, (ctx) => {
         const shade = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
@@ -833,10 +1000,14 @@ export class OfficeScene {
       color: '#b8b1a2',
       roughness: 0.95,
     });
-    const shaft = new THREE.Mesh(
-      new THREE.BoxGeometry(20.8, 7.4, 14.8),
-      [side, side, roof, roof, side, side],
-    );
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(20.8, 7.4, 14.8), [
+      side,
+      side,
+      roof,
+      roof,
+      side,
+      side,
+    ]);
     shaft.position.set(0, -4.2, 0);
     this.scene.add(shaft);
     this.scene.add(box(20.95, 0.16, 14.95, '#6d7471', 0, -0.62, 0));
@@ -914,9 +1085,13 @@ export class OfficeScene {
     // A shallow ceiling soffit along the two glass walls. Without it, a
     // floor-to-ceiling frame in an isometric cutaway can read as a balcony
     // railing; the band gives the room a roof and a sense of enclosure.
-    this.scene.add(box(backWidth + 0.3, 0.26, 1.15, '#e9dfcf', backCenter, 3.93, -6.42));
+    this.scene.add(
+      box(backWidth + 0.3, 0.26, 1.15, '#e9dfcf', backCenter, 3.93, -6.42),
+    );
     this.scene.add(box(1.15, 0.26, 12.7, '#e9dfcf', -9.42, 3.93, 0.05));
-    this.scene.add(box(backWidth + 0.3, 0.06, 0.12, '#c4b8a4', backCenter, 3.77, -5.9));
+    this.scene.add(
+      box(backWidth + 0.3, 0.06, 0.12, '#c4b8a4', backCenter, 3.77, -5.9),
+    );
     this.scene.add(box(0.12, 0.06, 12.7, '#c4b8a4', -9.0, 3.77, 0.05));
 
     // The walnut media panel that carries the board.
@@ -951,7 +1126,7 @@ export class OfficeScene {
     this.scene.add(box(0.04, 0.52, 0.04, '#d8b26e', 7.84, 1.12, -6.54));
     const doorLabel = document.createElement('div');
     doorLabel.className = 'wall-label';
-    doorLabel.textContent = 'DANA · VP PRODUCT';
+    doorLabel.textContent = 'DANA · CEO';
     const dl = new CSS2DObject(doorLabel);
     dl.position.set(8.46, 3.32, -6.56);
     this.scene.add(dl);
@@ -974,7 +1149,7 @@ export class OfficeScene {
       ctx.fillText('NORTHLIGHT', 124, 104);
       ctx.fillStyle = '#9fb8b2';
       ctx.font = '600 17px ui-sans-serif, system-ui, sans-serif';
-      ctx.fillText('RETAIL INTELLIGENCE', 126, 134);
+      ctx.fillText('HOSPITALITY SOFTWARE', 126, 134);
       ctx.strokeStyle = 'rgba(127,208,194,0.35)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -983,10 +1158,10 @@ export class OfficeScene {
       ctx.stroke();
       ctx.fillStyle = '#d8e5df';
       ctx.font = '500 21px ui-sans-serif, system-ui, sans-serif';
-      ctx.fillText('See something. Say something.', 40, 225);
+      ctx.fillText('A better shift, one table at a time.', 40, 225);
       ctx.fillStyle = '#708a84';
       ctx.font = '500 15px ui-sans-serif, system-ui, sans-serif';
-      ctx.fillText('A safer retail world, one signal at a time.', 40, 258);
+      ctx.fillText('Reservations. Waitlists. Tables.', 40, 258);
     });
     this.scene.add(box(1.62, 1.14, 0.06, '#3a3027', 6.25, 2.2, -6.63));
     const poster = new THREE.Mesh(
@@ -1248,15 +1423,7 @@ export class OfficeScene {
       }
       if (rand() > 0.78) {
         city.add(
-          box(
-            0.07,
-            0.8 + rand() * 1.4,
-            0.07,
-            '#777b78',
-            x,
-            top + 0.6,
-            z,
-          ),
+          box(0.07, 0.8 + rand() * 1.4, 0.07, '#777b78', x, top + 0.6, z),
         );
       }
     };
@@ -1265,9 +1432,21 @@ export class OfficeScene {
     // taller neighbours frame the corners.
     const backRows = [
       { z: -27, xs: [-36, -28, 28, 36], h: [14, 20] },
-      { z: -41, xs: [-47, -38, -29, -20, -10, 11, 21, 31, 42, 52], h: [13, 20] },
-      { z: -59, xs: [-55, -45, -34, -23, -11, 1, 13, 25, 37, 49, 60], h: [12, 19] },
-      { z: -82, xs: [-66, -54, -42, -29, -16, -2, 12, 26, 40, 54, 68], h: [11, 18] },
+      {
+        z: -41,
+        xs: [-47, -38, -29, -20, -10, 11, 21, 31, 42, 52],
+        h: [13, 20],
+      },
+      {
+        z: -59,
+        xs: [-55, -45, -34, -23, -11, 1, 13, 25, 37, 49, 60],
+        h: [12, 19],
+      },
+      {
+        z: -82,
+        xs: [-66, -54, -42, -29, -16, -2, 12, 26, 40, 54, 68],
+        h: [11, 18],
+      },
     ];
     for (const row of backRows) {
       for (const x of row.xs) {
@@ -1552,7 +1731,7 @@ export class OfficeScene {
         }),
       );
       note.rotation.y = Math.PI / 2;
-      note.rotation.z = ((i * 7) % 5 - 2) * 0.035;
+      note.rotation.z = (((i * 7) % 5) - 2) * 0.035;
       note.position.set(
         -9.5,
         1.35 + (i % 3) * 0.48,
@@ -1622,7 +1801,10 @@ export class OfficeScene {
       [0.08, '#a8b94f'],
       [0, '#c65a4e'],
     ] as [number, string][]) {
-      const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), mat(color));
+      const fruit = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 10, 8),
+        mat(color),
+      );
       fruit.position.set(8.72, 1.13, 1.65 + dz);
       this.scene.add(fruit);
     }
@@ -1760,23 +1942,19 @@ export class OfficeScene {
     this.scene.add(cup);
   }
 
-  private buildPlayer() {
-    this.player = makeCharacter(
-      {
-        bodyColor: PLAYER_COLOR,
-        skin: PLAYER_SKIN,
-        hair: PLAYER_HAIR,
-        hairStyle: 'short',
-        build: 1,
-      },
-      true,
-    );
+  private createPlayerAt(pos: THREE.Vector3, rotationY: number) {
+    // CSS2D labels survive a group removal in the renderer cache. Clear any
+    // stale player label so a rebuild never leaves two names in the office.
+    this.container
+      .querySelectorAll('.player-label')
+      .forEach((el) => el.remove());
+    this.playerLabel = null;
+    const group = makeCharacter(this.playerLook, true);
+    group.position.copy(pos);
+    group.rotation.y = rotationY;
+    this.scene.add(group);
 
-    this.player.position.set(2.8, 0, 1.0);
-    this.player.rotation.y = Math.PI * 0.8;
-    this.scene.add(this.player);
-
-    this.playerRing = new THREE.Mesh(
+    const ring = new THREE.Mesh(
       new THREE.RingGeometry(0.38, 0.46, 32),
       new THREE.MeshBasicMaterial({
         color: '#8fe0cb',
@@ -1785,35 +1963,49 @@ export class OfficeScene {
         side: THREE.DoubleSide,
       }),
     );
-    this.playerRing.rotation.x = -Math.PI / 2;
-    this.playerRing.position.y = 0.015;
-    this.player.add(this.playerRing);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.015;
+    group.add(ring);
+    this.playerRing = ring;
 
+    const label = document.createElement('div');
+    label.className = 'player-label';
+    label.textContent = this.playerName;
+    this.playerLabel = label;
+    const obj = new CSS2DObject(label);
+    obj.position.set(0, 2.2, 0);
+    group.add(obj);
+
+    this.player = group;
+  }
+
+  private buildPlayer() {
+    this.createPlayerAt(new THREE.Vector3(2.8, 0, 1.0), Math.PI * 0.8);
     if (this.follow) {
       this.camera.position.set(
         this.player.position.x + 8,
         10.5,
         this.player.position.z + 8,
       );
-      this.camera.lookAt(
-        this.player.position.x,
-        1.0,
-        this.player.position.z,
-      );
+      this.camera.lookAt(this.player.position.x, 1.0, this.player.position.z);
     }
+  }
 
-    const label = document.createElement('div');
-    label.className = 'player-label';
-    label.textContent = 'YOU';
-    const obj = new CSS2DObject(label);
-    obj.position.set(0, 2.2, 0);
-    this.player.add(obj);
+  setPlayerLook(look: CharacterLook) {
+    this.playerLook = look;
+    if (!this.player) return;
+    const pos = this.player.position.clone();
+    const rotationY = this.player.rotation.y;
+    this.scene.remove(this.player);
+    this.createPlayerAt(pos, rotationY);
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
   }
 
   private buildNpcs() {
     for (const actor of Object.keys(ACTORS) as ActorId[]) {
-      if (actor === 'dana') continue;
       const info = ACTORS[actor];
+      const talkable = actor !== 'dana';
       const group = makeCharacter({
         bodyColor: info.color,
         skin: info.skin,
@@ -1860,18 +2052,20 @@ export class OfficeScene {
       ring.position.y = 0.02;
       group.add(ring);
 
-      const hit = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.5, 0.5, 1.6, 12),
-        new THREE.MeshBasicMaterial({
-          transparent: true,
-          opacity: 0,
-          depthWrite: false,
-        }),
-      );
-      hit.position.set(info.spawn[0], 0.9, info.spawn[1]);
-      hit.userData = { kind: 'talk', actor };
-      this.scene.add(hit);
-      this.interactive.push(hit);
+      if (talkable) {
+        const hit = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.5, 0.5, 1.6, 12),
+          new THREE.MeshBasicMaterial({
+            transparent: true,
+            opacity: 0,
+            depthWrite: false,
+          }),
+        );
+        hit.position.set(info.spawn[0], 0.9, info.spawn[1]);
+        hit.userData = { kind: 'talk', actor };
+        this.scene.add(hit);
+        this.interactive.push(hit);
+      }
 
       this.npcs.set(actor, {
         actor,
@@ -1881,18 +2075,18 @@ export class OfficeScene {
         label: name,
         mood,
         ring,
-        hit,
+        talkable,
       });
     }
   }
 
   private bindEvents() {
-    const canvas = this.renderer.domElement;
-    canvas.addEventListener('pointerdown', this.onPointerDown);
-    canvas.addEventListener('pointermove', this.onPointerMove);
-    window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
+    // Choice-first UI: the office is a stage, not a navigation surface. The
+    // only movement is the scripted interlude below.
     window.addEventListener('resize', this.onResize);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    window.addEventListener('blur', this.onWindowBlur);
+    window.addEventListener('focus', this.onWindowFocus);
   }
 
   private onPointerDown = (ev: PointerEvent) => {
@@ -1946,12 +2140,24 @@ export class OfficeScene {
     this.pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hits = this.raycaster.intersectObjects(this.interactive, false);
-    this.renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'default';
+    this.renderer.domElement.style.cursor =
+      hits.length > 0 ? 'pointer' : 'default';
   };
 
   private onKeyDown = (ev: KeyboardEvent) => {
     const key = ev.key.toLowerCase();
-    if (['w', 'a', 's', 'd', 'arrowup', 'arrowleft', 'arrowdown', 'arrowright'].includes(key)) {
+    if (
+      [
+        'w',
+        'a',
+        's',
+        'd',
+        'arrowup',
+        'arrowleft',
+        'arrowdown',
+        'arrowright',
+      ].includes(key)
+    ) {
       if (this.paused) return;
       this.keys.add(key);
       this.target = null;
@@ -1969,36 +2175,86 @@ export class OfficeScene {
     this.keys.delete(ev.key.toLowerCase());
   };
 
-  private onResize = () => {
+  private applyCamera() {
+    if (this.disposed) return;
     const w = this.container.clientWidth;
     const h = Math.max(this.container.clientHeight, 1);
     const aspect = w / h;
-    this.follow = this.touch || aspect < 1.05;
-    const view = this.follow ? 20 : 23.5;
+    this.follow = !this.stageMode && (this.touch || aspect < 1.05);
+    // The stage is taller and narrower than the full viewport. Without a
+    // focus, widen the ortho view just enough to keep the whole office in
+    // frame rather than cropping the edges of the room.
+    const stageView = this.stageFocus
+      ? this.defaultView / this.stageZoom
+      : Math.max(this.defaultView, 22 / Math.max(aspect, 0.1));
+    const view = this.stageMode
+      ? stageView
+      : this.follow
+        ? 20
+        : this.defaultView;
+
     this.camera.left = (-view * aspect) / 2;
     this.camera.right = (view * aspect) / 2;
     this.camera.top = view / 2;
     this.camera.bottom = -view / 2;
     this.camera.updateProjectionMatrix();
-    if (this.player) {
-      if (this.follow) {
-        this.camera.position.set(
-          this.player.position.x + 8,
-          10.5,
-          this.player.position.z + 8,
-        );
-        this.camera.lookAt(
-          this.player.position.x,
-          1.0,
-          this.player.position.z,
-        );
-      } else {
-        this.camera.position.set(13.5, 11.5, 13.5);
-        this.camera.lookAt(0, 1.1, 0);
-      }
+
+    if (!this.player) return;
+    if (this.stageMode) {
+      const x = this.stageFocus?.x ?? 0;
+      const y = this.stageFocus?.y ?? 1.1;
+      const z = this.stageFocus?.z ?? 0;
+      this.camera.position.set(x + 13.5, y + 10.4, z + 13.5);
+      this.camera.lookAt(x, y, z);
+    } else if (this.follow) {
+      this.camera.position.set(
+        this.player.position.x + 8,
+        10.5,
+        this.player.position.z + 8,
+      );
+      this.camera.lookAt(this.player.position.x, 1.0, this.player.position.z);
+    } else {
+      this.camera.position.set(13.5, 11.5, 13.5);
+      this.camera.lookAt(0, 1.1, 0);
     }
+  }
+
+  private onResize = () => {
+    if (this.disposed) return;
+    const w = this.container.clientWidth;
+    const h = Math.max(this.container.clientHeight, 1);
+    this.applyCamera();
     this.renderer.setSize(w, h);
     this.labelRenderer.setSize(w, h);
+    if (this.paused || !this.running) this.renderOnce();
+  };
+
+  private onVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') {
+      this.stopLoop();
+      return;
+    }
+    this.onWindowFocus();
+  };
+
+  private onWindowBlur = () => {
+    this.stopLoop();
+  };
+
+  private onWindowFocus = () => {
+    if (!this.paused || this.interlude) this.startLoop();
+    else this.renderOnce();
+  };
+
+  private onContextLost = (event: Event) => {
+    event.preventDefault();
+    this.stopLoop();
+  };
+
+  private onContextRestored = () => {
+    this.renderer.shadowMap.needsUpdate = true;
+    if (!this.paused || this.interlude) this.startLoop();
+    else this.renderOnce();
   };
 
   private walkTo(x: number, z: number, action: PendingAction | null = null) {
@@ -2010,7 +2266,7 @@ export class OfficeScene {
 
   private walkToNpc(actor: ActorId) {
     const npc = this.npcs.get(actor);
-    if (!npc) return;
+    if (!npc?.talkable) return;
     const p = this.player.position;
     const n = npc.group.position;
     const dx = p.x - n.x;
@@ -2054,7 +2310,11 @@ export class OfficeScene {
     let bestD = Infinity;
 
     for (const [actor, npc] of this.npcs) {
-      const d = Math.hypot(p.x - npc.group.position.x, p.z - npc.group.position.z);
+      if (!npc.talkable) continue;
+      const d = Math.hypot(
+        p.x - npc.group.position.x,
+        p.z - npc.group.position.z,
+      );
       if (d < 1.9 && d < bestD) {
         best = { kind: 'talk', actor };
         bestD = d;
@@ -2073,13 +2333,11 @@ export class OfficeScene {
     const deskD = Math.hypot(p.x - -6, p.z - -3.3);
     if (deskD < 1.9 && deskD < bestD) {
       best = { kind: 'desk' };
-      bestD = deskD;
     }
 
     this.nearby = best;
     for (const [, npc] of this.npcs) {
-      const isNear =
-        best?.kind === 'talk' && best.actor === npc.actor;
+      const isNear = best?.kind === 'talk' && best.actor === npc.actor;
       (npc.ring.material as THREE.MeshBasicMaterial).opacity = isNear
         ? 0.65
         : 0;
@@ -2143,13 +2401,24 @@ export class OfficeScene {
         p.z += dz * speed * dt;
         this.moving = true;
         const angle = Math.atan2(dx, dz);
-        this.player.rotation.y = this.lerpAngle(this.player.rotation.y, angle, 0.2);
+        this.player.rotation.y = this.lerpAngle(
+          this.player.rotation.y,
+          angle,
+          0.2,
+        );
       } else if (this.target) {
         const dxT = this.target.x - p.x;
         const dzT = this.target.z - p.z;
         const dist = Math.hypot(dxT, dzT);
         if (dist < 0.1) {
           this.target = null;
+          if (this.pendingInterlude) {
+            this.interlude = false;
+            const callback = this.pendingInterlude;
+            this.pendingInterlude = null;
+            callback();
+            return;
+          }
           if (this.pendingAction) {
             const action = this.pendingAction;
             this.pendingAction = null;
@@ -2159,7 +2428,7 @@ export class OfficeScene {
             else this.callbacks.onNotebook();
           }
         } else {
-          const speed = 3.9;
+          const speed = this.interlude ? (this.follow ? 4.2 : 6.0) : 3.9;
           const step = Math.min(speed * dt, dist);
           p.x += (dxT / dist) * step;
           p.z += (dzT / dist) * step;
@@ -2195,8 +2464,7 @@ export class OfficeScene {
 
     if (this.moving) {
       this.walkPhase += dt * 11;
-      this.player.position.y =
-        Math.abs(Math.sin(this.walkPhase)) * 0.045;
+      this.player.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.045;
     } else {
       this.walkPhase = 0;
       this.player.position.y = 0;
@@ -2249,11 +2517,13 @@ export class OfficeScene {
       const desiredX = p.x + 8;
       const desiredZ = p.z + 8;
       const k = 1 - Math.pow(0.0001, dt);
-      this.camera.position.x +=
-        (desiredX - this.camera.position.x) * k;
-      this.camera.position.z +=
-        (desiredZ - this.camera.position.z) * k;
+      this.camera.position.x += (desiredX - this.camera.position.x) * k;
+      this.camera.position.z += (desiredZ - this.camera.position.z) * k;
       this.camera.lookAt(p.x, 1.0, p.z);
+    }
+
+    if (this.moving || this.interlude) {
+      this.renderer.shadowMap.needsUpdate = true;
     }
 
     if (!this.paused) this.updateNearby();
@@ -2265,53 +2535,136 @@ export class OfficeScene {
     return a + d * t;
   }
 
-  private animate = () => {
-    if (this.disposed) return;
+  private animate = (now: number) => {
+    if (this.disposed || !this.running) return;
     this.frame = requestAnimationFrame(this.animate);
+    this.lastAnimateAt = now;
+    if (now - this.lastFrame < this.frameInterval) return;
+    this.lastFrame = now;
     const dt = Math.min(this.clock.getDelta(), 0.15);
     this.update(dt);
     this.renderer.render(this.scene, this.camera);
     this.labelRenderer.render(this.scene, this.camera);
   };
 
+  private startLoop() {
+    if (
+      this.disposed ||
+      this.running ||
+      document.visibilityState === 'hidden'
+    ) {
+      return;
+    }
+    this.running = true;
+    this.lastFrame = 0;
+    this.frame = requestAnimationFrame(this.animate);
+  }
+
+  private stopLoop() {
+    this.running = false;
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+
+  private renderOnce() {
+    if (this.disposed) return;
+    this.renderer.render(this.scene, this.camera);
+    this.labelRenderer.render(this.scene, this.camera);
+    this.renderCount += 1;
+  }
+
+  /** Walk to a person, the board or the meeting nook. */
+  playInterlude(target: ActorId | 'board' | 'meeting', onDone: () => void) {
+    this.pendingInterlude = onDone;
+    this.interlude = true;
+    this.paused = false;
+    this.startLoop();
+    if (target === 'board') {
+      this.walkTo(-8.4, -1.1, null);
+    } else if (target === 'meeting') {
+      this.walkTo(5.2, 4.1, null);
+    } else {
+      this.walkToNpc(target);
+    }
+  }
+
+  finishInterlude() {
+    if (this.target) this.player.position.copy(this.target);
+    this.target = null;
+    this.interlude = false;
+    this.renderer.shadowMap.needsUpdate = true;
+    const callback = this.pendingInterlude;
+    this.pendingInterlude = null;
+    callback?.();
+  }
+
   setState(state: GameState) {
-    const wip = getWip(state);
+    this.playerName = state.playerName || 'YOU';
+    if (this.playerLabel) this.playerLabel.textContent = this.playerName;
     if (this.boardLabel) {
-      this.boardLabel.textContent = `${this.boardFocus ? 'WORK HERE' : 'THE BOARD'} · NOW ${wip}/3`;
-      this.boardLabel.dataset.warn = wip > 3 ? 'true' : 'false';
-      this.boardLabel.dataset.focus = this.boardFocus ? 'true' : 'false';
+      this.boardLabel.textContent =
+        state.phase === 'work' ? 'THE BOARD · CHOOSE' : 'THE BOARD';
+      this.boardLabel.dataset.warn = 'false';
+      this.boardLabel.dataset.focus = 'false';
     }
-    if (this.coffeeLabel) {
-      this.coffeeLabel.textContent =
-        state.coffeeUsedDay === state.day ? 'COFFEE · USED' : 'COFFEE';
-      this.coffeeLabel.dataset.used =
-        state.coffeeUsedDay === state.day ? 'true' : 'false';
-    }
+    if (this.coffeeLabel) this.coffeeLabel.style.display = 'none';
+    if (this.deskLabel) this.deskLabel.style.display = 'none';
     for (const [actor, npc] of this.npcs) {
-      const fresh = hasNewBeat(state, actor);
-      const focus = actor === this.focusActor;
-      npc.mood.textContent = state.ended
-        ? ''
-        : focus
-          ? '!'
-          : fresh
-            ? '•'
-            : '…';
-      npc.mood.dataset.fresh = focus ? 'true' : 'false';
+      const fresh = npc.talkable && hasNewBeat(state, actor);
+      npc.mood.textContent =
+        npc.talkable && !state.ended ? (fresh ? '!' : '…') : '';
+      npc.mood.dataset.fresh = fresh ? 'true' : 'false';
       npc.mood.dataset.available = fresh ? 'true' : 'false';
       npc.mood.dataset.actor = actor;
-      npc.label.dataset.focus = focus ? 'true' : 'false';
-      // A small amount of body language: worried people lean a little.
+      npc.mood.style.display = npc.talkable ? '' : 'none';
+      npc.label.dataset.focus = 'false';
       let lean = 0;
-      if (actor === 'priya' && state.meters.team < 45) lean = -0.05;
-      if (actor === 'nadia' && state.meters.customer < 45) lean = 0.05;
+      if (actor === 'priya' && !state.flags.waitlist_fixed) lean = -0.03;
+      if (actor === 'nadia' && !state.facts.host_story) lean = 0.03;
       npc.group.rotation.z = lean;
     }
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
   }
 
   setFocusActor(actor: ActorId | null) {
     if (this.focusActor === actor) return;
     this.focusActor = actor;
+  }
+
+  /**
+   * Desktop-only stage framing. When active, the office is rendered into the
+   * left-hand frame while the choices live in the right column.
+   */
+  setStageMode(active: boolean) {
+    if (this.stageMode === active) return;
+    this.stageMode = active;
+    this.applyCamera();
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused || !this.running) this.renderOnce();
+  }
+
+  /**
+   * Point the stage camera at a person or the board. `zoom` is a multiplier on
+   * the default orthographic view; 1 is the wide shot.
+   */
+  setStageFocus(target: { x: number; z: number; y?: number } | null, zoom = 1) {
+    const next = target
+      ? { x: target.x, y: target.y ?? 1.05, z: target.z }
+      : null;
+    if (
+      this.stageZoom === zoom &&
+      this.stageFocus?.x === next?.x &&
+      this.stageFocus?.y === next?.y &&
+      this.stageFocus?.z === next?.z
+    ) {
+      return;
+    }
+    this.stageFocus = next;
+    this.stageZoom = Math.max(1, zoom);
+    this.applyCamera();
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused || !this.running) this.renderOnce();
   }
 
   setBoardFocus(active: boolean) {
@@ -2324,6 +2677,8 @@ export class OfficeScene {
     if (this.boardLabel) {
       this.boardLabel.dataset.focus = active ? 'true' : 'false';
     }
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
   }
 
   debug() {
@@ -2337,24 +2692,24 @@ export class OfficeScene {
     };
     return {
       paused: this.paused,
+      running: this.running,
+      frame: this.frame,
+      lastFrame: this.lastFrame,
+      lastAnimateAt: this.lastAnimateAt,
+      renderCount: this.renderCount,
+      calls: this.renderer.info.render.calls,
+      triangles: this.renderer.info.render.triangles,
+      pixelRatio: this.renderer.getPixelRatio(),
+      contextLost: this.renderer.getContext().isContextLost(),
+      shadowMapSize: this.keyLight.shadow.mapSize.x,
       player: { x: this.player.position.x, z: this.player.position.z },
-      target: this.target
-        ? { x: this.target.x, z: this.target.z }
-        : null,
+      target: this.target ? { x: this.target.x, z: this.target.z } : null,
       nearby: this.nearby,
       npcs: [...this.npcs.entries()].map(([actor, npc]) => ({
         actor,
         pos: { x: npc.group.position.x, z: npc.group.position.z },
-        screen: project(
-          npc.group.position.x,
-          0.9,
-          npc.group.position.z,
-        ),
-        labelScreen: project(
-          npc.group.position.x,
-          2.0,
-          npc.group.position.z,
-        ),
+        screen: project(npc.group.position.x, 0.9, npc.group.position.z),
+        labelScreen: project(npc.group.position.x, 2.0, npc.group.position.z),
       })),
     };
   }
@@ -2370,18 +2725,61 @@ export class OfficeScene {
         this.callbacks.onPrompt(null);
       }
       this.renderer.domElement.style.cursor = 'default';
+      this.stopLoop();
+      this.renderOnce();
+    } else {
+      this.startLoop();
     }
+  }
+
+  private disposeScene() {
+    const geometries = new Set<THREE.BufferGeometry>();
+    const materials = new Set<THREE.Material>();
+    const textures = new Set<THREE.Texture>();
+
+    this.scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.geometry) geometries.add(mesh.geometry);
+      if (!mesh.material) return;
+      const list = Array.isArray(mesh.material)
+        ? mesh.material
+        : [mesh.material];
+      for (const material of list) {
+        materials.add(material);
+        for (const value of Object.values(material)) {
+          if (value instanceof THREE.Texture) textures.add(value);
+        }
+      }
+    });
+
+    if (this.scene.background instanceof THREE.Texture) {
+      textures.add(this.scene.background);
+    }
+    if (this.contactTexture) textures.add(this.contactTexture);
+
+    for (const texture of textures) texture.dispose();
+    for (const material of materials) material.dispose();
+    for (const geometry of geometries) geometry.dispose();
+    this.scene.clear();
   }
 
   dispose() {
     this.disposed = true;
-    cancelAnimationFrame(this.frame);
+    this.stopLoop();
     const canvas = this.renderer.domElement;
     canvas.removeEventListener('pointerdown', this.onPointerDown);
     canvas.removeEventListener('pointermove', this.onPointerMove);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    window.removeEventListener('blur', this.onWindowBlur);
+    window.removeEventListener('focus', this.onWindowFocus);
+    canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
+    this.disposeScene();
     this.renderer.dispose();
     canvas.remove();
     this.labelRenderer.domElement.remove();

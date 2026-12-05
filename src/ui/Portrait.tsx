@@ -1,13 +1,10 @@
 import { useId } from 'react';
-import {
-  ACTORS,
-  PLAYER_PORTRAIT,
-  type PortraitLook,
-} from '../engine/content';
+import { ACTORS, PLAYER_PORTRAIT, type PortraitLook } from '../engine/content';
 import type { ActorId } from '../engine/types';
 
 interface Props {
-  actor: ActorId | 'you';
+  actor?: ActorId | 'you';
+  look?: PortraitLook;
 }
 
 function BackHair({ look }: { look: PortraitLook }) {
@@ -80,10 +77,7 @@ function FrontHair({ look }: { look: PortraitLook }) {
       />
 
       {(style === 'short' || style === 'undercut') && (
-        <path
-          d="M48 23 C55 14 68 13 77 21 C69 19 61 21 55 26 Z"
-          fill={hair}
-        />
+        <path d="M48 23 C55 14 68 13 77 21 C69 19 61 21 55 26 Z" fill={hair} />
       )}
 
       {style === 'curly' && (
@@ -134,10 +128,7 @@ function Outfit({ look }: { look: PortraitLook }) {
       />
       {outfit === 'blazer' && (
         <>
-          <path
-            d="M42 94 L60 120 L78 94 C70 90 50 90 42 94 Z"
-            fill={shirt}
-          />
+          <path d="M42 94 L60 120 L78 94 C70 90 50 90 42 94 Z" fill={shirt} />
           <path
             d="M52 94 L60 112 L68 94"
             stroke="#17212a"
@@ -188,8 +179,10 @@ function Outfit({ look }: { look: PortraitLook }) {
   );
 }
 
-export function Portrait({ actor }: Props) {
-  const look = actor === 'you' ? PLAYER_PORTRAIT : ACTORS[actor];
+export function Portrait({ actor, look: lookOverride }: Props) {
+  const look =
+    lookOverride ??
+    (actor && actor !== 'you' ? ACTORS[actor] : PLAYER_PORTRAIT);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const bgId = `portrait-bg-${uid}`;
   const hair = look.hair;
@@ -211,13 +204,7 @@ export function Portrait({ actor }: Props) {
 
       <rect width="120" height="120" fill="#0d171d" />
       <rect width="120" height="120" fill={`url(#${bgId})`} />
-      <circle
-        cx="60"
-        cy="52"
-        r="47"
-        fill={look.color}
-        opacity="0.12"
-      />
+      <circle cx="60" cy="52" r="47" fill={look.color} opacity="0.12" />
       <circle
         cx="60"
         cy="52"
@@ -303,12 +290,7 @@ export function Portrait({ actor }: Props) {
       />
 
       {look.glasses && (
-        <g
-          fill="none"
-          stroke="#c8a35e"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        >
+        <g fill="none" stroke="#c8a35e" strokeWidth="2.4" strokeLinecap="round">
           <circle cx="49" cy="53" r="8.5" />
           <circle cx="71" cy="53" r="8.5" />
           <path d="M57.5 53 H62.5" />

@@ -1,10 +1,9 @@
 import { chromium } from 'playwright-core';
 
-const exe =
-  process.env.CHROMIUM_PATH ??
-  '/root/.cache/ms-playwright/chromium-1217/chrome-linux64/chrome';
 const browser = await chromium.launch({
-  executablePath: exe,
+  ...(process.env.CHROMIUM_PATH
+    ? { executablePath: process.env.CHROMIUM_PATH }
+    : {}),
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -14,123 +13,142 @@ page.on('console', (m) => {
 });
 page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
 
-await page.goto('http://localhost:5173/?seed=15838', {
-  waitUntil: 'networkidle',
+const baseUrl = process.env.SMOKE_URL ?? 'http://localhost:5173';
+await page.addInitScript(() => {
+  try {
+    localStorage.clear();
+  } catch {}
 });
+await page.goto(`${baseUrl}/?seed=4242`, { waitUntil: 'networkidle' });
 await page.waitForTimeout(800);
+
+const initialScene = await page.evaluate(() => window.__shipit.scene());
+if (!initialScene) {
+  console.error('Smoke test failed: office scene debug hook is missing.');
+  process.exit(1);
+}
+if (initialScene.running || !initialScene.paused) {
+  console.error(
+    'Smoke test failed: scene loop should be stopped while paused.',
+  );
+  process.exit(1);
+}
+if (initialScene.pixelRatio > 1.5 + Number.EPSILON) {
+  console.error('Smoke test failed: renderer pixel ratio exceeds 1.5.');
+  process.exit(1);
+}
+const canvasCount = await page.locator('.office-canvas').count();
+const labelLayerCount = await page.locator('.office-labels').count();
+if (canvasCount !== 1 || labelLayerCount !== 1) {
+  console.error(
+    `Smoke test failed: expected one office canvas and one label layer, got ${canvasCount}/${labelLayerCount}.`,
+  );
+  process.exit(1);
+}
 
 const outcome = await page.evaluate(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const api = window.__shipit;
   if (!api) throw new Error('no dev hook');
 
-  const scoreOption = (opt) => {
-    let sc = 0;
-    for (const e of opt.effects) {
-      if (e.t === 'meter') {
-        const w =
-          e.meter === 'team' ? 1.1 : e.meter === 'customer' ? 1 : e.meter === 'exec' ? 0.9 : 0.7;
-        sc += (e.d ?? 0) * w;
-      }
-      if (e.t === 'risk') sc -= (e.d ?? 0) * 0.7;
-      if (e.t === 'debt') sc -= (e.d ?? 0) * 0.5;
-      if (e.t === 'fact') sc += 2;
-      if (e.t === 'card') sc += 0.5;
-      if (e.t === 'advance') sc += 2;
-    }
-    if (/smallest|root cause|what would you do|honest|anonymise|synthetic|how many|pull the/i.test(opt.label)) sc += 3;
-    if (/wing|flashy|hide it|both\.|three weeks|tell them|yes\./i.test(opt.label)) sc -= 3;
-    return sc;
-  };
+  let sawHubRunning = false;
+  let sawDialoguePaused = false;
+  let sceneCalls = 0;
+  let sceneTriangles = 0;
+  let contextLost = false;
+  let scenePixelRatio = 0;
 
-  const choose = (opts) => {
-    let best = 0;
-    let bs = -Infinity;
-    opts.forEach((o, i) => {
-      const s = scoreOption(o);
-      if (s > bs) { bs = s; best = i; }
-    });
-    return best;
-  };
-
-  for (let i = 0; i < 160; i++) {
+  for (let i = 0; i < 140; i++) {
     const s = api.state;
     if (s.ended) break;
-    if (s.pending) {
-      const idx = choose(s.pending.options);
-      api.dispatch({ type: 'option', index: idx });
-      await sleep(70);
-      continue;
-    }
-
-    const workable = s.cards.filter((c) => c.column === 'now' && c.progress < c.cost);
-    if (api.getWip(s) > 3) {
-      const low = [...workable].sort((a, b) => a.value - b.value)[0];
-      if (low) {
-        api.dispatch({ type: 'moveCard', cardId: low.id, column: 'next' });
-        await sleep(40);
-        continue;
+    if (s.phase === 'hub' || s.phase === 'dialogue') {
+      const scene = api.scene();
+      if (scene) {
+        if (s.phase === 'hub' && scene.running) sawHubRunning = true;
+        if (s.phase === 'dialogue' && !scene.running) sawDialoguePaused = true;
+        sceneCalls = Math.max(sceneCalls, scene.calls);
+        sceneTriangles = Math.max(sceneTriangles, scene.triangles);
+        contextLost = contextLost || scene.contextLost;
+        scenePixelRatio = Math.max(scenePixelRatio, scene.pixelRatio);
       }
     }
-
-    const order =
-      s.day === 1
-        ? ['priya', 'nadia', 'tom', 'iris', 'ruth', 'marcus']
-        : s.day === 2
-          ? ['ruth', 'priya', 'nadia', 'iris', 'tom', 'marcus']
-          : ['priya', 'nadia', 'tom', 'iris', 'marcus'];
-    const canTalk = s.day === 1 ? s.block < 4 : s.day === 2 ? s.block < 2 : s.block < 1;
-    if (canTalk) {
-      const actor = order.find((a) => api.hasNewBeat(s, a));
-      if (actor) {
-        api.dispatch({ type: 'talk', actor });
-        await sleep(60);
-        continue;
+    if (s.phase === 'character') {
+      api.dispatch({ type: 'chooseCharacter', name: 'Tester', avatar: 'alex' });
+    } else if (s.phase === 'company') {
+      api.dispatch({ type: 'continueCompany' });
+    } else if (s.phase === 'brief') {
+      api.dispatch({ type: 'start' });
+    } else if (s.phase === 'hub') {
+      if (s.day === 3) {
+        api.dispatch({ type: 'startDemo' });
+      } else if (s.slotsLeft > 0) {
+        const options = api.getWorkOptions(s);
+        void options;
+        const actor = ['marcus', 'nadia', 'priya', 'iris', 'ruth'].find((a) =>
+          api.hasNewBeat(s, a),
+        );
+        if (actor) api.dispatch({ type: 'talk', actor });
+        else api.dispatch({ type: 'goToWork' });
+      } else {
+        api.dispatch({ type: 'goToWork' });
       }
+    } else if (s.phase === 'dialogue') {
+      api.dispatch({ type: 'option', index: 0 });
+    } else if (s.phase === 'response') {
+      api.dispatch({ type: 'finishResponse' });
+    } else if (s.phase === 'debrief') {
+      api.dispatch({ type: 'continueAfterDebrief' });
+    } else if (s.phase === 'work') {
+      const options = api
+        .getWorkOptions(s)
+        .filter((o) => o.available && !o.done);
+      let ids = [];
+      const single = options.find((o) => o.days >= 1);
+      if (single) {
+        ids = [single.id];
+      } else {
+        const halves = options.filter((o) => o.days === 0.5);
+        if (halves.length >= 2) ids = [halves[0].id, halves[1].id];
+        else if (halves.length === 1) ids = [halves[0].id];
+      }
+      if (ids.length) api.dispatch({ type: 'chooseFocus', ids });
+      else break;
+    } else if (s.phase === 'recap') {
+      api.dispatch({ type: 'nextDay' });
+    } else if (s.phase === 'arrival') {
+      api.dispatch({ type: 'enterDemo' });
+    } else if (s.phase === 'demo') {
+      api.dispatch({ type: 'chooseFraming', id: 'problem-first' });
+    } else {
+      break;
     }
-
-    const prio = [
-      'incident',
-      'privacy-anonymize',
-      'synthetic-data',
-      'board-preread',
-      'trust-fix',
-      'ai-demo',
-      'onboarding-slice',
-      'onboarding-min',
-      'meridian-tuning',
-      'sso-promise',
-    ];
-    const card = prio.map((id) => workable.find((c) => c.id === id)).find(Boolean)
-      ?? [...workable].sort((a, b) => b.value - a.value)[0];
-    if (card) {
-      api.dispatch({ type: 'work', cardId: card.id });
-      await sleep(60);
-      continue;
-    }
-
-    if (s.coffeeUsedDay !== s.day) {
-      api.dispatch({ type: 'coffee' });
-      await sleep(60);
-      continue;
-    }
-    break;
+    await sleep(40);
   }
 
   return {
     ended: api.state.ended,
+    phase: api.state.phase,
     outcome: api.state.outcome,
-    day: api.state.day,
-    block: api.state.block,
-    cards: api.state.cards.map((c) => `${c.id}:${c.progress}/${c.cost}`),
+    facts: Object.keys(api.state.facts),
+    work: api.state.workDone,
     flags: api.state.flags,
-    logTail: api.state.log.slice(-12).map((l) => `${l.tone}: ${l.text}`),
+    scene: {
+      sawHubRunning,
+      sawDialoguePaused,
+      calls: sceneCalls,
+      triangles: sceneTriangles,
+      contextLost,
+      pixelRatio: scenePixelRatio,
+    },
   };
 });
 
-await page.waitForTimeout(700);
+await page.waitForTimeout(600);
 if (process.env.SMOKE_SCREENSHOT) {
-  await page.screenshot({ path: process.env.SMOKE_SCREENSHOT, fullPage: false });
+  await page.screenshot({
+    path: process.env.SMOKE_SCREENSHOT,
+    fullPage: false,
+  });
 }
 console.log(JSON.stringify({ errors, outcome }, null, 2));
 await browser.close();
@@ -141,6 +159,31 @@ if (!outcome.ended || !outcome.outcome) {
 }
 if (errors.some((e) => !e.includes('404'))) {
   console.error('Smoke test failed: page errors were logged.');
+  process.exit(1);
+}
+const scene = outcome.scene;
+if (!scene?.sawHubRunning) {
+  console.error('Smoke test failed: the hub never started the scene loop.');
+  process.exit(1);
+}
+if (!scene?.sawDialoguePaused) {
+  console.error(
+    'Smoke test failed: the scene loop was not paused in dialogue.',
+  );
+  process.exit(1);
+}
+if (scene.contextLost) {
+  console.error('Smoke test failed: WebGL context was lost.');
+  process.exit(1);
+}
+if (scene.pixelRatio > 1.5 + Number.EPSILON) {
+  console.error('Smoke test failed: renderer pixel ratio exceeds 1.5.');
+  process.exit(1);
+}
+if (scene.calls > 800 || scene.triangles > 60000) {
+  console.error(
+    `Smoke test failed: scene budget exceeded (${scene.calls} calls, ${scene.triangles} triangles).`,
+  );
   process.exit(1);
 }
 console.log(

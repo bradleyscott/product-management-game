@@ -1,14 +1,7 @@
-import type { ActorId, Card, Effect, GameState, Meter } from './types';
+import type { ActorId, Effect, GameState } from './types';
 
 export type HairStyle =
-  | 'short'
-  | 'curly'
-  | 'bun'
-  | 'ponytail'
-  | 'long'
-  | 'locs'
-  | 'bob'
-  | 'undercut';
+  'short' | 'curly' | 'bun' | 'ponytail' | 'long' | 'locs' | 'bob' | 'undercut';
 
 export type Outfit = 'shirt' | 'blazer' | 'hoodie';
 
@@ -27,6 +20,12 @@ export interface ActorInfo extends PortraitLook {
   role: string;
   short: string;
   greeting: string;
+  /** One-line known context shown in the people menu. */
+  focus: string;
+  /** The open question this person can answer. */
+  openQuestion: string;
+  /** The fact that answers it. */
+  openFact: string;
   build?: number;
   skirt?: boolean;
   spawn: [number, number];
@@ -35,20 +34,123 @@ export interface ActorInfo extends PortraitLook {
 
 export const PLAYER_PORTRAIT: PortraitLook = {
   name: 'You',
-  color: '#2f7d6d',
-  skin: '#c08a68',
-  hair: '#2f211b',
+  color: '#2f6b4f',
+  skin: '#e2b08a',
+  hair: '#8a4a2f',
   hairStyle: 'short',
-  outfit: 'shirt',
+  outfit: 'blazer',
 };
+
+export interface PlayerAvatar {
+  id: string;
+  label: string;
+  look: PortraitLook;
+  build?: number;
+  skirt?: boolean;
+}
+
+/**
+ * The player cast is deliberately distinct from the office NPCs: different
+ * palettes, hair shapes and outfit combinations, plus the player backpack and
+ * name label in the 3D scene.
+ */
+export const PLAYER_AVATARS: PlayerAvatar[] = [
+  {
+    id: 'alex',
+    label: 'Short',
+    look: {
+      name: 'Short',
+      color: '#2f6b4f',
+      skin: '#e2b08a',
+      hair: '#8a4a2f',
+      hairStyle: 'short',
+      outfit: 'blazer',
+    },
+    build: 1,
+  },
+  {
+    id: 'sam',
+    label: 'Ponytail',
+    look: {
+      name: 'Ponytail',
+      color: '#c99a2e',
+      skin: '#6b3f2a',
+      hair: '#0f0b09',
+      hairStyle: 'ponytail',
+      outfit: 'hoodie',
+    },
+    build: 1.02,
+  },
+  {
+    id: 'jordan',
+    label: 'Long',
+    look: {
+      name: 'Long',
+      color: '#2e4f7a',
+      skin: '#f0c8a0',
+      hair: '#d9d2c4',
+      hairStyle: 'long',
+      outfit: 'blazer',
+      glasses: true,
+    },
+    build: 0.97,
+  },
+  {
+    id: 'riley',
+    label: 'Bun',
+    look: {
+      name: 'Bun',
+      color: '#b15d3e',
+      skin: '#a76a4a',
+      hair: '#2a1a14',
+      hairStyle: 'bun',
+      outfit: 'shirt',
+      beard: true,
+    },
+    build: 1.06,
+  },
+  {
+    id: 'morgan',
+    label: 'Undercut',
+    look: {
+      name: 'Undercut',
+      color: '#a33b3b',
+      skin: '#d8a47c',
+      hair: '#12100e',
+      hairStyle: 'undercut',
+      outfit: 'shirt',
+    },
+    build: 1.0,
+  },
+  {
+    id: 'casey',
+    label: 'Curls',
+    look: {
+      name: 'Curls',
+      color: '#6b4d8a',
+      skin: '#8a563b',
+      hair: '#cfc9c0',
+      hairStyle: 'curly',
+      outfit: 'hoodie',
+    },
+    build: 0.98,
+    skirt: true,
+  },
+];
+
+export function getPlayerAvatar(id: string): PlayerAvatar {
+  return PLAYER_AVATARS.find((a) => a.id === id) ?? PLAYER_AVATARS[0];
+}
 
 export const ACTORS: Record<ActorId, ActorInfo> = {
   nadia: {
     name: 'Nadia',
     role: 'Customer Success Lead',
     short: 'CS',
-    greeting:
-      "Nadia looks up from her phone, then at you. 'Got a minute? It's about Meridian.'",
+    greeting: 'Nadia is just off the phone with the flagship. She looks tired.',
+    focus: 'Has been on the phone with the flagship front desk team.',
+    openQuestion: 'What does the front desk actually need on a busy night?',
+    openFact: 'host_story',
     color: '#e8a15c',
     skin: '#c08a66',
     hair: '#2b1d18',
@@ -63,7 +165,10 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     role: 'Staff Engineer',
     short: 'ENG',
     greeting:
-      'Priya has one headphone off and a wall of red tests on the monitor. She looks up.',
+      'Priya has the waitlist data open and a stack of front desk tickets.',
+    focus: 'Knows what the AI predictor and the waitlist fix take.',
+    openQuestion: 'What can engineering ship by Wednesday?',
+    openFact: 'eng_estimates',
     color: '#6f8cff',
     skin: '#b57d5e',
     hair: '#141018',
@@ -74,29 +179,14 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     spawn: [-1.4, -3.0],
     home: 'Platform desk',
   },
-  tom: {
-    name: 'Tom',
-    role: 'Product Designer',
-    short: 'DES',
-    greeting:
-      'Tom is three markers into a whiteboard sketch. He turns, still holding one.',
-    color: '#d96c8a',
-    skin: '#e7b99a',
-    hair: '#b5652f',
-    hairStyle: 'short',
-    build: 0.95,
-    glasses: true,
-    beard: true,
-    outfit: 'hoodie',
-    spawn: [-6.5, -1.4],
-    home: 'Whiteboard',
-  },
   iris: {
     name: 'Iris',
-    role: 'Data Scientist',
+    role: 'Data Lead',
     short: 'DATA',
-    greeting:
-      "Iris is watching a graph that hasn't moved in a while.",
+    greeting: 'Iris is looking at a chart of no-shows across the group.',
+    focus: 'Has no-show and table-turn numbers for all forty locations.',
+    openQuestion: 'Is the flagship problem representative of the group?',
+    openFact: 'portfolio_data',
     color: '#58c2a9',
     skin: '#a87256',
     hair: '#1c1612',
@@ -110,7 +200,10 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     role: 'Sales Lead',
     short: 'SALES',
     greeting:
-      'Marcus is on a call, waving you over.',
+      'Marcus is in the hallway with his laptop, still buzzing from the buyer.',
+    focus: 'Just came back from the buyer.',
+    openQuestion: 'Does the buyer need live AI, or will a roadmap do?',
+    openFact: 'buyer_real_need',
     color: '#b7d34c',
     skin: '#d2a17c',
     hair: '#1e1a17',
@@ -123,10 +216,12 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
   },
   ruth: {
     name: 'Ruth',
-    role: 'Privacy Counsel',
+    role: 'Legal Counsel',
     short: 'LEGAL',
-    greeting:
-      'Ruth has a folder marked DEMO DATA open on the table.',
+    greeting: 'Ruth has a folder marked DEMO DATA open on the table.',
+    focus: 'Has a note about the guest data in the demo.',
+    openQuestion: 'What does a safe demo dataset require?',
+    openFact: 'legal_safe_path',
     color: '#b08bd9',
     skin: '#d9a982',
     hair: '#c9c3b8',
@@ -139,263 +234,822 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
   },
   dana: {
     name: 'Dana',
-    role: 'VP Product',
-    short: 'VP',
-    greeting:
-      'Dana looks up from her laptop.',
+    role: 'CEO',
+    short: 'CEO',
+    greeting: 'Dana drops a one-page brief on your desk.',
+    focus: '',
+    openQuestion: '',
+    openFact: '',
     color: '#e6d3a3',
     skin: '#a87256',
     hair: '#2a1a14',
     hairStyle: 'bun',
     build: 1.0,
     outfit: 'blazer',
-    spawn: [8.4, -4.6],
-    home: 'Corner office',
+    spawn: [6.95, 3.5],
+    home: 'Meeting nook',
   },
 };
 
-export const CARD_DEFS: Record<string, Omit<Card, 'progress'>> = {
-  'ai-demo': {
-    id: 'ai-demo',
-    title: 'AI triage demo',
-    owner: 'priya',
-    column: 'now',
-    cost: 2,
-    value: 35,
-    dueDay: 3,
-    tag: 'demo',
-    note: 'The core demo. Without this, there is no Wednesday.',
-  },
-  'trust-fix': {
-    id: 'trust-fix',
-    title: 'Fix the confidence scores',
-    owner: 'priya',
-    column: 'now',
-    cost: 2,
-    value: 30,
-    dueDay: 3,
-    tag: 'demo',
-    note: 'The honest version of the demo. Unglamorous, load-bearing.',
-  },
-  'onboarding-slice': {
-    id: 'onboarding-slice',
-    title: 'Onboarding: tiny but delightful',
-    owner: 'tom',
-    column: 'now',
-    cost: 2,
-    value: 30,
-    dueDay: 3,
-    tag: 'demo',
-    note: 'Most of the feeling, a third of the cost.',
-  },
-  'onboarding-vision': {
-    id: 'onboarding-vision',
-    title: 'Onboarding: the full vision',
-    owner: 'tom',
-    column: 'now',
-    cost: 4,
-    value: 45,
-    dueDay: 3,
-    tag: 'vision',
-    note: 'Beautiful. Three weeks. It is Wednesday.',
-  },
-  'onboarding-min': {
-    id: 'onboarding-min',
-    title: 'Fix the confusing button',
-    owner: 'tom',
-    column: 'now',
-    cost: 1,
-    value: 8,
-    dueDay: 3,
-    tag: 'demo',
-    note: 'Cheap. Tom hates it. It shows.',
-  },
-  'meridian-tuning': {
-    id: 'meridian-tuning',
-    title: 'Meridian bespoke tuning',
-    owner: 'priya',
-    column: 'now',
-    cost: 2,
-    value: 12,
-    dueDay: 2,
-    tag: 'promise',
-    note: 'Helps three accounts. May quietly hurt everyone else.',
-  },
-  'investigate-fp': {
-    id: 'investigate-fp',
-    title: 'Dig into the false positives',
-    owner: 'you',
-    column: 'now',
-    cost: 1,
-    value: 15,
-    dueDay: 2,
-    tag: 'ops',
-    note: 'Find the root cause before you fix the symptom.',
-  },
-  'privacy-anonymize': {
-    id: 'privacy-anonymize',
-    title: 'Anonymise the demo data',
-    owner: 'you',
-    column: 'now',
-    cost: 1,
-    value: 10,
-    dueDay: 2,
-    tag: 'ops',
-    note: 'Unglamorous. Keeps legal — and customers — happy.',
-  },
-  'synthetic-data': {
-    id: 'synthetic-data',
-    title: 'Synthetic demo data',
-    owner: 'you',
-    column: 'now',
-    cost: 1,
-    value: 15,
-    dueDay: 2,
-    tag: 'ops',
-    note: 'Safe. Slightly less real. Needs a disclaimer.',
-  },
-  'sso-promise': {
-    id: 'sso-promise',
-    title: 'SSO commitment',
-    owner: 'priya',
-    column: 'now',
-    cost: 3,
-    value: 18,
-    dueDay: 3,
-    tag: 'promise',
-    note: 'A promise you probably cannot keep.',
-  },
-  'board-preread': {
-    id: 'board-preread',
-    title: 'Board pre-read',
-    owner: 'you',
-    column: 'next',
-    cost: 1,
-    value: 12,
-    dueDay: 2,
-    tag: 'ops',
-    note: 'Dana needs it by 5pm Tuesday.',
-  },
-  incident: {
-    id: 'incident',
-    title: 'Contain the false-positive incident',
-    owner: 'nadia',
-    column: 'now',
-    cost: 1,
-    value: 15,
-    dueDay: 3,
-    tag: 'ops',
-    note: 'The bill for ignoring the signal.',
-  },
-};
-
-export const FACT_INFO: Record<string, { title: string; body: string }> = {
-  breadth_checked: {
-    title: 'Loud is not broad',
-    body: "Nadia's accounts are a handful of the portfolio. Real, urgent, and not automatically representative.",
-  },
-  fp_concentrated: {
-    title: 'One noisy format',
-    body: "The false positives cluster in Meridian's data format. A bespoke fix helps them and quietly hurts everyone else.",
-  },
-  meridian_renewal: {
-    title: 'Meridian renews in three weeks',
-    body: 'The biggest account is also the loudest. That does not make every request a portfolio priority.',
-  },
-  confidence_scores_broken: {
-    title: 'Confidence scores are broken',
-    body: "For Meridian's data, the model's confidence scores do not mean what the UI says they mean. Fixing it takes two days.",
-  },
-  priya_advice: {
-    title: 'Ask the engineer',
-    body: 'Priya would fix the scores and demo the honest version. Sometimes the best roadmap input is the person who has to build it.',
-  },
-  metric_definition: {
-    title: 'Define trustworthy',
-    body: 'Trustworthy means a store manager can act on a flag without checking twice. Not a model confidence average.',
-  },
-  fp_by_account: {
-    title: 'The data by account',
-    body: 'False positives are concentrated in a handful of accounts, not spread across the portfolio.',
-  },
-  onboarding_churn_driver: {
-    title: 'The real churn driver',
-    body: "Meridian's usage fell 22% after the flags got noisy. Onboarding and trust, not accuracy, are what renew the account.",
-  },
-  meridian_real_need: {
-    title: 'What Meridian actually needs',
-    body: 'Adoption, not SSO. Marcus is selling a login button to a team that stopped opening the alerts.',
-  },
-  privacy_risk: {
-    title: 'Live data is not demo data',
-    body: "Meridian's incident reports need consent or anonymisation before they can appear in a demo.",
-  },
-  consent_granted: {
-    title: 'Consent, with conditions',
-    body: 'Meridian will allow the demo if store names are removed.',
-  },
-  tom_value_density: {
-    title: 'Most of the feeling, a third of the cost',
-    body: "Tom's slice captures about 80% of the onboarding vision for a fraction of the build.",
-  },
-  metric_theater: {
-    title: 'Metric theatre',
-    body: 'A number chosen for the room is not the same as a number chosen for the decision.',
-  },
-  onboarding_is_key: {
-    title: 'The room wants the onboarding story',
-    body: 'Dana and Meridian both care about adoption. The demo needs a human story, not just a model score.',
-  },
-};
-
-export interface FieldNote {
-  id: string;
-  title: string;
-  body: string;
-  unlocked: (s: GameState) => boolean;
-}
-
-export const FIELD_NOTES: FieldNote[] = [
-  {
-    id: 'focus',
-    title: 'Every yes is a no',
-    body: 'Your calendar is the roadmap. A WIP limit is how you protect the work that matters.',
-    unlocked: (s) => s.day >= 1,
-  },
-  {
-    id: 'loud',
-    title: 'Loud is not broad',
-    body: "One customer's urgency is data, not a mandate. Ask how many, then ask what the others need.",
-    unlocked: (s) => !!s.facts.breadth_checked,
-  },
-  {
-    id: 'scope',
-    title: 'Scope is a negotiation',
-    body: 'You rarely get to choose between the dream and nothing. The good version is usually a third option you have to argue for.',
-    unlocked: (s) => !!s.flags.tom_negotiated || !!s.flags.tom_overridden,
-  },
-  {
-    id: 'delay',
-    title: 'The bill arrives later',
-    body: 'Shortcuts that buy the demo usually cost the quarter. Watch what you borrow against.',
-    unlocked: (s) => s.day >= 2,
-  },
-  {
-    id: 'estimates',
-    title: 'Estimates are conversations',
-    body: "An estimate is a hypothesis about uncertainty. The PM's job is to shrink the uncertainty, not to demand a better number.",
-    unlocked: (s) => !!s.facts.confidence_scores_broken,
-  },
+export const PERSON_ORDER: ActorId[] = [
+  'marcus',
+  'nadia',
+  'priya',
+  'iris',
+  'ruth',
 ];
 
-// effect helpers
-const m = (meter: Meter, d: number): Effect => ({ t: 'meter', meter, d });
-const risk = (d: number): Effect => ({ t: 'risk', d });
-const debt = (d: number): Effect => ({ t: 'debt', d });
-const f = (id: string): Effect => ({ t: 'fact', id });
-const c = (id: string, column?: Card['column']): Effect => ({ t: 'card', id, column });
-const adv = (id: string, d = 1): Effect => ({ t: 'advance', id, d });
-const fl = (key: string, value: boolean | number | string = true): Effect => ({
+export const FACT_INFO: Record<
+  string,
+  { title: string; body: string; actor: ActorId }
+> = {
+  buyer_ai: {
+    title: 'Sales is selling live AI',
+    body: "Marcus has made the live AI wait-time predictor the centrepiece of Wednesday's demo. Sales is telling the room the renewal rides on the wow.",
+    actor: 'marcus',
+  },
+  buyer_real_need: {
+    title: 'The buyer may not need live AI',
+    body: 'Marcus admitted he never confirmed live AI with Cedar & Salt. The board deck says AI, but the renewal is driven by no-shows and table turns. A roadmap may be enough, if Sales can give a date.',
+    actor: 'marcus',
+  },
+  host_pain: {
+    title: 'The front desk was drowning',
+    body: 'The flagship was double-booking tables and quoting wrong waits. Regulars were walking out.',
+    actor: 'nadia',
+  },
+  host_story: {
+    title: 'The map has to be true',
+    body: "A walk-in party of four: the old system quoted forty minutes; a true map quotes fifteen and seats them in twelve. The front desk lead said: 'I don't need a prediction. I need the map to be true.'",
+    actor: 'nadia',
+  },
+  eng_estimates: {
+    title: 'What engineering can ship',
+    body: 'Waitlist and quote fix: one day. Predictor: two days for a demo model, weeks for reliable. Branded app: not by Wednesday.',
+    actor: 'priya',
+  },
+  data_dependency: {
+    title: 'The predictor needs the data',
+    body: 'The predictor depends on historical turn-time data. The waitlist fix generates that data. The honest path is fix first, then the predictor.',
+    actor: 'priya',
+  },
+  portfolio_insight: {
+    title: 'The forty-location revenue leak',
+    body: 'No-shows and table turns are the group’s revenue leak, not wait-time accuracy.',
+    actor: 'iris',
+  },
+  portfolio_data: {
+    title: 'The forty-location numbers',
+    body: 'Flagship no-shows are 18%; the group is 6%. Table turns are down 11% at the flagship. The AI predictor is not the revenue story; the fix is where the money is.',
+    actor: 'iris',
+  },
+  legal_warning: {
+    title: 'Real guest data is not demo data',
+    body: 'Real guest reservations and phone numbers are not demo-safe. You cannot show or text them without consent, and consent will not arrive by Wednesday.',
+    actor: 'ruth',
+  },
+  legal_safe_path: {
+    title: 'What a safe demo needs',
+    body: 'Fake guest names and numbers, fake reservations, a visible sample-data label, and a test phone for any text. Ruth can review it before the demo.',
+    actor: 'ruth',
+  },
+  spike_finding: {
+    title: 'The predictor is a demo trick',
+    body: 'A convincing predictor takes two days, but it is a demo model. Reliable needs weeks and the group’s turn-time history. On current data it can repeat the bad-wait problem.',
+    actor: 'priya',
+  },
+};
+
+export interface OptionDef {
+  label: string | ((s: GameState) => string);
+  hint?: string;
+  effects: Effect[];
+}
+
+export interface Beat {
+  id: string;
+  actor: ActorId;
+  text: string | ((s: GameState) => string);
+  options: OptionDef[];
+}
+
+export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
+  marcus: [
+    {
+      id: 'marcus-1',
+      actor: 'marcus',
+      text: "Cedar & Salt's ops director wants the AI wait-time predictor live in Wednesday's demo. That's the wow, {name}. If they see it, the renewal is ours.",
+      options: [
+        {
+          label: 'What did the buyer actually say?',
+          hint: 'Get the ask straight.',
+          effects: [
+            { t: 'fact', id: 'buyer_ai' },
+            {
+              t: 'log',
+              text: 'Marcus repeats the buyer’s line with confidence: the predictor is the centrepiece.',
+              tone: 'story',
+            },
+          ],
+        },
+        {
+          label: 'Is the AI live, or is a roadmap enough?',
+          hint: 'Test the assumption.',
+          effects: [
+            { t: 'fact', id: 'buyer_ai' },
+            {
+              t: 'log',
+              text: 'Marcus doubles down: live AI is the wow. A roadmap is a slide.',
+              tone: 'info',
+            },
+          ],
+        },
+        {
+          label: 'I will handle the demo story.',
+          effects: [
+            { t: 'fact', id: 'buyer_ai' },
+            {
+              t: 'log',
+              text: 'Marcus looks relieved and a little worried.',
+              tone: 'info',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'marcus-2',
+      actor: 'marcus',
+      text: 'Before we go further, {name}: I need to be straight with you. The deck says AI, but I never got the ops director to say live. I assumed it because it is the demo they want to see. What they actually talk about is no-shows and table turns. A roadmap might do, but I need a date I can sell.',
+      options: [
+        {
+          label: 'Then we sell the fix and the roadmap.',
+          effects: [
+            { t: 'fact', id: 'buyer_real_need' },
+            { t: 'flag', key: 'roadmap_ok' },
+            {
+              t: 'log',
+              text: 'Marcus nods. “Fix first, roadmap second. I can work with that.”',
+              tone: 'good',
+            },
+          ],
+        },
+        {
+          label: 'I am not promising a date.',
+          effects: [
+            { t: 'fact', id: 'buyer_real_need' },
+            {
+              t: 'log',
+              text: 'Marcus exhales. “Then I need to reset the buyer before Wednesday.”',
+              tone: 'info',
+            },
+          ],
+        },
+        {
+          label: 'What date do they need?',
+          effects: [
+            { t: 'fact', id: 'buyer_real_need' },
+            { t: 'flag', key: 'buyer_date_pressure' },
+            {
+              t: 'log',
+              text: 'Marcus gives you a date that is not realistic.',
+              tone: 'bad',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  nadia: [
+    {
+      id: 'nadia-1',
+      actor: 'nadia',
+      text: (s) =>
+        s.flags.waitlist_fixed
+          ? "There you are, {name}. The flagship front desk is on the mend. The new flow is holding, but the double bookings and wrong wait quotes did real damage. They don't care about an AI predictor."
+          : "There you are, {name}. The flagship front desk is drowning. Double bookings, wrong wait quotes, regulars walking out. They don't care about an AI predictor.",
+      options: [
+        {
+          label: 'What happened Friday?',
+          effects: [
+            { t: 'fact', id: 'host_pain' },
+            {
+              t: 'log',
+              text: 'Nadia walks you through the patio double-booking.',
+              tone: 'story',
+            },
+          ],
+        },
+        {
+          label: (s) =>
+            s.flags.waitlist_fixed
+              ? 'How many guests were affected?'
+              : 'How many guests are affected?',
+          effects: [
+            { t: 'fact', id: 'host_pain' },
+            {
+              t: 'log',
+              text: 'Nadia starts listing the Friday complaints.',
+              tone: 'info',
+            },
+          ],
+        },
+        {
+          label: (s) =>
+            s.flags.waitlist_fixed
+              ? 'Was this a training problem?'
+              : 'Is this a training problem?',
+          effects: [
+            { t: 'fact', id: 'host_pain' },
+            {
+              t: 'log',
+              text: 'Nadia’s face says this was not a training problem.',
+              tone: 'bad',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'nadia-2',
+      actor: 'nadia',
+      text: (s) =>
+        s.flags.waitlist_fixed
+          ? "The front desk lead ran the new flow this morning, {name}. A walk-in party of four: the old system quoted forty minutes, the new one quoted fifteen and seated them in twelve. She said, 'I don't need a prediction. I need the map to be true.'"
+          : "The front desk lead walked me through the patio again, {name}. With a true map, a walk-in party of four would be quoted fifteen and seated in twelve instead of forty. She said, 'I don't need a prediction. I need the map to be true.'",
+      options: [
+        {
+          label: 'Use that in the demo.',
+          effects: [
+            { t: 'fact', id: 'host_story' },
+            { t: 'flag', key: 'host_story_ready' },
+            {
+              t: 'log',
+              text: 'Nadia smiles. “That is what the map should do every night.”',
+              tone: 'good',
+            },
+          ],
+        },
+        {
+          label: 'What about the rest of the group?',
+          effects: [
+            { t: 'fact', id: 'host_story' },
+            { t: 'flag', key: 'ask_portfolio' },
+            {
+              t: 'log',
+              text: 'Nadia does not have the forty-location numbers.',
+              tone: 'info',
+            },
+          ],
+        },
+        {
+          label: 'Will the front desk adopt it?',
+          effects: [
+            { t: 'fact', id: 'host_story' },
+            {
+              t: 'log',
+              text: '“If the map is true, they will use it. They are not complicated.”',
+              tone: 'good',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  priya: [
+    {
+      id: 'priya-1',
+      actor: 'priya',
+      text: (s) => {
+        const fixed = !!s.flags.waitlist_fixed;
+        const predictor = !!s.flags.predictor_built;
+        if (fixed && predictor) {
+          return 'The waitlist and quote fix is already in, {name}, and the table map now updates when the front desk seats a party. The predictor demo is built too: two days for a demo model, weeks for reliable. The branded app is out.';
+        }
+        if (fixed) {
+          return 'The waitlist and quote fix is already in, {name}. The table map updates when the front desk seats a party, and the quote logic holds. The AI predictor is two days for a demo model, weeks for reliable. The branded app is out.';
+        }
+        if (predictor) {
+          return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The predictor demo is built: two days for a demo model, weeks for reliable. The branded app is out.';
+        }
+        return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The AI predictor is two days for a demo model, weeks for reliable. The branded app is out.';
+      },
+      options: [
+        {
+          label: 'What can we actually ship by Wednesday?',
+          effects: [
+            { t: 'fact', id: 'eng_estimates' },
+            {
+              t: 'log',
+              text: 'Priya writes two numbers on the whiteboard: 1 day, 2 days.',
+              tone: 'story',
+            },
+          ],
+        },
+        {
+          label: 'What about the AI?',
+          effects: [
+            { t: 'fact', id: 'eng_estimates' },
+            {
+              t: 'log',
+              text: '“Two days for a demo. Weeks for something reliable.”',
+              tone: 'info',
+            },
+          ],
+        },
+        {
+          label: 'Can we do both?',
+          effects: [
+            { t: 'fact', id: 'eng_estimates' },
+            {
+              t: 'log',
+              text: 'Priya laughs, once. “By Wednesday? No.”',
+              tone: 'bad',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'priya-2',
+      actor: 'priya',
+      text: (s) => {
+        const fixed = !!s.flags.waitlist_fixed;
+        const predictor = !!s.flags.predictor_built;
+        if (fixed && predictor) {
+          return 'The predictor depends on the group’s historical turn-time data. The fix is already generating better data. The predictor demo is built, but reliable is weeks away, not Wednesday.';
+        }
+        if (fixed) {
+          return 'The predictor depends on the group’s historical turn-time data. The fix is already generating better data. We can put the predictor on a roadmap slide.';
+        }
+        if (predictor) {
+          return 'The predictor depends on the group’s historical turn-time data. Fixing the waitlist generates better data. The predictor demo is built, but reliable is weeks away, not Wednesday.';
+        }
+        return 'The predictor depends on the group’s historical turn-time data. Fixing the waitlist generates better data. We can fix the waitlist and put the predictor on a roadmap slide.';
+      },
+      options: [
+        {
+          label: (s) =>
+            s.flags.waitlist_fixed
+              ? 'Then build on the fix.'
+              : 'Then fix the waitlist.',
+          effects: [
+            { t: 'fact', id: 'data_dependency' },
+            { t: 'flag', key: 'fix_recommended' },
+            {
+              t: 'log',
+              text: 'Priya turns back to the screen with something like relief.',
+              tone: 'good',
+            },
+          ],
+        },
+        {
+          label: (s) =>
+            s.flags.predictor_built
+              ? 'Can we dress up the predictor demo?'
+              : 'Can we fake the predictor for the demo?',
+          effects: [
+            { t: 'fact', id: 'data_dependency' },
+            { t: 'flag', key: 'demo_trick' },
+            {
+              t: 'log',
+              text: '“We can make it look convincing. It will still be guessing.”',
+              tone: 'bad',
+            },
+          ],
+        },
+        {
+          label: 'What data do we need?',
+          effects: [
+            { t: 'fact', id: 'data_dependency' },
+            {
+              t: 'log',
+              text: 'Priya lists the turn-time fields the group has not shared.',
+              tone: 'info',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  iris: [
+    {
+      id: 'iris-1',
+      actor: 'iris',
+      text: (s) =>
+        s.flags.portfolio_case
+          ? 'No-shows and table turns are the group’s real leak, {name}, not wait-time accuracy. The AI predictor is a nice-to-have. I already pulled the numbers.'
+          : 'No-shows and table turns are the group’s real leak, {name}, not wait-time accuracy. The AI predictor is a nice-to-have. I can pull the numbers.',
+      options: [
+        {
+          label: 'Is the flagship representative?',
+          effects: [
+            { t: 'fact', id: 'portfolio_insight' },
+            {
+              t: 'log',
+              text: 'Iris pulls up the group chart. “Not exactly.”',
+              tone: 'story',
+            },
+          ],
+        },
+        {
+          label: 'What should the demo prove?',
+          effects: [
+            { t: 'fact', id: 'portfolio_insight' },
+            {
+              t: 'log',
+              text: '“That the fix moves the number, not that the model is clever.”',
+              tone: 'good',
+            },
+          ],
+        },
+        {
+          label: 'Just give me a number for the room.',
+          effects: [
+            { t: 'fact', id: 'portfolio_insight' },
+            { t: 'flag', key: 'metric_theater' },
+            {
+              t: 'log',
+              text: 'Iris gives you a number that is technically true and useless.',
+              tone: 'bad',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'iris-2',
+      actor: 'iris',
+      text: (s) =>
+        s.flags.predictor_built
+          ? 'Flagship no-shows are 18%; the group is 6%. Table turns are down 11% at the flagship. The AI predictor is a demo model; the fix is where the money is.'
+          : 'Flagship no-shows are 18%; the group is 6%. Table turns are down 11% at the flagship. The AI predictor would be a slide; the fix is where the money is.',
+      options: [
+        {
+          label: (s) =>
+            s.flags.portfolio_case
+              ? 'The group numbers are already in.'
+              : 'Use the group numbers.',
+          effects: [
+            { t: 'fact', id: 'portfolio_data' },
+            { t: 'flag', key: 'portfolio_case_hint' },
+            {
+              t: 'log',
+              text: 'Iris points at the group slide. It is the only one you will need.',
+              tone: 'good',
+            },
+          ],
+        },
+        {
+          label: 'Keep the numbers out of the demo.',
+          effects: [
+            { t: 'fact', id: 'portfolio_data' },
+            {
+              t: 'log',
+              text: 'Iris closes the chart without saying anything.',
+              tone: 'bad',
+            },
+          ],
+        },
+        {
+          label: 'What would change your mind?',
+          effects: [
+            { t: 'fact', id: 'portfolio_data' },
+            {
+              t: 'log',
+              text: '“A front desk lead using it twice without calling support.”',
+              tone: 'good',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  ruth: [
+    {
+      id: 'ruth-1',
+      actor: 'ruth',
+      text: (s) => {
+        const late = s.day >= 3;
+        if (s.flags.legal_review) {
+          return '{name}, the synthetic demo set is built and reviewed. Keep the sample-data label visible and use the test phone for any text. Real guest data stays out of the room. That is the safe path.';
+        }
+        if (s.flags.demo_data_safe) {
+          return late
+            ? '{name}, the synthetic demo set is built. Keep the sample-data label visible and use the test phone for any text. I cannot review it before the demo now, so it stays unreviewed. Real guest data stays out of the room.'
+            : '{name}, the synthetic demo set is built. Keep the sample-data label visible and use the test phone for any text. I will review it before the demo. Real guest data stays out of the room.';
+        }
+        return late
+          ? '{name}, the demo is today and the dataset still includes real guest reservations and phone numbers. There is no time to build and clear a synthetic set before 2:30. Pull the guest story, and demo the front desk workflow without guest data.'
+          : "{name}, the demo dataset includes real guest reservations and phone numbers from the flagship. We can't show or text them without consent, and consent won't arrive by Wednesday. Safe means fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone for any text. Get it to me Tuesday night and I will review it. Otherwise we pull the guest story.";
+      },
+      options: [
+        {
+          label: 'What does safe look like?',
+          effects: [
+            { t: 'fact', id: 'legal_warning' },
+            { t: 'fact', id: 'legal_safe_path' },
+            { t: 'flag', key: 'legal_question' },
+            {
+              t: 'log',
+              text: 'Ruth opens the folder and starts with the sample-data label.',
+              tone: 'story',
+            },
+          ],
+        },
+        {
+          label: 'Can we anonymise it?',
+          effects: [
+            { t: 'fact', id: 'legal_warning' },
+            { t: 'fact', id: 'legal_safe_path' },
+            {
+              t: 'log',
+              text: '“Anonymisation still needs the group’s sign-off. Use the synthetic set instead.”',
+              tone: 'info',
+            },
+          ],
+        },
+        {
+          label: (s) =>
+            s.flags.demo_data_safe
+              ? 'We will still use the real data.'
+              : 'We will use it anyway.',
+          effects: [
+            { t: 'fact', id: 'legal_warning' },
+            { t: 'fact', id: 'legal_safe_path' },
+            { t: 'flag', key: 'legal_ignored' },
+            {
+              t: 'log',
+              text: 'Ruth looks at you for a long second, then writes something down.',
+              tone: 'bad',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'ruth-2',
+      actor: 'ruth',
+      text: (s) => {
+        const late = s.day >= 3;
+        if (s.flags.legal_review) {
+          return 'Consent will not arrive. The synthetic set is built and reviewed. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.';
+        }
+        if (s.flags.demo_data_safe) {
+          return late
+            ? 'Consent will not arrive. The synthetic set is built, but I cannot review it before the demo now. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.'
+            : 'Consent will not arrive. The synthetic set is built. I will review it before the demo. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.';
+        }
+        return late
+          ? 'Consent will not arrive. There is no time to build and review a synthetic set before the demo. If you pull the guest story, we can still demo the front desk workflow.'
+          : 'Consent will not arrive. If you build the synthetic set, I need it Tuesday night. If you show a text, use a test phone we control. If you pull the guest story, we can still demo the front desk workflow.';
+      },
+      options: [
+        {
+          label: (s) =>
+            s.flags.legal_review
+              ? 'The synthetic set is reviewed.'
+              : s.flags.demo_data_safe
+                ? 'The synthetic set is built.'
+                : s.day >= 3
+                  ? 'Pull the guest story.'
+                  : 'We will build the synthetic set.',
+          effects: [
+            { t: 'fact', id: 'legal_safe_path' },
+            { t: 'flag', key: 'safe_path' },
+            {
+              t: 'log',
+              text: 'Ruth nods. “Then we can do this.”',
+              tone: 'good',
+            },
+          ],
+        },
+        {
+          label: 'Can we show real names without phone numbers?',
+          effects: [
+            { t: 'fact', id: 'legal_safe_path' },
+            { t: 'log', text: '“No.” Ruth does not elaborate.', tone: 'bad' },
+          ],
+        },
+        {
+          label: 'What if we pull the guest story?',
+          effects: [
+            { t: 'fact', id: 'legal_safe_path' },
+            { t: 'flag', key: 'no_guest_story' },
+            {
+              t: 'log',
+              text: 'Ruth relaxes by about two percent.',
+              tone: 'info',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+/** The character's spoken answer to each option, in the same order. */
+export const BEAT_RESPONSES: Record<
+  string,
+  Array<string | ((s: GameState) => string)>
+> = {
+  'marcus-1': [
+    "The ops director said the predictor is the centrepiece, {name}. 'Show the room the AI catching a wait time before it happens.' That is the line I am carrying.",
+    'Live. A roadmap is a slide, and slides do not renew contracts. They need to see it catch a wait time in the room.',
+    'Good. Keep it live. If you are taking the story, make the room feel the AI working.',
+  ],
+  'marcus-2': [
+    'Fix first, roadmap second. I can sell that. The buyer wants to see the numbers move, not a model demo.',
+    'Then I need to reset the buyer before Wednesday. I can do it, but I need to know what we can actually stand behind.',
+    'They want a date before the end of the quarter. I would not promise it unless engineering can actually hit it.',
+  ],
+  'nadia-1': [
+    'The patio was double-booked. We quoted forty minutes for a table that was ready in ten. Two regulars walked out. The front desk took the blame for a system that lied to them.',
+    (s) =>
+      s.flags.waitlist_fixed
+        ? 'A dozen a night before the fix, maybe more on weekends. It was not every table. It was every table that got the wrong quote.'
+        : 'A dozen a night at the flagship, maybe more on weekends. It is not every table. It is every table that gets the wrong quote.',
+    (s) =>
+      s.flags.waitlist_fixed
+        ? 'No. The front desk was doing exactly what the system told them. The system was wrong.'
+        : 'No. The front desk is doing exactly what the system tells them. The system is wrong.',
+  ],
+  'nadia-2': [
+    "The front desk lead said it best: 'I do not need a prediction. I need the map to be true.' Put her in the room and the ops director will recognise it.",
+    'I only have the flagship. Iris has the group numbers. If the fix only works here, the renewal is still a flagship story.',
+    'If the map is true, they will use it. They are not complicated. They just do not trust a screen that argues with the room.',
+  ],
+  'priya-1': [
+    (s) => {
+      const fixed = !!s.flags.waitlist_fixed;
+      const predictor = !!s.flags.predictor_built;
+      if (fixed && predictor) {
+        return 'Both are in. The fix is shipped and the predictor demo is built. The fix is the reliable part; the predictor still guesses.';
+      }
+      if (fixed) {
+        return 'The fix is in. That leaves the predictor: two days for a demo model, weeks for reliable. The branded app is out.';
+      }
+      if (predictor) {
+        return 'The predictor demo is built. The waitlist and quote fix is still a day, and the table map still needs it. The branded app is out.';
+      }
+      return 'One day for the waitlist and quote fix. Two days for a demo-quality predictor. Weeks before I would trust it on a Friday night. The branded app is out.';
+    },
+    (s) =>
+      s.flags.predictor_built
+        ? 'It is built. Two days for a demo model. Weeks before I would trust it on a Friday night.'
+        : 'Two days for something that looks convincing. It will guess. I can make it guess confidently, but I cannot make it right.',
+    (s) => {
+      const fixed = !!s.flags.waitlist_fixed;
+      const predictor = !!s.flags.predictor_built;
+      if (fixed && predictor) {
+        return 'You already have both. The question is whether either is reliable, and only the fix is.';
+      }
+      if (fixed) {
+        return 'The fix is done. The predictor is two days for a demo, weeks for reliable. You could start it.';
+      }
+      if (predictor) {
+        return 'The predictor is built. The fix is a day. You could still do it.';
+      }
+      return 'By Wednesday? No. We can fix the waitlist or build the predictor demo. Not both, not well.';
+    },
+  ],
+  'priya-2': [
+    (s) => {
+      const fixed = !!s.flags.waitlist_fixed;
+      const predictor = !!s.flags.predictor_built;
+      if (fixed && predictor) {
+        return 'Good. The fix is already generating real table-turn data. The predictor demo is built, but it still needs that data to become reliable.';
+      }
+      if (fixed) {
+        return 'Good. The fix is already generating real table-turn data. That is what the predictor needs later. We keep the foundation first.';
+      }
+      if (predictor) {
+        return 'Good. Fixing the waitlist generates the table-turn data the predictor needs. The demo model is built, but it is still guessing without that data.';
+      }
+      return 'Good. The fix generates real table-turn data. That is what the predictor needs later. We fix the foundation first, then the AI has something to learn from.';
+    },
+    (s) =>
+      s.flags.predictor_built
+        ? 'It is already convincing. It is still guessing, and on synthetic data it guesses worse. If the ops director asks a hard question, we will not have an answer.'
+        : 'We can make it look convincing. It will still be guessing, and on synthetic data it guesses worse. If the ops director asks a hard question, we will not have an answer.',
+    'Historical turn times, party sizes, no-show records. The group has some of it, not all. We would need their data team in the room after the demo.',
+  ],
+  'iris-1': [
+    'No. The flagship is the loudest location, not the average one. The group no-show rate is much lower. The fix still matters, but the story has to be honest about the difference.',
+    'That the fix moves the number. Not that the model is clever. A store manager acting on an alert is worth more than a beautiful confidence score.',
+    (s) =>
+      s.flags.portfolio_case
+        ? 'I already pulled the group numbers. They are in the case. Use them, and do not invent a new one for the room.'
+        : 'I can give you a number. It will be technically true and completely useless. If you want a number that changes a decision, give me a question.',
+  ],
+  'iris-2': [
+    (s) =>
+      s.flags.predictor_built
+        ? 'Flagship no-shows are eighteen percent. The group is six. Table turns are down eleven at the flagship. The fix is where the money is; the predictor demo is a demo model.'
+        : 'Flagship no-shows are eighteen percent. The group is six. Table turns are down eleven at the flagship. The fix is where the money is; the AI is a slide.',
+    'Then the renewal case is one flagship. The ops director will ask about the other thirty-nine locations, and you will not have an answer.',
+    'A front desk using it twice without calling support. That is the only metric that proves trust.',
+  ],
+  'ruth-1': [
+    (s) => {
+      if (s.flags.legal_review) {
+        return 'The synthetic set is built and reviewed. Keep the sample-data label visible and the test phone in the demo. Real guest data stays out.';
+      }
+      if (s.flags.demo_data_safe) {
+        return s.day >= 3
+          ? 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. I cannot review it before the demo now.'
+          : 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. I will review it before the demo.';
+      }
+      if (s.day >= 3) {
+        return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone. But there is no time to build and review that before 2:30. Pull the guest story.';
+      }
+      return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone for any text. Get it to me Tuesday night and I will review it.';
+    },
+    (s) =>
+      s.day >= 3 && !s.flags.demo_data_safe
+        ? "Anonymisation still needs the group's sign-off, and there is no time before the demo. Pull the guest story."
+        : "Anonymisation still needs the group's sign-off, and we will not have it by Wednesday. Use the synthetic set instead.",
+    (s) =>
+      s.flags.demo_data_safe
+        ? 'Then I will have to flag it. You built the safe set and chose to override it. The demo cannot use real guest data.'
+        : 'Then I will have to flag it. The demo cannot use real guest data. That is not a negotiation.',
+  ],
+  'ruth-2': [
+    (s) => {
+      if (s.flags.legal_review) {
+        return 'Good. It is reviewed. Keep the sample-data label visible and use the test phone. Then we can do this.';
+      }
+      if (s.flags.demo_data_safe) {
+        return s.day >= 3
+          ? 'Good. Keep the sample-data label visible and use the test phone. I cannot review it before the demo now. Then we can do this.'
+          : 'Good. Keep the sample-data label visible and use the test phone. I will review it before the demo. Then we can do this.';
+      }
+      if (s.day >= 3) {
+        return 'Then we demo the front desk workflow without guest data. It is safer and thinner. I can live with it.';
+      }
+      return 'Good. Keep the sample-data label visible and use the test phone. I will review it before the demo. Then we can do this.';
+    },
+    'No. Names are enough to identify a guest. Use the synthetic set.',
+    'Then we demo the front desk workflow without guest data. It is safer and thinner. I can live with it.',
+  ],
+};
+
+export const COMPANY_INFO = {
+  name: 'Northlight',
+  descriptor: 'Hospitality software for restaurant groups',
+  product:
+    'Reservations, waitlists, table maps and guest messaging — the front-of-house platform a restaurant group runs its floor on.',
+  props: [
+    {
+      title: 'Fewer no-shows',
+      body: 'Reminders and a waitlist that keep tables full without overbooking.',
+    },
+    {
+      title: 'Honest wait quotes',
+      body: 'The front desk can tell a guest the truth about when a table will be ready.',
+    },
+    {
+      title: 'One view across every location',
+      body: 'Operators see the room, the turn times and the no-shows across the group.',
+    },
+  ],
+} as const;
+
+export const DANA_BRIEF =
+  '{name}, Cedar & Salt is forty locations and our biggest renewal. They are in on Wednesday at 2:30.\n\n' +
+  'I am not asking for a finished product. I am asking for a demo that earns the pilot and keeps this account. They are not here to see a feature list. They want to know we understand their floor.\n\n' +
+  'Sales is selling the AI predictor. The front desk says the map is wrong. I do not know which is true. You have two conversations today and one team focus: find out what is actually happening, choose the one thing we can change, and bring me something the room will believe.';
+
+export const TUESDAY_BRIEF =
+  'Tuesday. Two conversations left. Ruth flagged the demo data: real guest names and phone numbers cannot be shown or texted. The group’s legal team will not approve by Wednesday. The flagship’s Friday night is still the proof point.';
+
+export const WEDNESDAY_BRIEF =
+  'Wednesday. Demo day. One conversation left before the room fills.';
+
+export interface WorkOptionDef {
+  id: string;
+  title: string;
+  owner: string;
+  summary: string;
+  /** Total effort in days. Half-day tasks are 0.5; multi-day tasks are > 1. */
+  days: number;
+  effort: (s: GameState) => string;
+  risk: (s: GameState) => string;
+  unknown: (s: GameState) => string;
+  available: (s: GameState) => boolean;
+  lockedReason?: (s: GameState) => string;
+  resolve: (s: GameState) => {
+    title: string;
+    result: string;
+    effects: Effect[];
+    progress?: { id: string; amount: number };
+  };
+}
+
+const flag = (
+  key: string,
+  value: boolean | number | string = true,
+): Effect => ({
   t: 'flag',
   key,
   value,
@@ -405,1128 +1059,182 @@ const log = (text: string, tone: Effect['tone'] = 'info'): Effect => ({
   text,
   tone,
 });
-const rm = (id: string): Effect => ({ t: 'removeCard', id });
 
-interface OptionDef {
-  label: string;
-  hint?: string;
-  effects: Effect[];
-  next?: string;
-  startConversation?: boolean;
-  end?: boolean;
-  requires?: (s: GameState) => boolean;
-}
-
-interface BeatDef {
-  id: string;
-  actor: ActorId;
-  day?: number | number[];
-  text: string | ((s: GameState) => string);
-  options: OptionDef[] | ((s: GameState) => OptionDef[]);
-  free?: boolean;
-  followUp?: boolean;
-  requires?: (s: GameState) => boolean;
-}
-
-export type { BeatDef, OptionDef };
-
-const cardDone = (s: GameState, id: string): boolean => {
-  const card = s.cards.find((x) => x.id === id);
-  return !!card && card.progress >= card.cost;
-};
-
-const hasCard = (s: GameState, id: string): boolean =>
-  s.cards.some((x) => x.id === id);
-
-export const BEATS: BeatDef[] = [
-  // ---------------------------------------------------------------- Monday
+export const WORK_OPTIONS: WorkOptionDef[] = [
   {
-    id: 'intro',
-    actor: 'dana',
-    day: 1,
-    free: true,
-    text: "Morning. Meridian Retail is coming to Wednesday's demo. Biggest renewal of the quarter. The AI triage needs to sing. You've got this.",
-    options: [
-      {
-        label: 'Open the office',
-        effects: [
-          log('Nadia is waving you over by the kitchen.', 'story'),
-          fl('intro_done'),
-        ],
-      },
-    ],
+    id: 'predictor-spike',
+    title: 'Spike the AI wait-time predictor',
+    owner: 'Priya',
+    summary:
+      'Find out what the predictor would actually take and what data it needs.',
+    days: 1,
+    effort: () => '1 day',
+    risk: () =>
+      'No demo progress; reveals the real effort and data dependency.',
+    unknown: (s) =>
+      s.facts.data_dependency
+        ? 'Needs historical turn-time data.'
+        : 'Data dependency unknown — talk to Priya.',
+    available: (s) => !s.flags.predictor_spiked && !s.flags.predictor_built,
+    resolve: () => ({
+      title: 'Predictor feasibility spike',
+      result:
+        'A convincing predictor demo takes two days. Reliable predictions need weeks and the group’s historical turn-time data. On current data it can repeat the bad-wait problem.',
+      effects: [
+        { t: 'fact', id: 'spike_finding' },
+        flag('predictor_spiked'),
+        log(
+          'The spike reveals that the predictor is a demo trick without better data.',
+          'story',
+        ),
+      ],
+    }),
   },
   {
-    id: 'nadia-d1',
-    actor: 'nadia',
-    day: 1,
-    text: "There you are. A few of my accounts say the AI triage is unusable — false positives everywhere. Meridian renews in three weeks. I need an answer today.",
-    options: [
-      {
-        label: 'How many accounts is that, exactly?',
-        hint: 'A number is a kind of truth.',
-        effects: [m('customer', -2), fl('asked_breadth')],
-        next: 'nadia-d1-numbers',
-      },
-      {
-        label: 'Which account is renewing?',
-        effects: [m('customer', 2), f('meridian_renewal')],
-        next: 'nadia-d1-numbers',
-      },
-      {
-        label: 'Send me the specifics. I will dig in today.',
-        effects: [
-          m('customer', 6),
-          c('investigate-fp'),
-          fl('nadia_tickets'),
-          log('Nadia forwards you 43 tickets. The subject lines all rhyme.', 'info'),
-        ],
-      },
-      {
-        label: 'I will get Priya on it.',
-        hint: 'A yes is a card.',
-        effects: [
-          m('customer', 8),
-          c('meridian-tuning'),
-          risk(6),
-          fl('promised_meridian_fix'),
-          log('You promised a Meridian fix. A card appears on the wall with a suspiciously wide estimate.', 'story'),
-        ],
-      },
-      {
-        label: 'That is not demo scope.',
-        effects: [
-          m('customer', -10),
-          risk(4),
-          fl('nadia_dismissed'),
-          log('Nadia nods, writes something down, and does not finish the sentence.', 'bad'),
-        ],
-      },
-    ],
+    id: 'waitlist-fix',
+    title: 'Fix the waitlist and quote logic',
+    owner: 'Priya',
+    summary: 'Make table state and wait quotes reliable on a busy night.',
+    days: 1,
+    effort: (s) =>
+      s.facts.eng_estimates ? '1 day' : 'Effort unknown — Priya can estimate.',
+    risk: () => 'One flagship, not forty locations. Needs safe demo data.',
+    unknown: (s) =>
+      s.facts.legal_safe_path
+        ? 'Use the synthetic demo set and Ruth’s sample-data label.'
+        : 'Demo data requirements unknown — talk to Ruth.',
+    available: (s) => !s.flags.waitlist_fixed,
+    resolve: () => ({
+      title: 'Waitlist and quote fix',
+      result:
+        'The waitlist respects table state and party size, so it stops quoting a table that is already seated. Front desk staff can mark a table seated or ready. It is not beautiful, but it works on the flagship’s data.',
+      effects: [
+        flag('waitlist_fixed'),
+        log('The waitlist fix is shipped.', 'good'),
+      ],
+    }),
   },
   {
-    id: 'nadia-d1-numbers',
-    actor: 'nadia',
-    day: 1,
-    followUp: true,
-    text: (s) =>
-      s.world.breadthCount <= 3
-        ? 'Three. Out of twelve. But they are the big ones — Meridian alone is a fifth of our revenue.'
-        : `It was three. Now it is ${s.world.breadthCount}. It is spreading. Meridian alone is a fifth of our revenue.`,
-    options: [
-      {
-        label: 'So it is a loud minority. What do the other nine say?',
+    id: 'predictor-build',
+    title: 'Build the AI predictor demo',
+    owner: 'Priya',
+    summary: 'A convincing demo model, not a reliable product.',
+    days: 2,
+    effort: (s) =>
+      s.facts.eng_estimates
+        ? '2 days demo-quality; weeks reliable'
+        : 'Effort unknown — Priya can estimate.',
+    risk: () =>
+      'Doesn’t fix the front desk’s problem. On synthetic data it is even less reliable.',
+    unknown: (s) =>
+      s.facts.data_dependency
+        ? 'Needs historical turn-time data.'
+        : 'Data dependency unknown — talk to Priya.',
+    available: (s) => !s.flags.predictor_built,
+    resolve: (s) => {
+      const next = (s.workProgress['predictor-build'] ?? 0) + 1;
+      const done = next >= 2;
+      return {
+        title: done ? 'AI predictor demo ready' : 'AI predictor demo started',
+        result: done
+          ? 'The predictor demo is ready. It looks impressive, but it is a demo model: it guesses. If the ops director asks why a table is quoted forty minutes when it is ready in ten, you will not have a good answer.'
+          : 'The predictor is half-built. It will look convincing, but it is still a demo model. One more day finishes it.',
         effects: [
-          f('breadth_checked'),
-          f('fp_concentrated'),
-          log('Most accounts are fine. The noisy flags cluster in Meridian\'s data format.', 'story'),
+          ...(done
+            ? [
+                flag('predictor_built'),
+                log('The predictor demo is ready.', 'good'),
+              ]
+            : [log('The predictor demo is half-built.', 'info')]),
         ],
-      },
-      {
-        label: 'Meridian is the renewal. That changes the priority.',
-        effects: [f('meridian_renewal'), m('customer', 2)],
-      },
-      {
-        label: 'Thanks. I will come back to you.',
-        effects: [],
-      },
-    ],
-  },
-  {
-    id: 'priya-d1',
-    actor: 'priya',
-    day: 1,
-    text: 'The demo? Yeah. It will be fine.',
-    options: [
-      {
-        label: 'What is on your screen?',
-        hint: 'The tell is the wall of red.',
-        effects: [
-          m('team', 4),
-          f('confidence_scores_broken'),
-          c('trust-fix'),
-          fl('priya_probed'),
-        ],
-        next: 'priya-d1-truth',
-      },
-      {
-        label: 'Can we ship by Wednesday?',
-        effects: [
-          m('team', -2),
-          risk(6),
-          fl('false_confidence'),
-          log('Priya says "sure" without looking away from the screen. Her jaw is tight.', 'bad'),
-        ],
-      },
-      {
-        label: 'What do you need from me?',
-        effects: [
-          m('team', 6),
-          f('confidence_scores_broken'),
-          c('trust-fix'),
-          fl('priya_probed'),
-        ],
-        next: 'priya-d1-truth',
-      },
-      {
-        label: 'I need the demo to look good.',
-        effects: [
-          m('team', -6),
-          risk(5),
-          fl('priya_disengaged'),
-          log('"Sure." She puts her headphones back on.', 'bad'),
-        ],
-      },
-    ],
-  },
-  {
-    id: 'priya-d1-truth',
-    actor: 'priya',
-    day: 1,
-    followUp: true,
-    text: "Confidence scores are broken for Meridian's data format. A proper fix is two days. I can hide it, or we can fix it and demo the honest version.",
-    options: [
-      {
-        label: 'Fix it. We demo the honest version.',
-        effects: [
-          m('team', 5),
-          fl('honest_demo'),
-          adv('trust-fix', 1),
-          log('Priya looks up properly for the first time this morning.', 'good'),
-        ],
-      },
-      {
-        label: 'Hide it. We fix it after Wednesday.',
-        effects: [
-          m('team', -3),
-          risk(10),
-          fl('hid_scores'),
-          log('You borrow against Wednesday.', 'bad'),
-        ],
-      },
-      {
-        label: 'Can you do both?',
-        effects: [
-          m('team', -5),
-          risk(6),
-          fl('overcommitted_eng'),
-          log('"Both." She says it like a question.', 'bad'),
-        ],
-      },
-    ],
-  },
-  {
-    id: 'tom-d1',
-    actor: 'tom',
-    day: 1,
-    text: 'The onboarding is a spreadsheet with a smile. Give me three weeks and I will make the first five minutes sing — guided setup, sample data, a moment of delight when their first alert fires.',
-    options: [
-      {
-        label: 'What is the smallest version that still makes it sing?',
-        hint: 'Negotiate with the craft, not against it.',
-        effects: [
-          fl('tom_negotiated'),
-          c('onboarding-slice'),
-          m('team', 4),
-          f('tom_value_density'),
-          log('Tom sketches a four-day version. It has one moment of delight, not five.', 'good'),
-        ],
-      },
-      {
-        label: 'Three weeks. Let us do it right.',
-        effects: [
-          fl('tom_vision_approved'),
-          c('onboarding-vision'),
-          m('team', 8),
-          log('Tom is thrilled. The board is now carrying a three-week bet into a Wednesday demo.', 'story'),
-        ],
-      },
-      {
-        label: 'Just fix the confusing button.',
-        effects: [
-          fl('tom_overridden'),
-          c('onboarding-min'),
-          m('team', -6),
-          debt(10),
-          log('"Right. The button." Tom closes his notebook.', 'bad'),
-        ],
-      },
-      {
-        label: 'Show me a one-day prototype and we will decide.',
-        effects: [fl('tom_spike')],
-        next: 'tom-d1-spike',
-      },
-      {
-        label: 'Not this week. Next quarter.',
-        effects: [
-          fl('tom_deferred'),
-          m('team', -4),
-          debt(6),
-          log('Tom nods. The whiteboard stays covered.', 'bad'),
-        ],
-      },
-    ],
-  },
-  {
-    id: 'tom-d1-spike',
-    actor: 'tom',
-    day: 1,
-    followUp: true,
-    text: (s) =>
-      s.world.visionWorthIt
-        ? 'The prototype works. But the magic is in the two weeks I would cut — the guided setup is what actually changes behaviour. The slice gets maybe half the value.'
-        : 'The prototype makes the sample-data moment work. The full vision is still three weeks. But this slice gets eighty percent of the feeling.',
-    options: [
-      {
-        label: 'Then let us do the slice.',
-        effects: [
-          fl('tom_negotiated'),
-          c('onboarding-slice'),
-          m('team', 5),
-          f('tom_value_density'),
-        ],
-      },
-      {
-        label: 'Approve the vision.',
-        effects: [
-          fl('tom_vision_approved'),
-          c('onboarding-vision'),
-          m('team', 8),
-          log('Tom goes back to the big sketch, happier and three weeks poorer.', 'story'),
-        ],
-      },
-      {
-        label: 'Just fix the button.',
-        effects: [
-          fl('tom_overridden'),
-          c('onboarding-min'),
-          m('team', -6),
-          debt(10),
-        ],
-      },
-    ],
-  },
-  {
-    id: 'iris-d1',
-    actor: 'iris',
-    day: 1,
-    text: "You want a number for 'trustworthy.' Trustworthy to whom? The model's average confidence is 0.6. That number means nothing without a frame.",
-    options: [
-      {
-        label: 'What would make a store manager trust a flag?',
-        effects: [
-          f('metric_definition'),
-          m('exec', 3),
-          log('Iris writes one sentence on the glass: "They can act without checking twice."', 'good'),
-        ],
-      },
-      {
-        label: 'Pull the false-positive rate by account.',
-        effects: [
-          f('fp_by_account'),
-          f('breadth_checked'),
-          m('team', 3),
-          fl('iris_data'),
-          log('Iris pulls the data. The problem is real, and it is concentrated.', 'story'),
-        ],
-      },
-      {
-        label: 'Just give me a number for the demo.',
-        effects: [
-          f('metric_theater'),
-          m('exec', 4),
-          m('team', -4),
-          risk(5),
-          log('Iris gives you a number. It is technically true and completely useless.', 'bad'),
-        ],
-      },
-      {
-        label: 'Is onboarding or AI accuracy the bigger churn driver?',
-        effects: [
-          f('onboarding_churn_driver'),
-          fl('onboarding_is_key'),
-          m('team', 2),
-          log('"Onboarding," Iris says, without hesitating. "They stopped opening the alerts."', 'story'),
-        ],
-      },
-    ],
-  },
-  {
-    id: 'marcus-d1',
-    actor: 'marcus',
-    day: 1,
-    text: "Meridian's coming Wednesday. If I can tell them SSO is on the roadmap, they will renew. Can I?",
-    options: [
-      {
-        label: 'Yes. Tell them it is coming.',
-        effects: [
-          fl('overpromised'),
-          c('sso-promise'),
-          m('exec', 8),
-          risk(8),
-          log('Marcus grins. Somewhere, Priya gets a new card she did not ask for.', 'bad'),
-        ],
-      },
-      {
-        label: 'No. We are not promising dates we cannot hit.',
-        effects: [
-          m('exec', -8),
-          m('team', 4),
-          fl('said_no_sales'),
-          log('Marcus blinks. "Okay. I will sell what we have."', 'info'),
-        ],
-      },
-      {
-        label: 'What does Meridian actually need to renew?',
-        effects: [
-          f('meridian_real_need'),
-          m('customer', 4),
-          log('"Honestly? Their teams stopped using it. SSO is just the thing they asked for."', 'story'),
-        ],
-      },
-      {
-        label: 'I will get back to you after I talk to Priya.',
-        effects: [fl('marcus_waiting'), m('exec', -2)],
-      },
-    ],
-  },
-  {
-    id: 'ruth-d1',
-    actor: 'ruth',
-    day: [1, 2],
-    text: "The demo dataset includes Meridian's live incident reports. We cannot show that without written consent or anonymisation. Which are we doing?",
-    options: [
-      {
-        label: 'Anonymise it. I will take the block.',
-        effects: [
-          c('privacy-anonymize'),
-          risk(-5),
-          m('exec', 3),
-          fl('privacy_handled'),
-          log('Ruth sends you a one-page checklist. It is shorter than you feared.', 'good'),
-        ],
-      },
-      {
-        label: "Meridian's coming. They will be fine with it.",
-        effects: [
-          risk(20),
-          fl('privacy_ignored'),
-          log('Ruth looks at you for a long second, then writes something down.', 'bad'),
-        ],
-      },
-      {
-        label: 'Ask Meridian for written consent.',
-        effects: [
-          fl('consent_requested'),
-          risk(8),
-          m('customer', 2),
-          log('The request goes out. Legal teams are not known for same-day replies.', 'info'),
-        ],
-      },
-      {
-        label: 'Use synthetic data for the demo.',
-        effects: [
-          c('synthetic-data'),
-          risk(-8),
-          m('exec', 2),
-          fl('synthetic'),
-          log('Ruth relaxes by about two percent.', 'good'),
-        ],
-      },
-    ],
-  },
-
-  // ---------------------------------------------------------------- Tuesday
-  {
-    id: 'dana-d2',
-    actor: 'dana',
-    day: 2,
-    free: true,
-    text: 'Meridian confirmed for Wednesday. Board pre-read due today at 5. Keep it tight. And the room wants the onboarding story — that is where the renewal risk is.',
-    options: [
-      {
-        label: 'On it.',
-        effects: [
-          c('board-preread'),
-          f('onboarding_is_key'),
-          log('A board pre-read card slides onto the wall. It is due at 5pm.', 'story'),
-        ],
-      },
-    ],
-  },
-  {
-    id: 'nadia-d2',
-    actor: 'nadia',
-    day: 2,
-    text: (s) => {
-      if (hasCard(s, 'meridian-tuning') && !cardDone(s, 'meridian-tuning')) {
-        return "Meridian's renewal call is tomorrow. Please tell me we have something.";
-      }
-      if (s.flags.nadia_dismissed) {
-        return 'I know you are busy. I just need to know whether to tell Meridian to expect anything.';
-      }
-      if (s.facts.breadth_checked) {
-        return 'I know it is not all twelve. But Meridian pays the bills. What can I tell them?';
-      }
-      return 'Any progress? Meridian is getting nervous, and my renewal call is tomorrow.';
-    },
-    options: (s) => {
-      const opts: OptionDef[] = [
-        {
-          label: 'We are fixing the root cause, not just Meridian.',
-          effects: [
-            m('customer', 5),
-            m('team', 3),
-            fl('nadia_loop'),
-            log('Nadia exhales. "Okay. That is a story I can sell."', 'good'),
-          ],
-        },
-        {
-          label: 'I am prioritising the demo. Meridian can wait.',
-          effects: [
-            m('customer', -8),
-            risk(5),
-            log('Nadia stops taking notes.', 'bad'),
-          ],
-        },
-      ];
-      if (hasCard(s, 'onboarding-slice')) {
-        opts.push({
-          label: 'Come to demo prep. See the onboarding story yourself.',
-          effects: [
-            m('customer', 6),
-            adv('onboarding-slice', 1),
-            log('Nadia brings coffee. She even laughs at one of Tom\'s jokes.', 'good'),
-          ],
-        });
-      }
-      if (hasCard(s, 'meridian-tuning') && !cardDone(s, 'meridian-tuning')) {
-        opts.push({
-          label: 'The bespoke tuning is almost done.',
-          effects: [
-            adv('meridian-tuning', 1),
-            m('customer', 4),
-            risk(5),
-            log('You buy the renewal conversation one more day.', 'info'),
-          ],
-        });
-      }
-      opts.push({
-        label: 'I need more time.',
-        effects: [m('customer', -6), risk(3)],
-      });
-      return opts;
+        progress: { id: 'predictor-build', amount: 1 },
+      };
     },
   },
   {
-    id: 'priya-d2',
-    actor: 'priya',
-    day: 2,
-    text: (s) => {
-      if (hasCard(s, 'trust-fix') && !cardDone(s, 'trust-fix')) {
-        return 'I am blocked. Do I keep fixing the scores, or do I build the demo on the old model?';
-      }
-      if (cardDone(s, 'trust-fix')) {
-        return 'The scores are fixed. The demo can be honest. We have one day to make it land.';
-      }
-      return 'The demo is going to be held together with tape. What do you want me to protect?';
-    },
-    options: (s) => {
-      const opts: OptionDef[] = [];
-      if (hasCard(s, 'trust-fix') && !cardDone(s, 'trust-fix')) {
-        opts.push({
-          label: 'Fix the scores. We demo the honest version.',
-          effects: [
-            adv('trust-fix', 2),
-            m('team', 6),
-            fl('honest_demo'),
-            log('Priya turns back to the screen with something like relief.', 'good'),
-          ],
-        });
-        opts.push({
-          label: 'Old model. Make the demo flashy.',
-          effects: [
-            risk(15),
-            m('team', -4),
-            fl('flashy'),
-            log('"Flashy." Priya writes it on a sticky note and sticks it to the monitor.', 'bad'),
-          ],
-        });
-      }
-      opts.push({
-        label: 'What would you do?',
-        effects: [
-          c('trust-fix'),
-          m('team', 8),
-          f('priya_advice'),
-          adv('trust-fix', 1),
-          log('"Fix the scores. Demo the honest version. I will make it land."', 'story'),
-        ],
-      });
-      opts.push({
-        label: 'Both. You are brilliant.',
-        effects: [
-          m('team', -6),
-          risk(8),
-          log('Priya laughs, once, without humour.', 'bad'),
-        ],
-      });
-      opts.push({
-        label: 'Protect the demo. Whatever it takes.',
-        effects: [risk(6), m('team', 2)],
-      });
-      return opts;
-    },
+    id: 'demo-data',
+    title: 'Build a safe synthetic demo dataset',
+    owner: 'Priya / you',
+    summary:
+      'Fake guests, fake numbers, a visible sample-data label, a test phone.',
+    days: 0.5,
+    effort: () => 'Half a day',
+    risk: () => 'Legal-safe; doesn’t fix the product.',
+    unknown: (s) =>
+      s.facts.legal_safe_path
+        ? 'Ruth can review it before the demo.'
+        : 'Legal requirements unknown — talk to Ruth.',
+    available: (s) => !s.flags.demo_data_safe,
+    resolve: (s) => ({
+      title: 'Synthetic demo dataset',
+      result:
+        'The demo runs on synthetic reservations: fake names, fake phone numbers, a visible sample-data label, and a test phone for any text.',
+      effects: [
+        flag('demo_data_safe'),
+        ...(s.facts.legal_safe_path && !s.flags.legal_ignored
+          ? [flag('legal_review')]
+          : []),
+        log('The synthetic demo dataset is ready.', 'good'),
+      ],
+    }),
   },
   {
-    id: 'tom-d2',
-    actor: 'tom',
-    day: 2,
-    text: (s) => {
-      if (s.flags.tom_vision_approved) {
-        return 'We are two weeks into a three-week build. It is beautiful. We are not going to make Wednesday.';
-      }
-      if (s.flags.tom_negotiated) {
-        return 'The slice is good. One more block and it sings.';
-      }
-      if (s.flags.tom_overridden) {
-        return 'The button is fixed. It is fine.';
-      }
-      if (s.flags.tom_deferred) {
-        return 'I saw the board. It is fine. I am working on something else.';
-      }
-      return 'The onboarding story is the only human thing in this demo. Do you want it or not?';
-    },
-    options: (s) => {
-      if (s.flags.tom_vision_approved) {
-        return [
-          {
-            label: 'Cut it to the slice now.',
-            effects: [
-              rm('onboarding-vision'),
-              c('onboarding-slice'),
-              m('team', -4),
-              fl('tom_cut_late'),
-              log('Tom deletes two weeks of work without saying anything. Then he starts on the slice.', 'bad'),
-            ],
-          },
-          {
-            label: 'Push the demo to show the vision.',
-            effects: [
-              risk(15),
-              m('exec', 5),
-              fl('pushed_demo'),
-              log('You move the demo to the edge of the cliff and hope.', 'bad'),
-            ],
-          },
-          {
-            label: 'Ship what is done.',
-            effects: [
-              adv('onboarding-vision', 1),
-              fl('half_vision'),
-              log('Half a vision is still a vision. It is also half a demo.', 'info'),
-            ],
-          },
-        ];
-      }
-      if (s.flags.tom_negotiated) {
-        return [
-          {
-            label: 'Take the block. Make it sing.',
-            effects: [
-              adv('onboarding-slice', 1),
-              m('team', 4),
-              log('Tom puts on headphones and disappears into the flow.', 'good'),
-            ],
-          },
-          {
-            label: 'It is good enough. Protect the rest of the board.',
-            effects: [m('team', -2)],
-          },
-          {
-            label: 'Can you also make the AI screen prettier?',
-            effects: [m('team', -5), debt(5), log('Tom says yes. Tom is not a machine.', 'bad')],
-          },
-        ];
-      }
-      if (s.flags.tom_overridden) {
-        return [
-          {
-            label: 'I am sorry. Show me what you would do with one block.',
-            effects: [
-              m('team', 5),
-              c('onboarding-slice'),
-              fl('tom_negotiated'),
-              log('Tom hesitates, then uncovers the whiteboard.', 'good'),
-            ],
-          },
-          {
-            label: 'Keep it moving.',
-            effects: [debt(8), m('team', -3), log('Tom goes back to the button.', 'bad')],
-          },
-        ];
-      }
-      return [
-        {
-          label: 'Find one block for the sample-data moment.',
-          effects: [
-            m('team', 5),
-            c('onboarding-min'),
-            fl('tom_negotiated'),
-            log('Tom finds a corner of the flow where a small moment can live.', 'good'),
-          ],
-        },
-        {
-          label: 'Not this week. I am sorry.',
-          effects: [m('team', -5), debt(5)],
-        },
-      ];
-    },
-  },
-  {
-    id: 'iris-d2',
-    actor: 'iris',
-    day: 2,
-    text: "Meridian's usage is down 22% since the flags got noisy. That is not an accuracy problem anymore. That is trust. Their teams stopped opening the alerts.",
-    options: [
-      {
-        label: 'So onboarding is the real story?',
-        effects: [
-          f('onboarding_churn_driver'),
-          fl('onboarding_is_key'),
-          m('team', 3),
-          log('"The story is that they stopped believing us," Iris says. "That is a product problem."', 'story'),
-        ],
-      },
-      {
-        label: 'Can we prove it in the demo?',
-        effects: [
-          f('onboarding_churn_driver'),
-          adv('onboarding-slice', 1),
-          m('exec', 3),
-          log('Iris builds one chart that makes the room go quiet.', 'good'),
-        ],
-      },
-      {
-        label: 'Keep it out of the board pack.',
-        effects: [m('exec', 2), risk(5), m('team', -3), log('You bury the one number that mattered.', 'bad')],
-      },
-      {
-        label: 'What would change your mind?',
-        effects: [
-          f('metric_definition'),
-          m('team', 4),
-          log('"A store manager using it twice without calling support."', 'good'),
-        ],
-      },
-    ],
-  },
-  {
-    id: 'marcus-d2',
-    actor: 'marcus',
-    day: 2,
-    text: (s) =>
-      s.flags.overpromised
-        ? 'I told Meridian SSO is coming. They are asking for a date. Can we hold end of quarter?'
-        : 'Fine. I will sell what we have. But the demo needs a story.',
-    options: (s) => {
-      if (s.flags.overpromised) {
-        return [
-          {
-            label: 'Yes. End of quarter.',
-            effects: [
-              risk(10),
-              m('exec', 5),
-              log('Another promise lands on Priya\'s desk.', 'bad'),
-            ],
-          },
-          {
-            label: 'I need to walk it back.',
-            effects: [
-              m('exec', -8),
-              m('team', 4),
-              fl('walked_back'),
-              log('Marcus is furious for eight minutes, then relieved.', 'info'),
-            ],
-          },
-          {
-            label: 'Show them the roadmap at the demo. No dates.',
-            effects: [m('exec', 2), fl('roadmap_story')],
-          },
-        ];
-      }
-      return [
-        {
-          label: 'It has one: trust.',
-          effects: [m('exec', 4), fl('trust_story')],
-        },
-        {
-          label: 'We will show the onboarding slice.',
-          effects: hasCard(s, 'onboarding-slice')
-            ? [m('exec', 4), adv('onboarding-slice', 1)]
-            : [m('exec', -2)],
-        },
-        {
-          label: 'Just be honest.',
-          effects: [m('exec', 2), m('team', 2)],
-        },
-      ];
-    },
-  },
-  {
-    id: 'ruth-d2',
-    actor: 'ruth',
-    day: 2,
-    text: (s) => {
-      if (s.flags.privacy_ignored && !s.flags.privacy_fixed) {
-        return 'Legal saw the demo script. We need to anonymise, or we cannot show it. This is not a maybe.';
-      }
-      if (s.flags.consent_requested && !s.flags.consent_granted) {
-        return s.world.consentArrives
-          ? "Meridian's legal team replied. They will consent if we do not show store names."
-          : "Meridian's legal team is still deciding. We cannot wait. Anonymise, pull the data, or accept the risk.";
-      }
-      return 'Good. The synthetic data needs a one-line disclaimer. I will send it over.';
-    },
-    options: (s) => {
-      if (s.flags.privacy_ignored && !s.flags.privacy_fixed) {
-        return [
-          {
-            label: 'Do it now. Take the block.',
-            effects: [
-              c('privacy-anonymize'),
-              risk(-8),
-              m('exec', -5),
-              fl('privacy_fixed'),
-              log('The demo data becomes anonymous. It also becomes tomorrow\'s problem.', 'good'),
-            ],
-          },
-          {
-            label: 'We will blur the names.',
-            effects: [risk(8), fl('half_privacy'), log('Ruth does not consider that anonymisation.', 'bad')],
-          },
-          {
-            label: 'Pull the dataset. We will demo without it.',
-            effects: [risk(-10), m('exec', -8), fl('no_data'), log('The demo gets safer and thinner.', 'info')],
-          },
-        ];
-      }
-      if (s.flags.consent_requested && !s.flags.consent_granted) {
-        if (s.world.consentArrives) {
-          return [
-            {
-              label: 'Great. No store names.',
-              effects: [
-                f('consent_granted'),
-                fl('consent_granted'),
-                risk(-10),
-                m('customer', 4),
-                log('Legal consent arrives with a condition you can live with.', 'good'),
-              ],
-            },
-            {
-              label: 'We need the store names for the story.',
-              effects: [risk(6), m('exec', 2), log('Ruth says no. You do it anyway.', 'bad')],
-            },
-          ];
-        }
-        return [
-          {
-            label: 'Do not wait. Anonymise it now.',
-            effects: [
-              c('privacy-anonymize'),
-              risk(-5),
-              m('exec', -3),
-              fl('privacy_fixed'),
-              log('Ruth starts the anonymisation herself. The clock is the enemy now.', 'good'),
-            ],
-          },
-          {
-            label: 'Pull the dataset. No live data in the demo.',
-            effects: [risk(-10), m('exec', -8), fl('no_data'), log('The demo gets safer and thinner.', 'info')],
-          },
-          {
-            label: 'Proceed and hope consent lands in time.',
-            effects: [risk(12), log('You put the live data on the demo machine. Ruth sees you do it.', 'bad')],
-          },
-        ];
-      }
-      return [
-        {
-          label: 'Send it over.',
-          effects: [risk(-4), m('exec', 2)],
-        },
-        {
-          label: 'Do we really need the disclaimer?',
-          effects: [risk(4), log('Ruth forwards the same email, with the relevant line highlighted.', 'bad')],
-        },
-      ];
-    },
-  },
-
-  // ---------------------------------------------------------------- Wednesday
-  {
-    id: 'ruth-d3',
-    actor: 'ruth',
-    day: 3,
-    text: (s) => {
-      if (s.flags.consent_requested && !s.flags.consent_granted) {
-        return s.world.consentArrives
-          ? 'Meridian signed. No store names, but you can show the workflow. I need to know you will actually remove them.'
-          : 'Meridian has not signed. We are out of time. Pull the live data or I will.';
-      }
-      if (s.flags.privacy_ignored && !s.flags.privacy_fixed) {
-        return 'The demo is still using live customer data. I need an answer before 4:30.';
-      }
-      return 'One last check before the room fills up. Is the demo data clean?';
-    },
-    options: (s) => {
-      if (s.flags.consent_requested && !s.flags.consent_granted && s.world.consentArrives) {
-        return [
-          {
-            label: 'Yes. No store names. I will say it on stage.',
-            effects: [
-              f('consent_granted'),
-              fl('consent_granted'),
-              risk(-10),
-              m('customer', 4),
-              log('Ruth exhales. "Then we are fine."', 'good'),
-            ],
-          },
-          {
-            label: 'We need the store names for the story.',
-            effects: [risk(10), log('Ruth says no. The room will hear about it later.', 'bad')],
-          },
-        ];
-      }
-      if (s.flags.consent_requested && !s.flags.consent_granted) {
-        return [
-          {
-            label: 'Pull the live data. We will demo the workflow.',
-            effects: [
-              risk(-10),
-              m('exec', -8),
-              fl('no_data'),
-              log('The demo gets safer and thinner.', 'info'),
-            ],
-          },
-          {
-            label: 'Anonymise it now. Take the block.',
-            effects: [
-              c('privacy-anonymize'),
-              adv('privacy-anonymize', 1),
-              risk(-5),
-              fl('privacy_fixed'),
-              log('Ruth starts the anonymisation. The clock is the enemy now.', 'good'),
-            ],
-          },
-          {
-            label: 'Proceed. We are out of options.',
-            effects: [risk(12), log('Ruth writes something down and leaves the room.', 'bad')],
-          },
-        ];
-      }
-      if (s.flags.privacy_ignored && !s.flags.privacy_fixed) {
-        return [
-          {
-            label: 'Anonymise it now.',
-            effects: [
-              c('privacy-anonymize'),
-              adv('privacy-anonymize', 1),
-              risk(-8),
-              fl('privacy_fixed'),
-              log('Ruth takes the laptop without asking.', 'good'),
-            ],
-          },
-          {
-            label: 'It is fine. Meridian is in the room.',
-            effects: [risk(8), log('Ruth does not blink.', 'bad')],
-          },
-        ];
-      }
-      return [
-        {
-          label: 'It is clean. Thank you for asking.',
-          effects: [risk(-4), m('exec', 2)],
-        },
-        {
-          label: 'Define clean.',
-          effects: [risk(2), log('Ruth gives you a definition with four clauses.', 'info')],
-        },
-      ];
-    },
-  },
-  {
-    id: 'dana-d3',
-    actor: 'dana',
-    day: 3,
-    free: true,
-    text: (s) =>
-      s.risk > 45 || s.flags.privacy_ignored
-        ? 'Demo at 4:30. Meridian is here. Also — Customer Success is fielding a false-positive complaint from one of their stores. Handle it before the room fills up.'
-        : "Demo at 4:30. Meridian's team is here. Do not wing it.",
-    options: [
-      {
-        label: 'Let us go.',
-        effects: [log('The office is unusually quiet.', 'story')],
-      },
-    ],
-  },
-  {
-    id: 'nadia-d3',
-    actor: 'nadia',
-    day: 3,
-    text: (s) =>
-      cardDone(s, 'trust-fix') || cardDone(s, 'onboarding-slice')
-        ? "Meridian's VP is in the room. If you mention the false positives, you had better have the fix. Do you?"
-        : "Meridian's VP is in the room. Please do not mention the false positives unless you have something to show.",
-    options: (s) => {
-      const opts: OptionDef[] = [
-        {
-          label: 'We fixed the scores. We are showing the honest version.',
-          effects: cardDone(s, 'trust-fix')
-            ? [m('customer', 5), fl('nadia_reassured'), log('Nadia nods and lets go of her coffee cup.', 'good')]
-            : [m('customer', -5), log('Nadia\'s face says: we did not fix the scores.', 'bad')],
-        },
-        {
-          label: 'We are leading with onboarding.',
-          effects: hasCard(s, 'onboarding-slice')
-            ? [m('customer', 4), log('"Good. That is the thing they actually feel."', 'good')]
-            : [m('customer', -2)],
-        },
-        {
-          label: 'Trust me.',
-          effects: [],
-        },
-        {
-          label: 'Keep them away from the AI slide.',
-          effects: [risk(5), m('customer', -3), log('Nadia starts rearranging the seating chart.', 'bad')],
-        },
-      ];
-      return opts;
-    },
-  },
-  {
-    id: 'priya-d3',
-    actor: 'priya',
-    day: 3,
-    text: (s) =>
-      cardDone(s, 'trust-fix')
-        ? 'We are ready. The fallback works. If the live demo breaks, I can switch to the recording.'
-        : 'It is going to be interesting.',
-    options: (s) => {
-      if (cardDone(s, 'trust-fix')) {
-        return [
-          {
-            label: 'Use the live version.',
-            effects: [m('exec', 5), risk(3), fl('demo_live'), log('Priya opens the demo build. It loads. Nobody cheers yet.', 'info')],
-          },
-          {
-            label: 'Use the recording if anything wobbles.',
-            effects: [risk(-8), m('exec', 2), fl('demo_safe'), log('Priya has the recording ready in a second tab.', 'good')],
-          },
-        ];
-      }
-      return [
-        {
-          label: 'Just get through it.',
-          effects: [risk(5), fl('demo_tape')],
-        },
-        {
-          label: 'Show the old model. Make it flashy.',
-          effects: [risk(10), m('exec', 3), fl('demo_flashy')],
-        },
-        {
-          label: 'Be honest. Show the plan.',
-          effects: [m('customer', 4), m('exec', -4), fl('demo_plan')],
-        },
-      ];
-    },
-  },
-  {
-    id: 'tom-d3',
-    actor: 'tom',
-    day: 3,
-    text: (s) =>
-      s.flags.tom_cold
-        ? 'It is fine.'
-        : s.flags.tom_vision_approved
-          ? 'We have something beautiful and half-finished. Do not oversell it.'
-          : 'Watch their faces at the sample-data moment. That is the bit that makes it feel like their store.',
-    options: [
-      {
-        label: 'Stay close to the demo. I might need you.',
-        effects: [m('team', 4), fl('tom_demo_ready'), log('Tom stands by the wall, bouncing slightly on his heels.', 'good')],
-      },
-      {
-        label: 'Watch the room. Tell me what you see.',
-        effects: [f('metric_definition'), m('team', 3), fl('tom_demo_ready')],
-      },
-    ],
-  },
-  {
-    id: 'iris-d3',
-    actor: 'iris',
-    day: 3,
-    text: (s) =>
-      s.facts.onboarding_churn_driver
-        ? 'The chart is ready. It says what you think it says. Do you want the honest version or the flattering one?'
-        : 'I have five numbers and no story. Pick one.',
-    options: [
-      {
-        label: 'The honest version.',
-        effects: [m('customer', 4), m('exec', 2), fl('iris_honest'), log('Iris sends one slide. It is the only one you will need.', 'good')],
-      },
-      {
-        label: 'The flattering one.',
-        effects: [m('exec', 4), risk(5), fl('metric_theater'), log('The chart is beautiful. It is also a small lie.', 'bad')],
-      },
-      {
-        label: 'No chart. Tell the story.',
-        effects: [m('team', 3), fl('story_demo')],
-      },
-    ],
-  },
-  {
-    id: 'marcus-d3',
-    actor: 'marcus',
-    day: 3,
-    text: (s) =>
-      s.flags.overpromised && !s.flags.walked_back
-        ? 'End of quarter. You promised. I am holding you to it in the room.'
-        : 'I brought Meridian. Do not make me regret it.',
-    options: [
-      {
-        label: 'We are ready.',
-        effects: [m('exec', 3)],
-      },
-      {
-        label: 'Let me do the talking.',
-        effects: [m('exec', -2), m('team', 2), fl('pm_talks')],
-      },
-      {
-        label: 'If they ask about SSO, follow my lead.',
-        effects: [m('exec', -3), fl('sso_redirect')],
-      },
-    ],
+    id: 'portfolio-case',
+    title: 'Build a forty-location no-show and table-turn slide',
+    owner: 'Iris',
+    days: 0.5,
+    summary:
+      'Iris pulls no-show and table-turn numbers for all forty Cedar & Salt locations and puts them on one renewal slide. It is the evidence that turns a flagship pilot into a forty-location renewal conversation.',
+    effort: () => 'Half a day',
+    risk: () =>
+      'No product change. It changes the size of the renewal conversation, not the product.',
+    unknown: (s) =>
+      s.facts.portfolio_data
+        ? 'Iris has the group numbers; build the slide.'
+        : 'Whether Iris can get all forty locations’ numbers is unknown.',
+    available: (s) => !!s.facts.portfolio_insight && !s.flags.portfolio_case,
+    lockedReason: () => 'Talk to Iris first to unlock this work.',
+    resolve: () => ({
+      title: 'Forty-location no-show and table-turn slide',
+      result:
+        'Iris sends one slide: flagship no-shows are 18%, the group is 6%, and table turns are down 11% at the flagship. It frames the renewal as a forty-location revenue problem, not a flagship one.',
+      effects: [
+        flag('portfolio_case'),
+        log(
+          'The forty-location no-show and table-turn slide is ready.',
+          'good',
+        ),
+      ],
+    }),
   },
 ];
 
-export function getBeatForActor(s: GameState, actor: ActorId): BeatDef | null {
-  for (const beat of BEATS) {
-    if (beat.actor !== actor) continue;
-    if (beat.followUp) continue;
-    if (s.usedBeats[beat.id]) continue;
-    if (beat.day !== undefined) {
-      const days = Array.isArray(beat.day) ? beat.day : [beat.day];
-      if (!days.includes(s.day)) continue;
-    }
-    if (beat.requires && !beat.requires(s)) continue;
-    return beat;
-  }
-  return null;
+export interface FramingDef {
+  id: string;
+  title: string;
+  label: string;
+  tradeoff: string;
 }
 
-export function getBeatById(id: string): BeatDef | null {
-  return BEATS.find((b) => b.id === id) ?? null;
-}
+export const DEMO_FRAMINGS: FramingDef[] = [
+  {
+    id: 'host-first',
+    title: 'Open with the front desk fix',
+    label: 'Front desk first',
+    tradeoff: 'Proves the product works. Risks the buyer’s AI wow.',
+  },
+  {
+    id: 'vision-first',
+    title: 'Open with the AI vision',
+    label: 'Vision-first',
+    tradeoff:
+      'Pleases the buyer. Risks looking like slideware if the fix is not shown.',
+  },
+  {
+    id: 'problem-first',
+    title: 'Open with Friday night',
+    label: 'Problem-first',
+    tradeoff:
+      'Honest and human. Risks making the room uncomfortable before the fix.',
+  },
+];

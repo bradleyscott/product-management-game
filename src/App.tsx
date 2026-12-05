@@ -1,29 +1,37 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   createGame,
-  getNextHint,
-  getWip,
+  getBeatForActor,
+  getWorkOptions,
   hasNewBeat,
   performAction,
 } from './engine/game';
-import { FACT_INFO } from './engine/content';
 import { loadGame, saveGame } from './engine/save';
-import type {
-  Action,
-  Column,
-  GameState,
-  Meter,
-  Pending,
-  Tone,
-} from './engine/types';
-import { OfficeScene } from './game/OfficeScene';
+import type { Action, ActorId, GameState } from './engine/types';
+import { OfficeScene, type Ambience } from './game/OfficeScene';
+import { ACTORS, getPlayerAvatar } from './engine/content';
+import { Briefing } from './ui/Briefing';
+import { CharacterSelect } from './ui/CharacterSelect';
+import { CompanyBrief } from './ui/CompanyBrief';
+import { Response } from './ui/Response';
+import { PeopleHub } from './ui/PeopleHub';
 import { Dialogue } from './ui/Dialogue';
-import { Hud } from './ui/Hud';
-import { Board } from './ui/Board';
-import { Notebook } from './ui/Notebook';
+import { Debrief } from './ui/Debrief';
+import { WorkCommitment } from './ui/WorkCommitment';
+import { Recap } from './ui/Recap';
+import { Demo } from './ui/Demo';
+import { DemoArrival } from './ui/DemoArrival';
 import { Ending } from './ui/Ending';
-import { Debrief, type DebriefData, type DebriefDelta } from './ui/Debrief';
-import { ToastStack, type ToastItem } from './ui/ToastStack';
+import { Interlude } from './ui/Interlude';
+import { PhaseTransition } from './ui/PhaseTransition';
+import { Help } from './ui/Help';
+import { SoundProvider, SoundToggle } from './ui/Sound';
+import {
+  playSfx,
+  primeAudio,
+  setAmbience,
+  setSoundEnabled as applySoundEnabled,
+} from './ui/audio';
 
 function getUrlSeed(): number | null {
   const raw = new URLSearchParams(window.location.search).get('seed');
@@ -43,187 +51,249 @@ function initGame(): GameState {
   return createGame(urlSeed ?? randomSeed());
 }
 
-const METER_LABELS: Record<Meter, string> = {
-  team: 'TEAM',
-  customer: 'CUSTOMER',
-  exec: 'EXEC',
-  energy: 'ENERGY',
-};
-
-function buildDebrief(
-  start: GameState,
-  end: GameState,
-  cancelled: boolean,
-): DebriefData | null {
-  if (end.ended) return null;
-  const pending = start.pending;
-  if (
-    !pending ||
-    pending.slack ||
-    pending.id === 'intro' ||
-    pending.id.startsWith('nothing-') ||
-    pending.id.startsWith('greet-')
-  ) {
-    return null;
-  }
-
-  const deltas: DebriefDelta[] = [];
-  const addDelta = (label: string, diff: number, invert = false) => {
-    if (diff === 0) return;
-    const good = invert ? diff < 0 : diff > 0;
-    deltas.push({
-      label,
-      value: `${diff > 0 ? '+' : '−'}${Math.abs(diff)}`,
-      tone: good ? 'good' : 'bad',
-    });
-  };
-
-  for (const key of ['team', 'customer', 'exec', 'energy'] as const) {
-    addDelta(METER_LABELS[key], end.meters[key] - start.meters[key]);
-  }
-  addDelta('RISK', end.risk - start.risk, true);
-  addDelta('DEBT', end.designDebt - start.designDebt, true);
-
-  const cards = end.cards
-    .filter((c) => !start.cards.some((old) => old.id === c.id))
-    .map((c) => c.title);
-  const removedCards = start.cards
-    .filter((c) => !end.cards.some((next) => next.id === c.id))
-    .map((c) => c.title);
-  const facts = Object.keys(end.facts)
-    .filter((id) => !start.facts[id] && FACT_INFO[id])
-    .map((id) => FACT_INFO[id].title);
-
-  return {
-    speaker: pending.speaker,
-    cancelled,
-    dayEnded: end.day !== start.day,
-    deltas,
-    cards,
-    removedCards,
-    facts,
-    next: getNextHint(end),
-  };
-}
-
 function reducer(state: GameState, action: Action): GameState {
-  if (action.type === 'reset') return createGame(action.seed);
+  if (action.type === 'restart') return createGame(action.seed);
   return performAction(state, action);
 }
 
-let toastId = 1;
+type InterludeState = { target: ActorId | 'board' | 'meeting'; label: string };
+
+interface StageFocus {
+  target: { x: number; z: number; y?: number };
+  zoom: number;
+}
+
+function getStageFocus(state: GameState): StageFocus | null {
+  const actorFocus = (actor: ActorId, zoom: number): StageFocus => {
+    const spawn = ACTORS[actor].spawn;
+    return { target: { x: spawn[0], y: 1.05, z: spawn[1] }, zoom };
+  };
+
+  if (state.phase === 'brief') {
+    return { target: { x: 5.2, y: 1.05, z: 3.8 }, zoom: 2.5 };
+  }
+  if (state.phase === 'dialogue' && state.pending) {
+    return actorFocus(state.pending.actor, 2.8);
+  }
+  if (state.phase === 'response' && state.response) {
+    return actorFocus(state.response.actor, 2.8);
+  }
+  if (state.phase === 'debrief' && state.debrief?.actor) {
+    return actorFocus(state.debrief.actor, 2.6);
+  }
+  if (state.phase === 'work') {
+    return { target: { x: -9.4, y: 1.7, z: -1.1 }, zoom: 2.2 };
+  }
+  return null;
+}
+
+function getStageCaption(state: GameState): string | null {
+  switch (state.phase) {
+    case 'brief':
+      return 'THE MEETING NOOK · DANA';
+    case 'hub':
+      return 'THE OFFICE · WIDE';
+    case 'dialogue':
+      return state.pending
+        ? `IN CONVERSATION · ${state.pending.speaker.toUpperCase()}`
+        : 'IN CONVERSATION';
+    case 'response':
+      return state.response
+        ? `IN CONVERSATION · ${state.response.speaker.toUpperCase()}`
+        : 'IN CONVERSATION';
+    case 'debrief':
+      return 'AFTER THE CONVERSATION';
+    case 'work':
+      return 'THE BOARD · IN FOCUS';
+    default:
+      return null;
+  }
+}
+
+function isStagePhase(phase: GameState['phase']): boolean {
+  return (
+    phase === 'brief' ||
+    phase === 'hub' ||
+    phase === 'dialogue' ||
+    phase === 'response' ||
+    phase === 'debrief' ||
+    phase === 'work'
+  );
+}
 
 export default function App() {
   const [state, dispatch] = useReducer(reducer, undefined, initGame);
-  const [boardOpen, setBoardOpen] = useState(false);
-  const [notebookOpen, setNotebookOpen] = useState(false);
-  const [prompt, setPrompt] = useState<string | null>(null);
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const [debrief, setDebrief] = useState<DebriefData | null>(null);
+  const [interlude, setInterlude] = useState<InterludeState | null>(null);
+  const [transition, setTransition] = useState<
+    'sunset' | 'sunrise' | 'night' | null
+  >(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [keyboardMode, setKeyboardMode] = useState(() =>
+    typeof window !== 'undefined'
+      ? !window.matchMedia('(pointer: coarse)').matches
+      : true,
+  );
+  const [desktopStage, setDesktopStage] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(min-width: 1180px) and (pointer: fine)').matches
+      : false,
+  );
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false,
+  );
+  const [soundEnabled, setSoundEnabled] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem('ship-it.sound') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const toggleSound = useCallback(() => {
+    setSoundEnabled((on) => {
+      const next = !on;
+      // Apply immediately so a quick follow-up click cannot slip through.
+      applySoundEnabled(next);
+      if (next) {
+        primeAudio();
+        playSfx('select');
+      }
+      try {
+        window.localStorage.setItem('ship-it.sound', next ? 'on' : 'off');
+      } catch {
+        // Sound still works for this session if storage is unavailable.
+      }
+      return next;
+    });
+  }, []);
 
   const sceneHost = useRef<HTMLDivElement>(null);
   const officeRef = useRef<OfficeScene | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
-  const seenLog = useRef(state.log.length);
-  const lastSeed = useRef(state.seed);
-  const conversationStart = useRef<GameState | null>(null);
-  const prevPending = useRef<Pending | null>(null);
-  const cancelledRef = useRef(false);
-  const suppressNextLogs = useRef(false);
+  const prevPhase = useRef(state.phase);
+  const timers = useRef<number[]>([]);
+  const afterInterlude = useRef<(() => void) | null>(null);
 
-  const paused =
-    !!state.pending ||
-    state.ended ||
-    boardOpen ||
-    notebookOpen ||
-    !!debrief;
-  const pausedRef = useRef(paused);
-  pausedRef.current = paused;
+  const showShortcuts = keyboardMode;
 
-  const pushToast = useCallback((text: string, tone: Tone = 'info') => {
-    setToasts((t) =>
-      [...t, { id: toastId++, text, tone }].slice(-4),
-    );
-  }, []);
-
-  const openBoard = useCallback(() => {
-    if (stateRef.current.pending || stateRef.current.ended) return;
-    setBoardOpen(true);
-    setNotebookOpen(false);
-  }, []);
-
-  const openNotebook = useCallback(() => {
-    if (stateRef.current.pending || stateRef.current.ended) return;
-    setNotebookOpen(true);
-    setBoardOpen(false);
-  }, []);
+  const clearTimers = () => {
+    for (const t of timers.current) window.clearTimeout(t);
+    timers.current = [];
+  };
 
   useEffect(() => {
     if (!sceneHost.current) return;
     const office = new OfficeScene(sceneHost.current, {
-      onTalk: (actor) => dispatch({ type: 'talk', actor }),
-      onBoard: () => {
-        if (!pausedRef.current) openBoard();
-      },
-      onNotebook: () => {
-        if (!pausedRef.current) openNotebook();
-      },
-      onCoffee: () => {
-        if (pausedRef.current) return;
-        const s = stateRef.current;
-        if (s.coffeeUsedDay === s.day) {
-          pushToast('You have already had your coffee today.', 'info');
-          return;
-        }
-        dispatch({ type: 'coffee' });
-      },
-      onPrompt: setPrompt,
+      onTalk: () => {},
+      onBoard: () => {},
+      onNotebook: () => {},
+      onCoffee: () => {},
+      onPrompt: () => {},
     });
     officeRef.current = office;
     return () => {
       office.dispose();
       officeRef.current = null;
     };
-  }, [openBoard, openNotebook, pushToast]);
-
-  // A tiny dev hook: useful for driving the UI from Playwright, and for
-  // poking at balance without replaying the whole week.
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    (window as unknown as { __shipit?: unknown }).__shipit = {
-      get state() {
-        return stateRef.current;
-      },
-      dispatch,
-      hasNewBeat,
-      getWip,
-      getNextHint,
-      get office() {
-        return officeRef.current;
-      },
-    };
   }, []);
 
   useEffect(() => {
-    // Focus first: setState paints the mood bubbles and the board label from
-    // the current focus.
-    const hint = getNextHint(state);
-    officeRef.current?.setFocusActor(hint.actor);
-    officeRef.current?.setBoardFocus(hint.target === 'board');
     officeRef.current?.setState(state);
   }, [state]);
 
   useEffect(() => {
-    officeRef.current?.setPaused(paused);
-  }, [paused]);
+    const avatar = getPlayerAvatar(state.playerAvatar);
+    officeRef.current?.setPlayerLook({
+      bodyColor: avatar.look.color,
+      skin: avatar.look.skin,
+      hair: avatar.look.hair,
+      hairStyle: avatar.look.hairStyle,
+      build: avatar.build,
+      glasses: avatar.look.glasses,
+      beard: avatar.look.beard,
+      skirt: avatar.skirt,
+      outfit: avatar.look.outfit,
+    });
+  }, [state.playerAvatar]);
 
-  // Autosave on every state change, and again when the page is hidden. Mobile
-  // browsers will discard a background tab without warning; this is the bit
-  // that lets the player come back to the same Monday.
+  const scenePaused = state.phase !== 'hub' && !interlude;
+
+  useEffect(() => {
+    officeRef.current?.setPaused(scenePaused);
+  }, [scenePaused]);
+
+  useEffect(() => {
+    const office = officeRef.current;
+    if (!office) return;
+    const active = desktopStage && isStagePhase(state.phase);
+    office.setStageMode(active);
+    if (!active) {
+      office.setStageFocus(null);
+      return;
+    }
+    const focus = getStageFocus(state);
+    office.setStageFocus(focus?.target ?? null, focus?.zoom ?? 1);
+  }, [
+    desktopStage,
+    state.phase,
+    state.pending?.actor,
+    state.response?.actor,
+    state.debrief?.actor,
+  ]);
+
+  useEffect(() => {
+    const ambience: Ambience =
+      transition === 'sunset'
+        ? 'sunset'
+        : transition === 'night'
+          ? 'night'
+          : transition === 'sunrise'
+            ? 'sunrise'
+            : state.phase === 'brief'
+              ? 'morning'
+              : state.phase === 'recap' ||
+                  state.phase === 'arrival' ||
+                  state.phase === 'demo' ||
+                  state.day === 3
+                ? 'sunset'
+                : state.phase === 'ended'
+                  ? 'night'
+                  : 'day';
+    officeRef.current?.setAmbience(ambience);
+  }, [state.phase, transition]);
+
   useEffect(() => {
     saveGame(state);
   }, [state]);
+
+  useEffect(() => {
+    setSoundEnabled(soundEnabled);
+    try {
+      window.localStorage.setItem('ship-it.sound', soundEnabled ? 'on' : 'off');
+    } catch {
+      // Sound still works for this session if storage is unavailable.
+    }
+  }, [soundEnabled]);
+
+  useEffect(() => {
+    const unlock = () => primeAudio();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') primeAudio();
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('touchstart', unlock, { passive: true });
+    window.addEventListener('keydown', unlock);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchstart', unlock);
+      window.removeEventListener('keydown', unlock);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
 
   useEffect(() => {
     const save = () => saveGame(stateRef.current);
@@ -238,108 +308,88 @@ export default function App() {
     };
   }, []);
 
-  // Build a small debrief when a conversation closes. This is intentionally
-  // computed from snapshots, so it includes follow-up beats and end-of-day
-  // consequences, not just the last click.
   useEffect(() => {
-    const prev = prevPending.current;
-    const curr = state.pending;
-
-    if (!prev && curr) {
-      conversationStart.current = state;
-      prevPending.current = curr;
-      return;
-    }
-
-    if (prev && curr) {
-      if (curr.id !== prev.id) {
-        if (curr.id === 'dana-d2' || curr.id === 'dana-d3') {
-          const start = conversationStart.current;
-          if (start) {
-            const data = buildDebrief(start, state, false);
-            if (data) {
-              suppressNextLogs.current = true;
-              setDebrief(data);
-              setToasts([]);
-            }
-          }
-          conversationStart.current = state;
-        } else if (curr.id === 'demo') {
-          conversationStart.current = null;
-        } else if (prev.id.startsWith('greet-')) {
-          // The greeting was free; the debrief should start when the real
-          // conversation does.
-          conversationStart.current = state;
-        }
-      }
-      prevPending.current = curr;
-      return;
-    }
-
-    if (prev && !curr) {
-      const start = conversationStart.current;
-      if (start) {
-        const data = buildDebrief(start, state, cancelledRef.current);
-        if (data) {
-          suppressNextLogs.current = true;
-          setDebrief(data);
-          setToasts([]);
-        }
-      }
-      conversationStart.current = null;
-      cancelledRef.current = false;
-      prevPending.current = null;
-    }
-  }, [state]);
-
-  useEffect(() => {
-    if (state.pending) {
-      setBoardOpen(false);
-      setNotebookOpen(false);
-    }
-  }, [state.pending]);
-
-  // Turn new log entries into transient toasts.
-  useEffect(() => {
-    if (state.seed !== lastSeed.current) {
-      lastSeed.current = state.seed;
-      seenLog.current = 0;
-    }
-    const fresh = state.log.slice(seenLog.current);
-    seenLog.current = state.log.length;
-    if (suppressNextLogs.current) {
-      suppressNextLogs.current = false;
-      return;
-    }
-    if (fresh.length === 0) return;
-    setToasts((t) =>
-      [
-        ...t,
-        ...fresh.map((l) => ({
-          id: toastId++,
-          text: l.text,
-          tone: l.tone,
-        })),
-      ].slice(-4),
-    );
-  }, [state.log, state.seed]);
-
-  useEffect(() => {
-    if (toasts.length === 0) return;
-    const timer = setTimeout(() => {
-      setToasts((t) => t.slice(1));
-    }, 3800);
-    return () => clearTimeout(timer);
-  }, [toasts]);
-
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (!url.searchParams.get('seed')) {
-      url.searchParams.set('seed', String(state.seed));
-      window.history.replaceState(null, '', url);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onReduce = () => setReducedMotion(reduce.matches);
+    const fine = window.matchMedia('(pointer: fine)');
+    const onFine = () => setKeyboardMode(fine.matches);
+    const onKey = () => setKeyboardMode(true);
+    const onPointer = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') setKeyboardMode(false);
+    };
+    reduce.addEventListener('change', onReduce);
+    fine.addEventListener('change', onFine);
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('pointerdown', onPointer);
+    return () => {
+      reduce.removeEventListener('change', onReduce);
+      fine.removeEventListener('change', onFine);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onPointer);
+    };
   }, []);
+
+  useEffect(() => {
+    const stage = window.matchMedia('(min-width: 1180px) and (pointer: fine)');
+    const onChange = () => setDesktopStage(stage.matches);
+    onChange();
+    stage.addEventListener('change', onChange);
+    return () => stage.removeEventListener('change', onChange);
+  }, []);
+
+  // A sunset beat when the team focus resolves. The recap waits behind it.
+  useEffect(() => {
+    if (state.phase === 'recap' && prevPhase.current === 'work') {
+      playSfx('sunset');
+      if (!reducedMotion) {
+        setTransition('sunset');
+        const t = window.setTimeout(() => setTransition(null), 2100);
+        timers.current.push(t);
+      }
+    }
+    prevPhase.current = state.phase;
+  }, [reducedMotion, state.phase]);
+
+  useEffect(() => {
+    if (!soundEnabled) {
+      setAmbience(null);
+      return;
+    }
+    if (state.phase === 'arrival' || state.phase === 'demo') {
+      setAmbience('demo');
+    } else if (state.phase === 'ended') {
+      setAmbience(null);
+    } else {
+      setAmbience('office');
+    }
+  }, [soundEnabled, state.phase]);
+
+  useEffect(() => {
+    if (!soundEnabled || state.phase !== 'hub') return;
+    let timer = 0;
+    const schedule = () => {
+      timer = window.setTimeout(
+        () => {
+          if (document.visibilityState === 'visible') {
+            playSfx(Math.random() < 0.55 ? 'phone' : 'coffee');
+          }
+          schedule();
+        },
+        26000 + Math.random() * 24000,
+      );
+    };
+    schedule();
+    return () => window.clearTimeout(timer);
+  }, [soundEnabled, state.phase]);
+
+  useEffect(() => {
+    if (helpOpen) return;
+    const timer = window.setTimeout(() => {
+      const active = document.querySelector<HTMLElement>('[data-autofocus]');
+      active?.focus();
+    }, 0);
+    timers.current.push(timer);
+  }, [helpOpen]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -348,98 +398,255 @@ export default function App() {
         target &&
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
+          target.isContentEditable ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.altKey)
       ) {
         return;
       }
-      const s = stateRef.current;
-      if (e.key === 'b' || e.key === 'B') {
-        if (s.pending || s.ended || debrief) return;
-        setBoardOpen((v) => !v);
-        setNotebookOpen(false);
-      } else if (e.key === 'n' || e.key === 'N') {
-        if (s.pending || s.ended || debrief) return;
-        setNotebookOpen((v) => !v);
-        setBoardOpen(false);
-      } else if (e.key === 'Escape') {
-        if (debrief) {
-          setDebrief(null);
-          return;
-        }
-        setBoardOpen(false);
-        setNotebookOpen(false);
+      if (e.key === '?') {
+        e.preventDefault();
+        setHelpOpen((v) => !v);
+      } else if (e.key === 'm' || e.key === 'M') {
+        e.preventDefault();
+        toggleSound();
+      } else if (e.key === 'Escape' && helpOpen) {
+        e.preventDefault();
+        setHelpOpen(false);
+      } else if (e.key === 'Escape' && transition) {
+        e.preventDefault();
+        setTransition(null);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [debrief]);
+  }, [helpOpen, transition, toggleSound]);
 
-  const choose = useCallback((index: number) => {
-    dispatch({ type: 'option', index });
+  useEffect(() => {
+    return () => clearTimers();
   }, []);
 
-  const leaveConversation = useCallback(() => {
-    cancelledRef.current = true;
-    dispatch({ type: 'cancel' });
-  }, []);
+  const beginInterlude = useCallback(
+    (target: InterludeState['target'], label: string, after: () => void) => {
+      if (reducedMotion) {
+        after();
+        return;
+      }
+      afterInterlude.current = after;
+      setInterlude({ target, label });
+      officeRef.current?.playInterlude(target, () => {
+        const run = afterInterlude.current;
+        afterInterlude.current = null;
+        setInterlude(null);
+        run?.();
+      });
+      // If the path is blocked or the scene cannot reach the target, snap to
+      // it rather than trapping the player in the transition.
+      const fallback = window.setTimeout(() => {
+        officeRef.current?.finishInterlude();
+      }, 3200);
+      timers.current.push(fallback);
+    },
+    [reducedMotion],
+  );
+
+  const talk = useCallback(
+    (actor: ActorId) => {
+      beginInterlude(
+        actor,
+        `Walking over to ${actor[0].toUpperCase()}${actor.slice(1)}…`,
+        () => dispatch({ type: 'talk', actor }),
+      );
+    },
+    [beginInterlude],
+  );
+
+  const goToWork = useCallback(() => {
+    beginInterlude('board', 'Heading to the board…', () =>
+      dispatch({ type: 'goToWork' }),
+    );
+  }, [beginInterlude]);
+
+  const goToDemo = useCallback(() => {
+    beginInterlude('meeting', 'The room is filling…', () =>
+      dispatch({ type: 'startDemo' }),
+    );
+  }, [beginInterlude]);
+
+  const continueDebrief = useCallback(() => {
+    const s = stateRef.current;
+    if (s.slotsLeft > 0) {
+      dispatch({ type: 'continueAfterDebrief' });
+      return;
+    }
+    const target = s.day === 3 ? 'meeting' : 'board';
+    const label =
+      s.day === 3 ? 'Heading into the room…' : 'Heading to the board…';
+    beginInterlude(target, label, () =>
+      dispatch({ type: 'continueAfterDebrief' }),
+    );
+  }, [beginInterlude]);
+
+  const continueRecap = useCallback(() => {
+    playSfx('sunrise');
+    if (reducedMotion) {
+      dispatch({ type: 'nextDay' });
+      return;
+    }
+    clearTimers();
+    setTransition('night');
+    const night = window.setTimeout(() => {
+      dispatch({ type: 'nextDay' });
+      setTransition('sunrise');
+      const sunrise = window.setTimeout(() => setTransition(null), 1800);
+      timers.current.push(sunrise);
+    }, 900);
+    timers.current.push(night);
+  }, [reducedMotion]);
 
   const restart = useCallback(() => {
+    playSfx('confirm');
+    clearTimers();
     const seed = randomSeed();
-    dispatch({ type: 'reset', seed });
-    setToasts([]);
-    setBoardOpen(false);
-    setNotebookOpen(false);
-    setPrompt(null);
-    setDebrief(null);
-    conversationStart.current = null;
-    prevPending.current = null;
+    dispatch({ type: 'restart', seed });
     const url = new URL(window.location.href);
     url.searchParams.set('seed', String(seed));
     window.history.replaceState(null, '', url);
   }, []);
 
+  // Dev hook for smoke tests and balance exploration.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __shipit?: unknown }).__shipit = {
+      get state() {
+        return stateRef.current;
+      },
+      dispatch,
+      hasNewBeat,
+      getBeatForActor,
+      getWorkOptions,
+      scene: () => officeRef.current?.debug(),
+    };
+  }, []);
+
+  const showOverlay = !interlude && !transition;
+  const stageActive = desktopStage && isStagePhase(state.phase);
+  const stageCaption = stageActive ? getStageCaption(state) : null;
+
   return (
-    <div className={`game-root ${paused ? 'is-paused' : ''}`}>
-      <div ref={sceneHost} className="scene-host" />
+    <SoundProvider enabled={soundEnabled} onToggle={toggleSound}>
+      <div
+        className={`game-root phase-${state.phase} ${
+          stageActive ? 'is-stage' : ''
+        }`}
+      >
+        <div ref={sceneHost} className="scene-host" />
 
-      <Hud state={state} onBoard={openBoard} onNotebook={openNotebook} />
+        {stageCaption && (
+          <div className="stage-caption" aria-hidden="true">
+            <span className="stage-live-dot" />
+            {stageCaption}
+          </div>
+        )}
 
-      {prompt && !paused && <div className="interact-prompt">{prompt}</div>}
+        {showOverlay && state.phase === 'character' && (
+          <CharacterSelect
+            onConfirm={(name, avatar) =>
+              dispatch({ type: 'chooseCharacter', name, avatar })
+            }
+          />
+        )}
 
-      <ToastStack toasts={toasts} />
+        {showOverlay && state.phase === 'company' && (
+          <CompanyBrief
+            playerName={state.playerName}
+            onContinue={() => dispatch({ type: 'continueCompany' })}
+          />
+        )}
 
-      {!debrief && state.pending && (
-        <Dialogue
-          pending={state.pending}
-          onChoose={choose}
-          onLeave={
-            state.pending.cancellable ? leaveConversation : undefined
-          }
-        />
-      )}
+        {showOverlay && state.phase === 'brief' && (
+          <Briefing
+            state={state}
+            showShortcuts={showShortcuts}
+            reducedMotion={reducedMotion}
+            onStart={() => dispatch({ type: 'start' })}
+          />
+        )}
 
-      {debrief && (
-        <Debrief data={debrief} onClose={() => setDebrief(null)} />
-      )}
+        {showOverlay && state.phase === 'hub' && (
+          <PeopleHub
+            state={state}
+            showShortcuts={showShortcuts}
+            onTalk={talk}
+            onGoToWork={state.day === 3 ? goToDemo : goToWork}
+          />
+        )}
 
-      {boardOpen && (
-        <Board
-          state={state}
-          onClose={() => setBoardOpen(false)}
-          onWork={(cardId) => dispatch({ type: 'work', cardId })}
-          onMove={(cardId, column: Column) =>
-            dispatch({ type: 'moveCard', cardId, column })
-          }
-        />
-      )}
+        {showOverlay && state.phase === 'dialogue' && state.pending && (
+          <Dialogue
+            pending={state.pending}
+            showShortcuts={showShortcuts}
+            reducedMotion={reducedMotion}
+            onChoose={(index) => dispatch({ type: 'option', index })}
+            onLeave={() => dispatch({ type: 'leave' })}
+          />
+        )}
 
-      {notebookOpen && (
-        <Notebook state={state} onClose={() => setNotebookOpen(false)} />
-      )}
+        {showOverlay && state.phase === 'response' && state.response && (
+          <Response
+            data={state.response}
+            reducedMotion={reducedMotion}
+            onContinue={() => dispatch({ type: 'finishResponse' })}
+          />
+        )}
 
-      {state.ended && state.outcome && (
-        <Ending state={state} onRestart={restart} />
-      )}
-    </div>
+        {showOverlay && state.phase === 'debrief' && state.debrief && (
+          <Debrief data={state.debrief} onContinue={continueDebrief} />
+        )}
+
+        {showOverlay && state.phase === 'work' && (
+          <WorkCommitment
+            state={state}
+            showShortcuts={showShortcuts}
+            onChoose={(ids) => dispatch({ type: 'chooseFocus', ids })}
+          />
+        )}
+
+        {showOverlay && state.phase === 'recap' && state.recap && (
+          <Recap recap={state.recap} onContinue={continueRecap} />
+        )}
+
+        {showOverlay && state.phase === 'arrival' && (
+          <DemoArrival
+            showShortcuts={showShortcuts}
+            onEnter={() => dispatch({ type: 'enterDemo' })}
+          />
+        )}
+
+        {showOverlay && state.phase === 'demo' && (
+          <Demo
+            state={state}
+            showShortcuts={showShortcuts}
+            onChoose={(id) => dispatch({ type: 'chooseFraming', id })}
+          />
+        )}
+
+        {showOverlay && state.phase === 'ended' && state.outcome && (
+          <Ending state={state} onRestart={restart} />
+        )}
+
+        {interlude && <Interlude label={interlude.label} />}
+
+        {transition && (
+          <div className="transition-click" onClick={() => setTransition(null)}>
+            <PhaseTransition kind={transition} />
+          </div>
+        )}
+
+        {helpOpen && <Help onClose={() => setHelpOpen(false)} />}
+      </div>
+      <SoundToggle />
+    </SoundProvider>
   );
 }

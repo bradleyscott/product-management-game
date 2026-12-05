@@ -1,9 +1,17 @@
 # Ship It — design notes
 
+> **Current build:** the implemented sprint is the restaurant reservation/waitlist scenario. The retail-intelligence examples below are the original concept, kept for background.
+
 _A small game about the impossible job of product management._
 
-**Status:** playable vertical slice. Three in-game days, roughly 15–20 minutes
+**Status:** playable vertical slice. Four in-game days, roughly 15–25 minutes
 per run. Built with Vite, React, TypeScript and three.js.
+
+> The slice now uses a **day loop**: a morning standup locks one bet and one
+> soft question, the team works on the bet while the player spends a handful of
+> conversation slots gathering evidence, and sunset writes tomorrow's
+> shortlist. The hour language in the sections below is the original model; see
+> [`day-loop.md`](day-loop.md) for the current cadence.
 
 ---
 
@@ -49,11 +57,11 @@ forty-hour week. Compress aggressively.
 
 ### The three themes, as mechanics
 
-| Theme | Mechanic |
-|---|---|
-| **Focus** | A WIP limit of three, plus an energy cost for context switching |
-| **Priority** | A board where value and effort are uncertain until you talk to people |
-| **Delivery** | Cards only move when you clear human blockers; then ship, cut or slip |
+| Theme        | Mechanic                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Focus**    | A ranked Now queue: only the top card can be worked, and pulling another card forward costs energy. A WIP limit of three adds a cost for context switching |
+| **Priority** | A board where value and effort are uncertain until you talk to people                                                                                      |
+| **Delivery** | Cards only move when you clear human blockers; then ship, cut or slip                                                                                      |
 
 ---
 
@@ -61,14 +69,15 @@ forty-hour week. Compress aggressively.
 
 **The atom (30–90 seconds).** Walk to a person → see their mood and a tell →
 pick one of 2–4 lines → learn a fact, make a promise, or spend a favour. A
-conversation costs a time block. This is an _investigation_, not a flavour
+conversation costs an hour. This is an _investigation_, not a flavour
 dialogue tree.
 
-**One day (4–7 minutes).** Five time blocks. At the end of the day, unresolved
-promises come due, energy resolves, and delayed consequences land.
+**One day (4–7 minutes).** Four or five hours (three on Thursday). At the
+end of the day, unresolved promises come due, energy resolves, and delayed
+consequences land.
 
-**One week (15–20 minutes).** Monday, Tuesday, Wednesday. The demo is Wednesday
-at 4:30. That is the run.
+**One week (18–25 minutes).** Monday to Thursday. The demo is Wednesday at
+2:30; Thursday is the morning after. That is the run.
 
 **The meta (later).** Seeded runs, new stakeholder decks, PM archetypes,
 mutators (reorg, funding freeze, competitor launch). Short runs, "one more
@@ -84,12 +93,13 @@ Everything else is flavour.
    (overcommit: short-term trust, hidden risk), _Next quarter_ (small hit),
    _No with a reason_ (neutral if the reason maps to their goal), _Delegate_
    (needs capacity).
-3. **Prioritise.** Move cards between Now / Next / Later. Now holds three.
-   Value and effort are uncertain ranges; conversations narrow them. You are
-   literally buying information with time.
+3. **Prioritise.** Move cards between Now / Next / Later. Now holds three, and
+   only the top card in Now can be worked; pulling another card to the front
+   costs energy and team. Value and effort are uncertain ranges; conversations
+   narrow them. You are literally buying information with time.
 4. **Unblock.** A card does not progress by itself. Engineering needs a
    decision, design needs a constraint, sales needs a demo date, legal needs a
-   data answer. Spend blocks to clear them. This is the "PM as glue" feeling.
+   data answer. Spend hours to clear them. This is the "PM as glue" feeling.
 
 Then the crunch: **ship it rough, cut scope, or slip** — each with a different
 bill.
@@ -100,8 +110,8 @@ bill.
 
 Four visible meters and one hidden one.
 
-- **Time.** Five blocks a day. Walking is fast and free. Conversations and work
-  cost a block.
+- **Time.** Five hours a day. Walking is fast and free. Conversations and work
+  cost an hour.
 - **Energy.** Personal. Context switching and conflict drain it; coffee and a
   good day restore it. Low energy removes your best options, which is what
   burnout feels like.
@@ -121,15 +131,15 @@ The central epistemic mechanic is that **every stakeholder sees a partial
 system**, and the PM is the only role whose job is to hold all of them. Nobody
 is stupid. Their incentives are rational and their sample is biased.
 
-| Character | Sample they see | Bias |
-|---|---|---|
-| **Nadia — Customer Success Lead** | Her ~12 accounts | Account-level, renewal-driven |
-| **Marcus — Sales Lead** | The deal in front of him | New-logo, promise-driven |
-| **Dana — VP Product** | The board pack and the demo | Portfolio narrative, visibility-driven |
-| **Iris — Data Scientist** | The aggregate | Averages that hide the weird account |
-| **Priya — Staff Engineer** | The code and the last incident | Technical risk, change-averse |
-| **Tom — Product Designer** | The user journey | Craft, generalisation, ideal scope |
-| **Ruth — Privacy Counsel** | The data and the law | Constraint, not a slide |
+| Character                         | Sample they see                | Bias                                   |
+| --------------------------------- | ------------------------------ | -------------------------------------- |
+| **Nadia — Customer Success Lead** | Her ~12 accounts               | Account-level, renewal-driven          |
+| **Marcus — Sales Lead**           | The deal in front of him       | New-logo, promise-driven               |
+| **Dana — VP Product**             | The board pack and the demo    | Portfolio narrative, visibility-driven |
+| **Iris — Data Scientist**         | The aggregate                  | Averages that hide the weird account   |
+| **Priya — Staff Engineer**        | The code and the last incident | Technical risk, change-averse          |
+| **Tom — Product Designer**        | The user journey               | Craft, generalisation, ideal scope     |
+| **Ruth — Privacy Counsel**        | The data and the law           | Constraint, not a slide                |
 
 The cast is visually varied — skin tone, hair, build and presentation — and the
 writing never makes identity the joke. The archetypes are about workplace
@@ -155,13 +165,13 @@ Request {
 ```
 
 The player sees the advocate, the urgency and the requested solution. They do
-not see breadth. They can spend a block to find out:
+not see breadth. They can spend an hour to find out:
 
 - **"How many accounts is that, exactly?"** — cheap; sometimes costs a little
   trust because it feels like a challenge.
-- **"Send me the specifics."** — costs a block; reveals breadth and the
+- **"Send me the specifics."** — costs an hour; reveals breadth and the
   underlying need.
-- **Check the data with Iris** — costs a block; gives the aggregate view.
+- **Check the data with Iris** — costs an hour; gives the aggregate view.
 - **Take it at face value** — fast; buys trust; sometimes correct, often builds
   a bespoke fix for one account.
 
@@ -184,9 +194,9 @@ Proposals arrive as a scope ladder:
 
 - **Approve the vision** — expensive, high ceiling, occasionally the right
   call.
-- **Negotiate a demo slice** — costs a block; often the best option.
+- **Negotiate a demo slice** — costs an hour; often the best option.
 - **Override to the minimum** — cheap now; design debt and disengagement later.
-- **Time-box a spike** — costs a block; converts uncertainty into information.
+- **Time-box a spike** — costs an hour; converts uncertainty into information.
 - **Defer** — protects focus; Tom stops bringing ideas.
 
 Negotiation is the interesting verb. Framing matters:
@@ -231,9 +241,9 @@ Two other pieces of respect for the player's time:
 
 - **Free greeting, paid conversation.** Approaching someone opens a short
   greeting with **Not now** and **Hear them out**. Not now costs nothing and
-  keeps the beat available. Hear them out commits the time block: only then do
+  keeps the beat available. Hear them out commits the hour: only then do
   the real prompt, options and facts appear. Leaving after that does not refund
-  the block. This stops the "open everyone, read everything, pay nothing"
+  the hour. This stops the "open everyone, read everything, pay nothing"
   exploit while preserving the "I want to hear from Iris before I decide what
   to tell Tom" loop.
 - **Autosave** writes the run to local storage after every action and when the
@@ -253,7 +263,12 @@ churn, privacy flags the demo data, a key person is blocked. Interruptions
 peak. Every Monday promise comes due. This is where overcommitters die.
 
 **Act III — Wednesday: Ship or cut.** The demo. Scope negotiation, a
-last-minute incident, the room. Then the retro.
+last-minute incident, the room.
+
+**Act IV — Thursday: The morning after.** The demo is over. Meridian wants a
+written follow-up, Legal wants the data loop closed, Priya wants to fix what
+broke, and the team is running on fumes. Three hours. Protect the renewal, the
+team or the next bet, then live with the retro.
 
 Auror-flavoured beats, fictionalised: a retailer wants a report legal says you
 cannot produce; a police integration hits a data-retention constraint; an exec
@@ -366,7 +381,15 @@ See `docs/slice.md` for the harness, the policies and the current results.
 - Typography: **Fredoka** for the rounded game-UI chrome, labels, buttons and
   headings; **Nunito** for dialogue and body copy; **Silkscreen** only for the
   logo and grade stamp. The pixel face is a small identity accent, not the
-  reading face. All are bundled locally, with no font-CDN dependency.
+  reading face. All are bundled locally, with no font-CDN dependency. Desktop
+  type runs at a 25% larger scale than the touch layout through the
+  `--type-scale` custom property, so the same screens stay readable on a
+  monitor without re-tuning the phone sizes.
+- Desktop: the office stays in a framed stage on the left while the people
+  list, conversation or board sits in a reading column on the right. The
+  orthographic camera keeps the wide room for the hub, then pushes in on the
+  person or the wall board without taking the office off screen. Below the
+  desktop breakpoint the existing full-screen sheet returns.
 - Mobile: the camera follows the player on narrow screens, the HUD reflows,
   dialogue becomes a scrollable sheet, touch targets are at least 44px, and the
   scene labels shrink to names plus the `!` marker. The goal is legibility, not

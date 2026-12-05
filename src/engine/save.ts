@@ -1,7 +1,7 @@
 import type { GameState } from './types';
 
-const KEY = 'ship-it.save.v1';
-const VERSION = 1;
+const KEY = 'ship-it.restaurant.v4';
+const VERSION = 4;
 
 interface SavedGame {
   version: number;
@@ -31,17 +31,17 @@ export function loadGame(): GameState | null {
     const s = parsed.state;
     if (
       typeof s.seed !== 'number' ||
+      typeof s.playerName !== 'string' ||
+      typeof s.playerAvatar !== 'string' ||
       typeof s.day !== 'number' ||
-      typeof s.block !== 'number' ||
-      typeof s.rng !== 'number' ||
-      !s.meters ||
-      !Array.isArray(s.cards) ||
-      !s.world ||
+      typeof s.phase !== 'string' ||
+      typeof s.slotsLeft !== 'number' ||
+      !s.facts ||
+      !s.talked ||
       !Array.isArray(s.log)
     ) {
       return null;
     }
-    if (s.pending && !Array.isArray(s.pending.options)) return null;
     return s;
   } catch {
     return null;
