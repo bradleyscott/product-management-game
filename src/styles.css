@@ -4454,14 +4454,6 @@ button {
   min-height: 18px;
 }
 
-.work-owner {
-  color: var(--teal);
-  font-family: 'Fredoka', sans-serif;
-  font-size: calc(8px * var(--type-scale));
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .work-done {
   margin-left: auto;
   color: var(--green);
@@ -5848,13 +5840,6 @@ button {
   justify-content: space-between;
   flex-wrap: wrap;
   row-gap: 8px;
-}
-
-.work-caveat {
-  margin: 6px 0 0;
-  color: var(--coral);
-  font-size: calc(9.5px * var(--type-scale));
-  letter-spacing: 0.02em;
 }
 
 /* Leave a clear corner for the fixed master sound control. */

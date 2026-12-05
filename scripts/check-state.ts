@@ -451,8 +451,15 @@ function focus(
 
 const fixOnly = focus({}, {}, ['waitlist-fix']);
 check(
-  'focus: full day accepted',
-  fixOnly.phase === 'recap' && !!fixOnly.flags.waitlist_fixed,
+  'focus: unestimated full day reserves two days',
+  fixOnly.phase === 'recap' &&
+    !fixOnly.flags.waitlist_fixed &&
+    fixOnly.workProgress['waitlist-fix'] === 1,
+);
+const fixEstimated = focus({}, { eng_estimates: true }, ['waitlist-fix']);
+check(
+  'focus: estimated full day accepted',
+  fixEstimated.phase === 'recap' && !!fixEstimated.flags.waitlist_fixed,
 );
 const halfOnly = focus({}, {}, ['demo-data']);
 check(

@@ -122,7 +122,7 @@ Tom, the designer, is deferred for this sprint.
   auto-walks to a selected person as a skippable interlude. Dana’s briefing is a
   split-view scene, and she remains in the office as a non-interactive
   character. Free movement is deferred.
-- **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus, with known effort, risk and an open unknown.
+- **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open unknown are shown. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
 - **Synthetic demo data** and a **legal review** path; the AI predictor can be
   built as a demo-quality model or left as a roadmap item.
 - **Demo outcomes earned by choices**: the fix, the front desk story, the buyer’s real

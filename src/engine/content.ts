@@ -1029,10 +1029,14 @@ export const WEDNESDAY_BRIEF =
 export interface WorkOptionDef {
   id: string;
   title: string;
-  owner: string;
   summary: string;
   /** Total effort in days. Half-day tasks are 0.5; multi-day tasks are > 1. */
   days: number;
+  /**
+   * Days the team must reserve before Priya has estimated the work. When set,
+   * the task also takes this long to finish until the estimate is known.
+   */
+  unestimatedDays?: number;
   effort: (s: GameState) => string;
   risk: (s: GameState) => string;
   unknown: (s: GameState) => string;
@@ -1064,7 +1068,6 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
   {
     id: 'predictor-spike',
     title: 'Spike the AI wait-time predictor',
-    owner: 'Priya',
     summary:
       'Find out what the predictor would actually take and what data it needs.',
     days: 1,
@@ -1093,37 +1096,53 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
   {
     id: 'waitlist-fix',
     title: 'Fix the waitlist and quote logic',
-    owner: 'Priya',
     summary: 'Make table state and wait quotes reliable on a busy night.',
     days: 1,
+    unestimatedDays: 2,
     effort: (s) =>
-      s.facts.eng_estimates ? '1 day' : 'Effort unknown — Priya can estimate.',
+      s.facts.eng_estimates
+        ? '1 day'
+        : '1–2 days · reserves 2 until Priya estimates',
     risk: () => 'One flagship, not forty locations. Needs safe demo data.',
     unknown: (s) =>
       s.facts.legal_safe_path
         ? 'Use the synthetic demo set and Ruth’s sample-data label.'
         : 'Demo data requirements unknown — talk to Ruth.',
     available: (s) => !s.flags.waitlist_fixed,
-    resolve: () => ({
-      title: 'Waitlist and quote fix',
-      result:
-        'The waitlist respects table state and party size, so it stops quoting a table that is already seated. Front desk staff can mark a table seated or ready. It is not beautiful, but it works on the flagship’s data.',
-      effects: [
-        flag('waitlist_fixed'),
-        log('The waitlist fix is shipped.', 'good'),
-      ],
-    }),
+    resolve: (s) => {
+      const needed = s.facts.eng_estimates ? 1 : 2;
+      const next = (s.workProgress['waitlist-fix'] ?? 0) + 1;
+      const done = next >= needed;
+      return {
+        title: done ? 'Waitlist and quote fix' : 'Waitlist fix under way',
+        result: done
+          ? 'The waitlist respects table state and party size, so it stops quoting a table that is already seated. Front desk staff can mark a table seated or ready. It is not beautiful, but it works on the flagship’s data.'
+          : 'Without Priya’s estimate, the team planned for two days. The first day is gone and the fix is not finished. Priya can narrow the remaining work before the next commitment.',
+        effects: done
+          ? [
+              flag('waitlist_fixed'),
+              log('The waitlist fix is shipped.', 'good'),
+            ]
+          : [
+              log(
+                'The waitlist fix is half-built. Priya has not estimated the remaining work.',
+                'info',
+              ),
+            ],
+        progress: { id: 'waitlist-fix', amount: 1 },
+      };
+    },
   },
   {
     id: 'predictor-build',
     title: 'Build the AI predictor demo',
-    owner: 'Priya',
     summary: 'A convincing demo model, not a reliable product.',
     days: 2,
+    unestimatedDays: 2,
     effort: (s) =>
       s.facts.eng_estimates
         ? '2 days demo-quality; weeks reliable'
-        : 'Effort unknown — Priya can estimate.',
+        : '2+ days · Priya can narrow this down',
     risk: () =>
       'Doesn’t fix the front desk’s problem. On synthetic data it is even less reliable.',
     unknown: (s) =>
@@ -1154,7 +1173,6 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
   {
     id: 'demo-data',
     title: 'Build a safe synthetic demo dataset',
-    owner: 'Priya / you',
     summary:
       'Fake guests, fake numbers, a visible sample-data label, a test phone.',
     days: 0.5,
@@ -1181,7 +1199,6 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
   {
     id: 'portfolio-case',
     title: 'Build a forty-location no-show and table-turn slide',
-    owner: 'Iris',
     days: 0.5,
     summary:
       'Iris pulls no-show and table-turn numbers for all forty Cedar & Salt locations and puts them on one renewal slide. It is the evidence that turns a flagship pilot into a forty-location renewal conversation.',

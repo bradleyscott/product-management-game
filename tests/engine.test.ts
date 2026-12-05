@@ -106,6 +106,49 @@ describe('team focus capacity', () => {
   });
 });
 
+describe('unestimated work', () => {
+  function option(s: GameState, id: string) {
+    const found = getWorkOptions(s).find((o) => o.id === id);
+    if (!found) throw new Error(`missing work option ${id}`);
+    return found;
+  }
+
+  it('reserves two days until Priya has estimated the waitlist fix', () => {
+    const before = option(base(), 'waitlist-fix');
+    expect(before.days).toBe(2);
+    expect(before.uncertain).toBe(true);
+
+    const after = option(
+      {
+        ...base(),
+        facts: { ...base().facts, eng_estimates: true },
+      },
+      'waitlist-fix',
+    );
+    expect(after.days).toBe(1);
+    expect(after.uncertain).toBe(false);
+  });
+
+  it('does not ship the waitlist fix in one day without an estimate', () => {
+    const first = focus(base(), ['waitlist-fix']);
+    expect(first.phase).toBe('recap');
+    expect(first.flags.waitlist_fixed).toBeFalsy();
+    expect(first.workProgress['waitlist-fix']).toBe(1);
+
+    const second = focus({ ...first, day: 2 }, ['waitlist-fix']);
+    expect(second.flags.waitlist_fixed).toBe(true);
+  });
+
+  it('ships the waitlist fix in one day once estimated', () => {
+    const s = focus(base(), ['waitlist-fix'], {
+      facts: { ...base().facts, eng_estimates: true },
+    });
+    expect(s.phase).toBe('recap');
+    expect(s.flags.waitlist_fixed).toBe(true);
+    expect(s.workProgress['waitlist-fix']).toBe(1);
+  });
+});
+
 describe('legal review', () => {
   it('records review when Ruth is talked to before building', () => {
     let s = say(base(), 'ruth');

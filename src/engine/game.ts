@@ -8,6 +8,7 @@ import {
   TUESDAY_BRIEF,
   WEDNESDAY_BRIEF,
   WORK_OPTIONS,
+  type WorkOptionDef,
 } from './content';
 import { computeOutcome } from './score';
 import type {
@@ -96,6 +97,12 @@ export function getDayName(day: number): string {
   return DAY_NAMES[Math.min(Math.max(day, 1), DAY_NAMES.length) - 1];
 }
 
+function plannedDays(option: WorkOptionDef, s: GameState): number {
+  return !s.facts.eng_estimates && option.unestimatedDays !== undefined
+    ? option.unestimatedDays
+    : option.days;
+}
+
 export function getWorkOptions(s: GameState) {
   const predictorStarted =
     !!s.flags.predictor_built || (s.workProgress['predictor-build'] ?? 0) > 0;
@@ -104,17 +111,21 @@ export function getWorkOptions(s: GameState) {
   ).map((option) => {
     const available = option.available(s);
     const progress = s.workProgress[option.id] ?? 0;
+    const days = plannedDays(option, s);
+    const title =
+      option.id === 'waitlist-fix' && progress > 0 && !s.flags.waitlist_fixed
+        ? 'Continue the waitlist fix'
+        : option.id === 'predictor-build' &&
+            progress > 0 &&
+            !s.flags.predictor_built
+          ? 'Continue the AI predictor demo'
+          : option.title;
     return {
       id: option.id,
-      title:
-        option.id === 'predictor-build' &&
-        progress > 0 &&
-        !s.flags.predictor_built
-          ? 'Continue the AI predictor demo'
-          : option.title,
-      owner: option.owner,
+      title,
       summary: option.summary,
-      days: option.days,
+      days,
+      uncertain: days !== option.days,
       effort: option.effort(s),
       risk: option.risk(s),
       unknown: option.unknown(s),
@@ -408,8 +419,8 @@ export function performAction(state: GameState, action: Action): GameState {
         if (!option || !option.available(s)) return s;
         selected.push(option);
       }
-      const multiDay = selected.some((o) => o.days > 1);
-      const totalDays = selected.reduce((sum, o) => sum + o.days, 0);
+      const multiDay = selected.some((o) => plannedDays(o, s) > 1);
+      const totalDays = selected.reduce((sum, o) => sum + plannedDays(o, s), 0);
       if (multiDay ? selected.length !== 1 : totalDays > 1) return s;
 
       const titles: string[] = [];

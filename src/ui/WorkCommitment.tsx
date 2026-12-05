@@ -21,11 +21,14 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
   const selected = options.filter((o) => selectedIds.includes(o.id));
   const totalDays = selected.reduce((sum, o) => sum + o.days, 0);
   const hasMultiDay = selected.some((o) => o.days > 1);
+  const hasUncertain = selected.some((o) => o.uncertain);
   const validFocus =
     selected.length > 0 &&
     (hasMultiDay ? selected.length === 1 : totalDays <= 1);
   const capacityLabel = hasMultiDay
-    ? `${totalDays}-day focus`
+    ? hasUncertain && selected.length === 1
+      ? `${totalDays} days reserved · estimate pending`
+      : `${totalDays}-day focus`
     : totalDays < 1
       ? `${totalDays} / 1 day · half day unused`
       : `${totalDays} / 1 day`;
@@ -33,9 +36,11 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
     ? 'Choose a focus that fills one full day.'
     : validFocus
       ? selected.map((o) => o.title).join(' + ')
-      : hasMultiDay
-        ? 'A multi-day focus must be the only selection.'
-        : 'Overcommitted — remove a task.';
+      : hasUncertain
+        ? 'An unconfirmed estimate must be the only selection.'
+        : hasMultiDay
+          ? 'A multi-day focus must be the only selection.'
+          : 'Overcommitted — remove a task.';
 
   const toggle = (id: string) => {
     const next = selectedIds.includes(id)
@@ -144,9 +149,6 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
               or one multi-day focus. A single half-day task is allowed, but the
               other half of the day goes unused.
             </p>
-            <p className="work-caveat">
-              Not on the table: the branded guest app Sales asked for.
-            </p>
           </div>
         </header>
 
@@ -175,18 +177,19 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
                   if (!isDone) toggle(option.id);
                 }}
               >
-                <div className="work-card-top">
-                  {showShortcuts && (
-                    <span className="choice-number">{index + 1}</span>
-                  )}
-                  <span className="work-owner">{option.owner}</span>
-                  {isDone && <span className="work-done">DONE</span>}
-                  {option.progress > 0 && !isDone && (
-                    <span className="work-progress">
-                      {option.progress}/2 days
-                    </span>
-                  )}
-                </div>
+                {showShortcuts && (
+                  <span className="choice-number">{index + 1}</span>
+                )}
+                {(isDone || option.progress > 0) && (
+                  <div className="work-card-top">
+                    {isDone && <span className="work-done">DONE</span>}
+                    {option.progress > 0 && !isDone && (
+                      <span className="work-progress">
+                        {option.progress}/{option.days} days
+                      </span>
+                    )}
+                  </div>
+                )}
                 <h3>{option.title}</h3>
                 <p className="work-summary">{option.summary}</p>
                 <dl className="work-meta">
@@ -221,7 +224,9 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
               Commit the team to{' '}
               <strong>{selected.map((o) => o.title).join(' + ')}</strong>?{' '}
               {hasMultiDay
-                ? 'This focus is longer than a day; it will not finish today.'
+                ? hasUncertain
+                  ? `This estimate is not confirmed; the team will reserve ${totalDays} days, so it will not finish today.`
+                  : 'This focus is longer than a day; it will not finish today.'
                 : 'This is today’s focus; you cannot switch later today.'}
             </p>
             <div>
