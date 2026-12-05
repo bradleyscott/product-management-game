@@ -142,12 +142,10 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
       >
         <header className="work-head">
           <div>
-            <div className="eyebrow">TODAY · TEAM FOCUS</div>
-            <h2>What is the team’s focus for the day?</h2>
+            <h2>What should the team build today?</h2>
             <p className="panel-sub">
-              Choose a focus for the day: one full-day task, two half-day tasks,
-              or one multi-day focus. A single half-day task is allowed, but the
-              other half of the day goes unused.
+              Fill the day: one full-day task, two half-day tasks, or one
+              multi-day focus.
             </p>
           </div>
         </header>

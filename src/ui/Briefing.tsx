@@ -87,7 +87,6 @@ export function Briefing({
         </div>
         <div className="dialogue-main">
           <div className="eyebrow">MONDAY · THE BRIEF</div>
-          <h2 className="briefing-title">Cedar &amp; Salt is Wednesday.</h2>
           <div className="speaker-row">
             <div className="speaker-avatar">
               <Portrait actor="dana" />

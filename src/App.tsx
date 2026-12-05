@@ -469,7 +469,7 @@ export default function App() {
   }, [beginInterlude]);
 
   const goToDemo = useCallback(() => {
-    beginInterlude('meeting', 'The room is filling…', () =>
+    beginInterlude('meeting', 'Heading to the meeting…', () =>
       dispatch({ type: 'startDemo' }),
     );
   }, [beginInterlude]);

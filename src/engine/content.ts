@@ -1018,7 +1018,7 @@ export const COMPANY_INFO = {
 export const DANA_BRIEF =
   '{name}, Cedar & Salt is a forty-location restaurant group. They are our biggest renewal this quarter — if they leave, we lose the quarter. They are in on Wednesday at 2:30 to see a demo, and their ops director will be in the room.\n\n' +
   'I am not asking for a finished product. I am asking for a demo that earns the pilot and keeps this account. They are not here to see a feature list. They want to know we understand their floor.\n\n' +
-  'Sales is selling the AI predictor. The front desk says the map is wrong. I do not know which is true. You have two conversations today and one team focus: find out what is actually happening, choose the one thing we can change, and bring me something the room will believe.';
+  'Sales is selling the AI predictor. The front desk says the map is wrong. I do not know which is true. Find out what is actually happening, choose the one thing we can change, and bring me something the room will believe.';
 
 export const TUESDAY_BRIEF =
   'Tuesday. Two conversations left. Ruth flagged the demo data: real guest names and phone numbers cannot be shown or texted. The group’s legal team will not approve by Wednesday. The flagship’s Friday night is still the proof point.';

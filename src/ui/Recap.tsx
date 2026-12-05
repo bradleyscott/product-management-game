@@ -42,9 +42,8 @@ export function Recap({ recap, onContinue }: Props) {
       >
         <header className="recap-head">
           <div>
-            <div className="eyebrow">SUNSET · DAY {recap.day}</div>
             <h2>{getDayName(recap.day)}</h2>
-            <p>The day is done. Here is what moved.</p>
+            <p>Here is what moved.</p>
           </div>
           <div className="recap-stamp stamp-working">END OF DAY</div>
         </header>

@@ -13,14 +13,16 @@ export function StatusBar({ state }: Props) {
         <span className="eyebrow">TODAY</span>
         <strong>{getDayName(state.day)}</strong>
       </div>
-      <div className="status-slots">
-        <span className="eyebrow">CONVERSATIONS</span>
-        <strong>
-          {state.slotsLeft}
-          <em>/{state.slotsTotal}</em>
-        </strong>
-        <span>before sunset</span>
-      </div>
+      {state.phase === 'hub' && (
+        <div className="status-slots">
+          <span className="eyebrow">CONVERSATIONS</span>
+          <strong>
+            {state.slotsLeft}
+            <em>/{state.slotsTotal}</em>
+          </strong>
+          <span>before sunset</span>
+        </div>
+      )}
       <DemoRunway state={state} />
     </div>
   );

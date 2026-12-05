@@ -145,6 +145,12 @@ export function PeopleHub({ state, onTalk, onGoToWork, showShortcuts }: Props) {
             const known = getKnownForActor(state, actor);
             const open = getOpenQuestionForActor(state, actor);
             const disabled = state.slotsLeft <= 0 || !beat;
+            const talkState =
+              talks === 1
+                ? 'Follow-up available'
+                : talks > 1
+                  ? 'Nothing new'
+                  : null;
             return (
               <button
                 key={actor}
@@ -179,15 +185,11 @@ export function PeopleHub({ state, onTalk, onGoToWork, showShortcuts }: Props) {
                       </p>
                     )
                   )}
-                  <div className="person-meta">
-                    <span className="talk-state">
-                      {talks === 0
-                        ? 'First conversation'
-                        : talks === 1
-                          ? 'Follow-up available'
-                          : 'Nothing new'}
-                    </span>
-                  </div>
+                  {talkState && (
+                    <div className="person-meta">
+                      <span className="talk-state">{talkState}</span>
+                    </div>
+                  )}
                 </div>
               </button>
             );

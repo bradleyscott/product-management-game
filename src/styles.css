@@ -4320,13 +4320,6 @@ button {
   border-color: rgba(255, 211, 110, 0.3);
 }
 
-.briefing-title {
-  margin: 3px 0 8px;
-  font-family: 'Fredoka', 'Nunito', sans-serif;
-  font-size: calc(30px * var(--type-scale));
-  letter-spacing: -0.03em;
-}
-
 .briefing-copy {
   margin: 12px 0 16px;
   color: #e2ece7;
@@ -4940,10 +4933,6 @@ button {
 
   .briefing-dialogue .briefing-rules > div {
     padding: 8px;
-  }
-
-  .briefing-title {
-    font-size: calc(24px * var(--type-scale));
   }
 
   .briefing-copy {

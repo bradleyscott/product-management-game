@@ -70,7 +70,7 @@ export function DemoArrival({ showShortcuts, onEnter }: Props) {
         </div>
         <div className="arrival-actions">
           <button className="primary-button" data-autofocus onClick={go}>
-            Enter the room →
+            Join the meeting →
           </button>
           {showShortcuts && (
             <span className="arrival-hint">Enter to continue</span>

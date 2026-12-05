@@ -45,7 +45,6 @@ export function Debrief({ data, onContinue }: Props) {
         role="dialog"
         aria-label="Conversation result"
       >
-        <div className="eyebrow">AFTER THE CONVERSATION</div>
         <h2>{data.title}</h2>
         <p className="debrief-choice">{data.text}</p>
 
