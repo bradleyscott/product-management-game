@@ -1,7 +1,7 @@
 # OS noise
 .DS_Store
 
-# Secrets
+# Secrets and machine-specific config
 .env
 .env.*
 !.env.example
@@ -9,6 +9,7 @@
 *.pem
 *.key
 *.p12
+vite.config.local.mjs
 
 # Build output and dependencies (whichever stack lands here)
 node_modules/
