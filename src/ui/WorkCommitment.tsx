@@ -144,11 +144,6 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
               or one multi-day focus. A single half-day task is allowed, but the
               other half of the day goes unused.
             </p>
-            <p className="work-deadline">
-              {state.day === 1
-                ? 'Cedar & Salt arrives Wednesday 2:30. This is the first of two work days.'
-                : 'Last work day before Cedar & Salt at 2:30.'}
-            </p>
             <p className="work-caveat">
               Not on the table: the branded guest app Sales asked for.
             </p>

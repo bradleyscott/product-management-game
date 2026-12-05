@@ -113,10 +113,6 @@ export function Briefing({
               <strong>1</strong>
               <span>team focus today</span>
             </div>
-            <div>
-              <strong>3</strong>
-              <span>days to the demo</span>
-            </div>
           </div>
           <div className="briefing-actions">
             <span className="briefing-hint">

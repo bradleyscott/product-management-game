@@ -31,7 +31,7 @@ export function CharacterSelect({ onConfirm }: Props) {
         aria-label="Choose your character"
       >
         <header className="character-head">
-          <div className="eyebrow">MONDAY · BEFORE THE BRIEF</div>
+          <div className="eyebrow">BEFORE THE WEEK</div>
           <h2>Choose your character.</h2>
           <p className="panel-sub">
             Pick a look and a name. People in the office will use your name.

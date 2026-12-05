@@ -105,8 +105,8 @@ Tom, the designer, is deferred for this sprint.
 - **Three in-game days** with **five conversation slots** (2 / 2 / 1), a Tuesday
   legal interruption, and a Wednesday demo for **Cedar & Salt Hospitality — The
   Wharf**.
-- **A demo runway** in the HUD: the three-day countdown, the current day, the
-  conversations left and the Cedar & Salt arrival time.
+- **A demo runway** in the HUD: a progress meter toward the Wednesday Cedar &
+  Salt demo, the current day, and the conversations left.
 - **A skippable arrival sequence** when the last Wednesday conversation ends:
   the title card, the room filling, and then the demo-framing decision.
 - **A finite player avatar set and a chosen name**, used in dialogue and on the

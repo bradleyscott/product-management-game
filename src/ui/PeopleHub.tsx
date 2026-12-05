@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { ACTORS, PERSON_ORDER } from '../engine/content';
 import {
   getBeatForActor,
-  getDayName,
-  getDemoCountdown,
   getKnownForActor,
   getOpenQuestionForActor,
 } from '../engine/game';
@@ -121,23 +119,14 @@ export function PeopleHub({ state, onTalk, onGoToWork, showShortcuts }: Props) {
       >
         <header className="hub-head">
           <div>
-            <div className="eyebrow">
-              {getDayName(state.day).toUpperCase()} ·{' '}
-              {getDemoCountdown(state.day)}
-            </div>
+            <div className="eyebrow">TODAY · CONVERSATIONS</div>
             <h2>Who do you want to hear?</h2>
             <p className="panel-sub">
-              Each conversation spends one slot. You have {state.slotsLeft}{' '}
-              {state.slotsLeft === 1 ? 'conversation' : 'conversations'} left
-              today.{' '}
+              Each conversation spends one slot.
               {state.day === 3
-                ? 'Cedar & Salt arrives after this conversation.'
-                : 'Cedar & Salt arrives Wednesday 2:30. You can choose your team’s focus after these conversations.'}
+                ? ' Cedar & Salt arrives after this one.'
+                : ' You can choose the team’s focus after these conversations.'}
             </p>
-          </div>
-          <div className="hub-slots">
-            <strong>{state.slotsLeft}</strong>
-            <span>slots left</span>
           </div>
         </header>
 
@@ -191,7 +180,6 @@ export function PeopleHub({ state, onTalk, onGoToWork, showShortcuts }: Props) {
                     )
                   )}
                   <div className="person-meta">
-                    <span className="slot-cost">1 conversation</span>
                     <span className="talk-state">
                       {talks === 0
                         ? 'First conversation'

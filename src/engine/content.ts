@@ -658,7 +658,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
             { t: 'fact', id: 'portfolio_insight' },
             {
               t: 'log',
-              text: '“That the fix moves the number, not that the model is clever.”',
+              text: '“Prove the waitlist and quote fix works: the map updates when a party is seated, the quote stops offering a table that is already taken, and no-shows and table turns move. That is evidence the front desk can act on. The AI can come later. A model that only says how sure it is does not fix a wrong table map.”',
               tone: 'good',
             },
           ],
@@ -936,7 +936,7 @@ export const BEAT_RESPONSES: Record<
   ],
   'iris-1': [
     'No. The flagship is the loudest location, not the average one. The group no-show rate is much lower. The fix still matters, but the story has to be honest about the difference.',
-    'That the fix moves the number. Not that the model is clever. A store manager acting on an alert is worth more than a beautiful confidence score.',
+    'Prove the waitlist and quote fix works: the map updates when a party is seated, the quote stops offering a table that is already taken, and no-shows and table turns move. That is evidence the front desk can act on. The AI can come later. A model that only says how sure it is does not fix a wrong table map.',
     (s) =>
       s.flags.portfolio_case
         ? 'I already pulled the group numbers. They are in the case. Use them, and do not invent a new one for the room.'
@@ -1016,7 +1016,7 @@ export const COMPANY_INFO = {
 } as const;
 
 export const DANA_BRIEF =
-  '{name}, Cedar & Salt is forty locations and our biggest renewal. They are in on Wednesday at 2:30.\n\n' +
+  '{name}, Cedar & Salt is a forty-location restaurant group. They are our biggest renewal this quarter — if they leave, we lose the quarter. They are in on Wednesday at 2:30 to see a demo, and their ops director will be in the room.\n\n' +
   'I am not asking for a finished product. I am asking for a demo that earns the pilot and keeps this account. They are not here to see a feature list. They want to know we understand their floor.\n\n' +
   'Sales is selling the AI predictor. The front desk says the map is wrong. I do not know which is true. You have two conversations today and one team focus: find out what is actually happening, choose the one thing we can change, and bring me something the room will believe.';
 

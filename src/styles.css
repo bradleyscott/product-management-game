@@ -4104,30 +4104,6 @@ button {
   letter-spacing: -0.03em;
 }
 
-.hub-slots {
-  flex: 0 0 88px;
-  text-align: center;
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 211, 110, 0.3);
-  border-radius: 10px;
-  background: rgba(255, 211, 110, 0.07);
-}
-
-.hub-slots strong {
-  display: block;
-  font-family: 'Fredoka', sans-serif;
-  font-size: calc(26px * var(--type-scale));
-  line-height: 1;
-  color: var(--amber);
-}
-
-.hub-slots span {
-  font-size: calc(8px * var(--type-scale));
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted-2);
-}
-
 .interruption-callout {
   margin-bottom: 12px;
   padding: 9px 12px;
@@ -4252,20 +4228,10 @@ button {
 
 .person-meta {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   align-items: center;
   margin-top: 7px;
-}
-
-.slot-cost {
-  padding: 2px 6px;
-  border-radius: 4px;
-  border: 1px solid rgba(255, 211, 110, 0.24);
-  background: rgba(255, 211, 110, 0.07);
-  color: var(--amber);
-  font-size: calc(8px * var(--type-scale));
-  letter-spacing: 0.03em;
 }
 
 .talk-state {
@@ -4371,7 +4337,7 @@ button {
 
 .briefing-rules {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   margin-bottom: 16px;
 }
@@ -4917,21 +4883,6 @@ button {
     font-size: calc(24px * var(--type-scale));
   }
 
-  .hub-slots {
-    flex: 0 0 auto;
-    align-self: flex-start;
-    display: flex;
-    align-items: baseline;
-    gap: 7px;
-    text-align: left;
-    padding: 6px 9px;
-  }
-
-  .hub-slots strong {
-    display: inline;
-    font-size: calc(20px * var(--type-scale));
-  }
-
   .people-grid,
   .work-grid {
     grid-template-columns: 1fr;
@@ -4955,10 +4906,6 @@ button {
   .person-known,
   .person-open {
     font-size: calc(9.5px * var(--type-scale));
-  }
-
-  .slot-cost {
-    font-size: calc(8px * var(--type-scale));
   }
 
   .hub-foot,
@@ -4995,7 +4942,7 @@ button {
   }
 
   .briefing-dialogue .briefing-rules {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     gap: 6px;
   }
 
@@ -5108,64 +5055,71 @@ button {
   flex-direction: column;
   align-items: flex-end;
   gap: 5px;
+  min-width: 152px;
   padding-left: 22px;
   border-left: 1px solid rgba(190, 220, 212, 0.2);
 }
 
-.runway-days {
+.runway-head {
   display: flex;
-  align-items: center;
-  gap: 5px;
+  align-items: baseline;
+  gap: 6px;
 }
 
-.runway-day {
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid rgba(173, 204, 197, 0.28);
-  background: rgba(173, 204, 197, 0.05);
-  color: #c3d3ce;
+.runway-label {
+  color: #d7e4df;
   font-family: 'Fredoka', sans-serif;
   font-size: calc(9.5px * var(--type-scale));
   letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.runway-when {
+  color: var(--muted);
+  font-size: calc(9px * var(--type-scale));
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
-.runway-day.past {
-  color: #d7e4df;
-  border-color: rgba(173, 204, 197, 0.34);
+.runway-meter {
+  position: relative;
+  width: 100%;
+  max-width: 168px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(173, 204, 197, 0.16);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
-.runway-day.current {
-  color: #2b220e;
-  background: var(--amber);
-  border-color: var(--amber);
-  box-shadow: 0 4px 14px rgba(255, 211, 110, 0.18);
+.runway-meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(33.333% - 2px),
+    rgba(13, 25, 32, 0.9) calc(33.333% - 2px),
+    rgba(13, 25, 32, 0.9) 33.333%
+  );
+  pointer-events: none;
 }
 
-.runway-day.demo {
-  color: var(--coral);
-  border-color: rgba(232, 120, 138, 0.38);
+.runway-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--teal), var(--amber));
+  transition: width 0.5s ease;
 }
 
-.runway-day.demo.current {
-  color: #2b0d13;
-  background: var(--coral);
-  border-color: var(--coral);
-}
-
-.runway-meta {
+.runway-caption {
   color: #d7e4df;
   font-size: calc(10.5px * var(--type-scale));
   font-weight: 700;
   letter-spacing: 0.02em;
   text-align: right;
-}
-
-.work-deadline {
-  margin: 8px 0 0;
-  color: var(--amber);
-  font-size: calc(10px * var(--type-scale));
-  letter-spacing: 0.02em;
 }
 
 /* The Cedar & Salt arrival. The office remains visible behind the vignette. */
@@ -5354,7 +5308,12 @@ button {
     border-top: 1px solid rgba(190, 220, 212, 0.18);
   }
 
-  .runway-meta {
+  .runway-meter {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .runway-caption {
     text-align: right;
   }
 
@@ -5618,7 +5577,6 @@ button {
 .company-head {
   position: relative;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
 }
 
 .company-wordmark {
@@ -5642,56 +5600,6 @@ button {
   color: #d7e2dc;
   font-size: calc(13px * var(--type-scale));
   line-height: 1.5;
-}
-
-.company-props {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 9px;
-  margin: 11px 0 10px;
-}
-
-.company-props-single {
-  grid-template-columns: 1fr;
-}
-
-.company-props section {
-  padding: 9px;
-  border: 1px solid rgba(143, 224, 208, 0.16);
-  border-radius: 10px;
-  background: rgba(143, 224, 208, 0.05);
-}
-
-.company-props h3 {
-  margin: 0 0 3px;
-  font-family: 'Fredoka', sans-serif;
-  font-size: calc(14px * var(--type-scale));
-  color: var(--cream);
-}
-
-.company-props p {
-  margin: 0;
-  color: #c7d6d0;
-  font-size: calc(10.5px * var(--type-scale));
-  line-height: 1.5;
-}
-
-.company-customer {
-  padding: 8px 10px;
-  border: 1px solid rgba(255, 211, 110, 0.25);
-  border-radius: 9px;
-  background: rgba(255, 211, 110, 0.06);
-}
-
-.company-customer p {
-  margin: 4px 0 0;
-  color: #e5d6b8;
-  font-size: calc(11.5px * var(--type-scale));
-  line-height: 1.5;
-}
-
-.company-customer strong {
-  color: var(--amber);
 }
 
 .company-job {
@@ -5770,34 +5678,6 @@ button {
   line-height: 1.45;
 }
 
-.company-goal {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-top: 9px;
-  padding: 8px 11px;
-  border: 1px solid rgba(255, 211, 110, 0.23);
-  border-left: 3px solid var(--amber);
-  border-radius: 9px;
-  background: rgba(255, 211, 110, 0.055);
-}
-
-.company-goal .eyebrow {
-  flex: none;
-  color: var(--amber);
-}
-
-.company-goal p {
-  margin: 0;
-  color: #e8ddc4;
-  font-size: calc(11.5px * var(--type-scale));
-  line-height: 1.45;
-}
-
-.company-goal strong {
-  color: var(--cream);
-}
-
 .company-foot {
   display: flex;
   justify-content: space-between;
@@ -5835,10 +5715,6 @@ button {
     font-size: calc(30px * var(--type-scale));
   }
 
-  .company-props {
-    grid-template-columns: 1fr;
-  }
-
   .company-job-head {
     align-items: flex-start;
     flex-direction: column;
@@ -5847,12 +5723,6 @@ button {
 
   .company-steps {
     grid-template-columns: 1fr;
-  }
-
-  .company-goal {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 3px;
   }
 
   .company-foot {
@@ -6132,6 +6002,26 @@ button {
   border-left: 0;
 }
 
+.game-root.is-stage .hub-layer .runway-head,
+.game-root.is-stage .work-layer .runway-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.game-root.is-stage .hub-layer .runway-meter,
+.game-root.is-stage .work-layer .runway-meter {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: none;
+  margin: 0 12px;
+}
+
+.game-root.is-stage .hub-layer .runway-caption,
+.game-root.is-stage .work-layer .runway-caption {
+  text-align: right;
+}
+
 .game-root.is-stage .status-day {
   min-width: 78px;
 }
@@ -6169,10 +6059,6 @@ button {
 .game-root.is-stage .hub-head h2,
 .game-root.is-stage .work-head h2 {
   font-size: 25px;
-}
-
-.game-root.is-stage .hub-slots {
-  display: none;
 }
 
 .game-root.is-stage .people-grid,

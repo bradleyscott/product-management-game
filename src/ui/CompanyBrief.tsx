@@ -8,10 +8,6 @@ interface Props {
   onContinue: () => void;
 }
 
-const PRE_BRIEF_PROPS = COMPANY_INFO.props.filter(
-  (prop) => prop.title === 'One view across every location',
-);
-
 export function CompanyBrief({ playerName, onContinue }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const fired = useRef(false);
@@ -65,27 +61,9 @@ export function CompanyBrief({ playerName, onContinue }: Props) {
           </p>
         </header>
 
-        <div className="company-customer">
-          <span className="eyebrow">THE CUSTOMER</span>
-          <p>
-            <strong>Cedar &amp; Salt</strong> — forty locations, our biggest
-            renewal — is in on Wednesday.
-          </p>
-        </div>
-
-        <div className="company-props company-props-single">
-          {PRE_BRIEF_PROPS.map((prop) => (
-            <section key={prop.title}>
-              <h3>{prop.title}</h3>
-              <p>{prop.body}</p>
-            </section>
-          ))}
-        </div>
-
         <section className="company-job">
           <div className="company-job-head">
             <div>
-              <div className="eyebrow">MONDAY · BEFORE THE BRIEF</div>
               <h2>You are the PM.</h2>
               <p className="company-job-sub">This is your job.</p>
             </div>
@@ -122,27 +100,19 @@ export function CompanyBrief({ playerName, onContinue }: Props) {
                 <h3>Show the demo</h3>
               </div>
               <p>
-                Wednesday, 2:30. Cedar &amp; Salt is in the room. You choose how
-                to open. They judge whether the product works, whether the data
-                is safe, and whether this is one restaurant's problem or forty
-                locations.
+                Wednesday. You choose how to open the demo for an important
+                customer. They judge whether the product works, whether the data
+                is safe, and whether it solves the problem they actually have.
+                Dana will give you the details next.
               </p>
             </div>
-          </div>
-
-          <div className="company-goal">
-            <div className="eyebrow">THE GOAL</div>
-            <p>
-              <strong>Keep the renewal.</strong> A good demo earns a pilot. A
-              bad one leaves forty locations wondering who else is out there.
-            </p>
           </div>
         </section>
 
         <footer className="company-foot">
           <p>
             {playerName}, you decide who to hear, what the team builds, and what
-            you tell Cedar &amp; Salt.
+            you tell the customer.
           </p>
           <div className="company-actions">
             <button className="primary-button" onClick={go}>

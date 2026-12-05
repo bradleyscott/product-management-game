@@ -10,9 +10,8 @@ export function StatusBar({ state }: Props) {
   return (
     <div className="status-bar">
       <div className="status-day">
-        <span className="eyebrow">DAY {state.day} OF 3</span>
+        <span className="eyebrow">TODAY</span>
         <strong>{getDayName(state.day)}</strong>
-        <span>Demo Wednesday</span>
       </div>
       <div className="status-slots">
         <span className="eyebrow">CONVERSATIONS</span>

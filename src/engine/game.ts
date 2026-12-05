@@ -96,12 +96,6 @@ export function getDayName(day: number): string {
   return DAY_NAMES[Math.min(Math.max(day, 1), DAY_NAMES.length) - 1];
 }
 
-export function getDemoCountdown(day: number): string {
-  if (day >= DEMO_DAY) return 'Cedar & Salt today';
-  const left = DEMO_DAY - day;
-  return `${left} ${left === 1 ? 'day' : 'days'} to Cedar & Salt`;
-}
-
 export function getWorkOptions(s: GameState) {
   const predictorStarted =
     !!s.flags.predictor_built || (s.workProgress['predictor-build'] ?? 0) > 0;
@@ -316,7 +310,12 @@ export function performAction(state: GameState, action: Action): GameState {
             response: typeof response === 'function' ? response(s) : response,
           };
         }),
-        foot: `1 conversation · ${s.slotsLeft} left`,
+        foot:
+          s.slotsLeft > 0
+            ? `${s.slotsLeft} ${
+                s.slotsLeft === 1 ? 'conversation' : 'conversations'
+              } left today`
+            : 'No conversations left today',
       };
       s.pending = pending;
       s.phase = 'dialogue';
