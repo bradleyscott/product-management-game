@@ -187,6 +187,19 @@ scripts/check-state.ts  dialogue/progress consistency checks
 scripts/screenshots.mjs fresh desktop and mobile screenshots
 ```
 
+## Contributing
+
+Contributions are issue-first. Direct commits are restricted, but anyone can
+open an issue. A clarification agent works with the submitter until the issue
+contains enough detail for another agent to implement it. A maintainer must then
+approve that exact brief before a separate implementation agent starts. PRs go
+through maintainer review and revision, and only a maintainer merges.
+
+The scaffold is dry-run by default and disabled until repository variables
+enable it. See [`CONTRIBUTING.md`](CONTRIBUTING.md),
+[`docs/contribution-workflow.md`](docs/contribution-workflow.md) and
+[`docs/agent-operations.md`](docs/agent-operations.md).
+
 ## CI and security
 
 GitHub Actions runs:

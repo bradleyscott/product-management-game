@@ -3,6 +3,12 @@
 Thanks for helping with Table Stakes. This project uses a small, strict pipeline so
 agents and humans can make changes without weakening the repository.
 
+Direct commits are restricted. The public contribution path is issue-first:
+anyone can open an issue, a clarification agent works with the submitter until
+another agent can implement the request, and code changes land through reviewed
+pull requests. The full workflow is in
+[`docs/contribution-workflow.md`](docs/contribution-workflow.md).
+
 ## Setup
 
 ```bash
@@ -42,9 +48,43 @@ npm run dev -- --host 127.0.0.1 --port 5173
 SMOKE_URL=http://127.0.0.1:5173 npm run smoke
 ```
 
-## Pull requests
+## Issues
+
+- Open an issue with the bug or feature template. You do not need a complete
+  specification to start.
+- Answer the clarification agent's follow-up questions. The agent summarises the
+  agreed detail in the issue so it is the source of truth for implementation.
+- An issue is ready when another agent could implement it from the issue alone.
+  The checklist is in
+  [`docs/contribution-workflow.md`](docs/contribution-workflow.md#when-an-issue-is-ready).
+
+## Agent-assisted contributions
+
+The issue-first workflow is implemented as a dry-run-by-default scaffold:
+
+- `scripts/contribution/` contains the state machine, approval snapshot,
+  prompts, GitHub client and local mock.
+- `.github/workflows/contribution-agent.yml` is disabled until the repository
+  variable `CONTRIBUTION_ENABLED=true`.
+- `.opencode/agents/` contains the clarification, implementation and review
+  roles.
+- The maintainer command is `/approve <brief-comment-url-or-id>`. Clarification
+  does not authorize implementation.
+- A newly recorded approval starts the separate implementation job
+  automatically, still behind the `CONTRIBUTION_ALLOW_IMPLEMENTATION` gate.
+  Revision remains a separate maintainer-triggered run. Agents do not merge.
+
+See [`docs/agent-operations.md`](docs/agent-operations.md) for credentials, model
+variables, safe defaults and local tests.
+
+```bash
+npm run test:contribution
+```
+
+## Implementation pull requests
 
 - Branch from `main`; never commit directly to `main`.
+- Link the issue the pull request implements.
 - Keep PRs focused and reviewable.
 - Add or update tests for behaviour changes.
 - Update `README.md` or `docs/` when the player-facing behaviour changes.
@@ -58,6 +98,7 @@ repository settings:
 
 - **Branch protection / ruleset for `main`**
   - Require a pull request before merging.
+  - Restrict direct pushes to `main`.
   - Require at least one approval.
   - Dismiss stale approvals when new commits are pushed.
   - Require review from Code Owners if a `CODEOWNERS` file is added.
@@ -73,6 +114,10 @@ repository settings:
 - **Actions**
   - Keep the default `GITHUB_TOKEN` permissions read-only.
   - Require approval for first-time contributors if the repository is public.
+- **Issues**
+  - Keep issues enabled so anyone can propose a change.
+  - Use the bug and feature templates; the clarification agent can ask for
+    missing detail.
 - **Releases**
   - The project is released under the MIT License; see `LICENSE`.
 
