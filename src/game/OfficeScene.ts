@@ -2513,7 +2513,18 @@ export class OfficeScene {
       this.boardFloorRing.scale.set(scale, scale, 1);
     }
 
-    if (this.follow) {
+    if (this.stageMode && this.interlude) {
+      // Desktop stage walk-along. Without this the stage stays framed on the
+      // previous focus (a person or the board, often zoomed in) while the
+      // player crosses the office, and the character leaves the frame.
+      const desiredX = p.x + 13.5;
+      const desiredZ = p.z + 13.5;
+      const k = 1 - Math.pow(0.0001, dt);
+      this.camera.position.x += (desiredX - this.camera.position.x) * k;
+      this.camera.position.y += (11.4 - this.camera.position.y) * k;
+      this.camera.position.z += (desiredZ - this.camera.position.z) * k;
+      this.camera.lookAt(p.x, 1.0, p.z);
+    } else if (this.follow) {
       const desiredX = p.x + 8;
       const desiredZ = p.z + 8;
       const k = 1 - Math.pow(0.0001, dt);
@@ -2703,6 +2714,11 @@ export class OfficeScene {
       contextLost: this.renderer.getContext().isContextLost(),
       shadowMapSize: this.keyLight.shadow.mapSize.x,
       player: { x: this.player.position.x, z: this.player.position.z },
+      playerScreen: project(
+        this.player.position.x,
+        0.9,
+        this.player.position.z,
+      ),
       target: this.target ? { x: this.target.x, z: this.target.z } : null,
       nearby: this.nearby,
       npcs: [...this.npcs.entries()].map(([actor, npc]) => ({
