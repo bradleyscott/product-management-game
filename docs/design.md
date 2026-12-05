@@ -101,7 +101,7 @@ Everything else is flavour.
    decision, design needs a constraint, sales needs a demo date, legal needs a
    data answer. Spend hours to clear them. This is the "PM as glue" feeling.
 
-Then the crunch: **ship it rough, cut scope, or slip** — each with a different
+Then the crunch: **ship early, cut scope, or slip** — each with a different
 bill.
 
 ---
