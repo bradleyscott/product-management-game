@@ -11,7 +11,9 @@ npm run dev
 ```
 
 Use the Node version in `.nvmrc` (Node 22). The game runs at
-<http://localhost:5173>.
+<http://localhost:5173>. For LAN or device testing, copy
+`vite.config.local.example.mjs` to `vite.config.local.mjs` and add your
+hostname there; the local file is gitignored.
 
 ## Checks
 
@@ -70,8 +72,7 @@ repository settings:
   - Keep the default `GITHUB_TOKEN` permissions read-only.
   - Require approval for first-time contributors if the repository is public.
 - **Releases**
-  - Add a license before publishing if the project is intended to be open
-    source. License choice is a project-owner decision.
+  - The project is released under the MIT License; see `LICENSE`.
 
 ## Commit style
 

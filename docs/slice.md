@@ -224,7 +224,10 @@ through different costs, not relearn a different game each seed.
 It does **not** measure fun, clarity, humour or whether the retro lands. That
 needs humans.
 
-### Current results (1,000 seeds per policy)
+### Historical results (retail slice, 1,000 seeds per policy)
+
+The restaurant build has a different simulator and policy set. Its current
+numbers live in `sim-report.md` at the repository root.
 
 | Policy    |   S/A | S/A/B | Avg score | Avg risk | Common endings                |
 | --------- | ----: | ----: | --------: | -------: | ----------------------------- |

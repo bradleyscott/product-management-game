@@ -13,7 +13,12 @@ renewal.
 
 You start by choosing an avatar and a name; characters use that name in dialogue. A first run is roughly **15–20 minutes**.
 
+![The office on desktop](docs/screenshots/office.png)
+
 ## Play it
+
+Play the latest build at
+<https://bradleyscott.github.io/product-management-game/>, or run it locally:
 
 ```bash
 npm ci
@@ -84,6 +89,14 @@ On mobile the same choices become large tap cards, a full-width dialogue sheet,
 and a two-tap team focus. The office auto-walk still plays as a short,
 skippable interlude; there is no walking required.
 
+<img src="docs/screenshots/mobile.png" width="300" alt="The game on a phone" />
+
+## Screens
+
+![A conversation in the split view](docs/screenshots/dialogue.png)
+
+![The team focus screen](docs/screenshots/work.png)
+
 ## Cast
 
 - **Dana — CEO.** The brief, the deadline and the AI ambition. She briefs you at
@@ -147,6 +160,7 @@ npm run build         # type-check + production build
 npm run check:bundle  # JS/CSS raw and gzip budgets
 npm run sim           # seeded simulator -> sim-report.md
 npm run smoke         # browser smoke test (needs Playwright Chromium)
+npm run screenshots   # rebuild docs/screenshots from the current build
 ```
 
 For the browser smoke test:
@@ -157,6 +171,10 @@ npm run dev -- --host 127.0.0.1 --port 5173
 SMOKE_URL=http://127.0.0.1:5173 npm run smoke
 ```
 
+To test from another device, copy `vite.config.local.example.mjs` to
+`vite.config.local.mjs` and add your hostname there. The local file is
+gitignored, so private network names stay out of the repository.
+
 The game is split into:
 
 ```
@@ -166,6 +184,7 @@ src/ui/         choice-first React screens
 tests/          Vitest engine tests
 scripts/sim.ts          seeded policies and the balance report
 scripts/check-state.ts  dialogue/progress consistency checks
+scripts/screenshots.mjs fresh desktop and mobile screenshots
 ```
 
 ## CI and security
@@ -181,6 +200,7 @@ GitHub Actions runs:
 - **CodeQL** — JavaScript/TypeScript security-and-quality analysis on pushes,
   pull requests and a weekly schedule.
 - **Dependabot** — weekly npm and GitHub Actions updates.
+- **Pages** — builds and deploys the static app to GitHub Pages from `main`.
 
 Game-specific checks include:
 
@@ -202,10 +222,14 @@ checks). Agent-specific rules are in `AGENTS.md`; vulnerability reporting is in
 ## Status
 
 This is a playable first sprint, not a finished game. The restaurant scenario,
-choice UI and three-day demo are implemented. The balance is a first pass: the
-simulator shows a strong PM route reaching The Closer, a careful route reaching
-The Operator, and AI-first or unsafe routes landing as The Gambler. The next
-step is human playtesting: does the first standup read, does the Tuesday legal
-interruption feel like a real choice, and does the demo verdict feel earned?
+choice UI and three-day demo are implemented. The simulator is a structure check,
+not a fun check: in the current report only the random policy ever reaches The
+Closer, while the PM and careful policies land as The Gambler and The Ghost. The
+next step is human playtesting: does the first standup read, does the estimate
+delay feel fair, and can a player find the safe route?
 
 Northlight and Cedar & Salt are fictional.
+
+## License
+
+MIT. Bundled fonts are under the SIL Open Font License; see `public/fonts/`.
