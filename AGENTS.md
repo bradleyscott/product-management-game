@@ -5,11 +5,52 @@ changes. The same rules apply to humans.
 
 ## Before changing anything
 
-1. Read `README.md` and the relevant part of `docs/`.
+1. Read the issue and its clarification thread if the work came from an issue.
+   Then read `README.md` and the relevant part of `docs/`.
 2. Run `npm ci` once. Use the Node version in `.nvmrc`.
 3. Create a branch. Do not work directly on `main`.
 4. Keep the change focused. Do not mix refactors, formatting and behaviour
    changes in one pull request unless the formatting is required by tooling.
+
+## Issue-driven work
+
+Work may arrive as an issue rather than a direct request. The issue and its
+clarification thread are the brief. The full workflow is in
+[`docs/contribution-workflow.md`](docs/contribution-workflow.md).
+
+If you are asked to clarify an issue:
+
+- Restate the request and ask focused questions in the issue thread.
+- Work with the submitter until the problem, expected behaviour, scope,
+  acceptance criteria and available evidence are recorded.
+- Summarise the agreed answers in the issue so a different agent can implement
+  without the conversation.
+- Do not decide product, security or policy questions yourself. Surface them
+  for a human maintainer.
+- Stop when another agent could implement the change from the issue alone.
+
+Clarification does not authorize implementation. A maintainer must explicitly
+approve the exact implementation brief with `/approve <brief-comment-url-or-id>`.
+Only then may a separate implementation agent start.
+
+If you are asked to implement an issue:
+
+- Read the issue and its approval record first. If approval is missing, stale or
+  the brief hash does not match, stop and comment. Do not implement.
+- If a requirement is missing, return it to clarification instead of guessing.
+- Link the issue and approval record from the pull request.
+- If implementation reveals a new requirement, ask in the issue before adding
+  it.
+- Do not merge, approve, or change branch protection. Only a human maintainer
+  merges.
+
+If you are asked to review or revise a pull request:
+
+- Review the exact head commit against the approved brief.
+- Report concrete, material findings with file and line references. Do not report
+  style nits or optional refactors.
+- Revision runs address only maintainer-authored review comments and push to the
+  same branch. Do not approve or merge.
 
 ## Required local checks
 

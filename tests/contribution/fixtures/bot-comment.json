@@ -1,0 +1,12 @@
+{
+  "eventName": "issue_comment",
+  "action": "created",
+  "sender": { "login": "github-actions[bot]", "type": "Bot" },
+  "repository": { "full_name": "o/r" },
+  "issue": { "number": 7, "state": "open", "labels": [] },
+  "comment": {
+    "id": 102,
+    "body": "This is the agent's own comment.",
+    "user": { "login": "github-actions[bot]", "type": "Bot" }
+  }
+}
