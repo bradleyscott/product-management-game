@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { shareText } from '../engine/score';
+import { shareTitle, shareUrl } from '../engine/share';
 import type { GameState } from '../engine/types';
 import { useDialogFocus } from './useDialogFocus';
 import { playGrade } from './audio';
@@ -14,6 +14,7 @@ export function Ending({ state, onRestart }: Props) {
   const [copied, setCopied] = useState(false);
   useDialogFocus(panel, true);
   const outcome = state.outcome;
+  const url = shareUrl(state, window.location.href);
 
   useEffect(() => {
     if (outcome) playGrade(outcome.grade);
@@ -21,9 +22,22 @@ export function Ending({ state, onRestart }: Props) {
 
   if (!outcome) return null;
 
-  const copy = async () => {
+  const share = async () => {
+    if (!url) return;
+    const title = shareTitle(outcome);
+
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title, text: outcome.headline, url });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError')
+          return;
+      }
+    }
+
     try {
-      await navigator.clipboard.writeText(shareText(state));
+      await navigator.clipboard.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
@@ -79,8 +93,8 @@ export function Ending({ state, onRestart }: Props) {
           <button className="primary-button" data-autofocus onClick={onRestart}>
             Play again
           </button>
-          <button className="secondary-button" onClick={copy}>
-            {copied ? 'Copied' : 'Copy result'}
+          <button className="secondary-button" onClick={share}>
+            {copied ? 'Link copied' : 'Copy result link'}
           </button>
           <span className="ending-seed">seed {state.seed}</span>
         </div>
