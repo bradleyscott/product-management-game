@@ -57,6 +57,25 @@ describe('contribution event routing', () => {
     ).toMatchObject({ kind: 'approve', issueNumber: 7, commentId: 1 });
   });
 
+  it('routes a bare approval command', () => {
+    expect(
+      classifyEvent(
+        {
+          eventName: 'issue_comment',
+          action: 'created',
+          sender: { login: 'maintainer', type: 'User' },
+          issue: { number: 7 },
+          comment: {
+            id: 1,
+            body: '/approve',
+            user: { login: 'maintainer', type: 'User' },
+          },
+        },
+        config,
+      ),
+    ).toMatchObject({ kind: 'approve', issueNumber: 7, commentId: 1 });
+  });
+
   it('routes a changes-requested review to revision', () => {
     expect(
       classifyEvent(

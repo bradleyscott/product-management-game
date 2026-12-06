@@ -68,7 +68,8 @@ The issue-first workflow is implemented as a dry-run-by-default scaffold:
   variable `CONTRIBUTION_ENABLED=true`.
 - `.opencode/agents/` contains the clarification, implementation and review
   roles.
-- The maintainer command is `/approve <brief-comment-url-or-id>`. Clarification
+- The maintainer command is `/approve` for the latest brief, or
+  `/approve <brief-comment-url-or-id>` for a specific brief. Clarification
   does not authorize implementation.
 - A newly recorded approval starts the separate implementation job
   automatically, still behind the `CONTRIBUTION_ALLOW_IMPLEMENTATION` gate.

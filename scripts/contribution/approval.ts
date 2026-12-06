@@ -6,7 +6,6 @@ export const APPROVAL_COMMAND = '/approve';
 
 export type ApprovalErrorCode =
   | 'missing-command'
-  | 'bare-command'
   | 'invalid-target'
   | 'wrong-repository'
   | 'wrong-issue'
@@ -39,7 +38,8 @@ export interface ApprovalTarget {
 }
 
 export interface ParsedApproval {
-  target: ApprovalTarget;
+  /** Omitted for a bare `/approve`, which approves the latest brief. */
+  target?: ApprovalTarget;
   raw: string;
 }
 
@@ -53,16 +53,13 @@ export function parseApprovalCommand(body: string): ParsedApproval {
   }
   const remainder = trimmed.slice(APPROVAL_COMMAND.length).trim();
   if (!remainder) {
-    throw new ApprovalError(
-      'bare-command',
-      'Approval must name a brief comment, for example `/approve #issuecomment-123`.',
-    );
+    return { raw: '' };
   }
   const tokens = remainder.split(/\s+/);
   if (tokens.length !== 1) {
     throw new ApprovalError(
       'invalid-target',
-      'Approval must contain exactly one brief comment ID or URL.',
+      'Approval must contain at most one brief comment ID or URL.',
     );
   }
   const token = tokens[0];
@@ -176,29 +173,31 @@ export function verifyApproval(input: VerifyApprovalInput): ApprovalRecord {
   }
 
   const parsed = parseApprovalCommand(approval.body);
-  if (
-    parsed.target.repository &&
-    parsed.target.repository.toLowerCase() !== input.repository.toLowerCase()
-  ) {
-    throw new ApprovalError(
-      'wrong-repository',
-      `Approval points at ${parsed.target.repository}, not ${input.repository}.`,
-    );
-  }
-  if (
-    parsed.target.issueNumber !== undefined &&
-    parsed.target.issueNumber !== input.issueNumber
-  ) {
-    throw new ApprovalError(
-      'wrong-issue',
-      `Approval points at issue #${parsed.target.issueNumber}, not #${input.issueNumber}.`,
-    );
-  }
-  if (parsed.target.commentId !== input.briefComment.id) {
-    throw new ApprovalError(
-      'brief-not-found',
-      `Approval names comment #${parsed.target.commentId}, but the brief is #${input.briefComment.id}.`,
-    );
+  if (parsed.target) {
+    if (
+      parsed.target.repository &&
+      parsed.target.repository.toLowerCase() !== input.repository.toLowerCase()
+    ) {
+      throw new ApprovalError(
+        'wrong-repository',
+        `Approval points at ${parsed.target.repository}, not ${input.repository}.`,
+      );
+    }
+    if (
+      parsed.target.issueNumber !== undefined &&
+      parsed.target.issueNumber !== input.issueNumber
+    ) {
+      throw new ApprovalError(
+        'wrong-issue',
+        `Approval points at issue #${parsed.target.issueNumber}, not #${input.issueNumber}.`,
+      );
+    }
+    if (parsed.target.commentId !== input.briefComment.id) {
+      throw new ApprovalError(
+        'brief-not-found',
+        `Approval names comment #${parsed.target.commentId}, but the brief is #${input.briefComment.id}.`,
+      );
+    }
   }
 
   const trusted = input.trustedBots.map((bot) => bot.toLowerCase());

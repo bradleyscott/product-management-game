@@ -258,7 +258,15 @@ export async function approveIssue(
   const existing = latestApproval(comments);
   const approvalComment = await client.getIssueComment(approvalCommentId);
   const parsed = parseApprovalCommand(approvalComment.body);
-  const briefComment = await client.getIssueComment(parsed.target.commentId);
+  const briefComment = parsed.target
+    ? await client.getIssueComment(parsed.target.commentId)
+    : latestBrief(comments);
+  if (!briefComment) {
+    throw new ApprovalError(
+      'brief-not-found',
+      'Bare /approve needs an implementation brief on this issue. Ask the clarification agent for one, or name the brief comment explicitly.',
+    );
+  }
   const permission = await client.getCollaboratorPermission(
     approvalComment.user.login,
   );

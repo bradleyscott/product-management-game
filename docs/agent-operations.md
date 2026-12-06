@@ -12,8 +12,9 @@ merge, or run live automation on its own.
 - A pure contribution state machine with explicit phases and labels.
 - A structured implementation brief with required sections and acceptance
   criteria.
-- An approval command, `/approve <comment-id-or-url>`, that binds approval to a
-  specific brief comment, hash, approver, timestamp, and base commit.
+- An approval command, `/approve` or `/approve <comment-id-or-url>`, that binds
+  approval to a specific brief comment, hash, approver, timestamp, and base
+  commit. A bare command approves the latest brief on the issue.
 - Approval invalidation when a brief or approval-sensitive comment changes.
 - Separate clarification, implementation, and revision roles.
 - An OpenCode runner adapter and a dry-run runner.
@@ -62,6 +63,13 @@ a maintainer can move the issue to `approved`.
 A maintainer comments on the issue:
 
 ```text
+/approve
+```
+
+This approves the latest implementation brief on the issue. The explicit form
+binds to a named brief and is useful when several briefs exist:
+
+```text
 /approve https://github.com/OWNER/REPO/issues/123#issuecomment-456789
 ```
 
@@ -70,8 +78,9 @@ The approval is rejected if:
 - the commenter is not a maintainer with `write`, `maintain`, or `admin`
   permission, and is not on the configured allowlist;
 - the commenter is a bot;
-- the command has no target or more than one target;
-- the target is not a comment on the same issue and repository;
+- the command has more than one target;
+- a bare command finds no brief on the issue;
+- an explicit target is not a comment on the same issue and repository;
 - the brief author is not a trusted automation bot;
 - the brief is missing required sections or acceptance criteria;
 - the brief comment was edited after creation;
@@ -306,8 +315,8 @@ against GitHub. When they are available:
 3. Enable `CONTRIBUTION_ENABLED=true` with `CONTRIBUTION_DRY_RUN=true`.
 4. Run a dry-run clarification on a test issue. Confirm the comment is authored
    by `table-stakes-clarify[bot]`.
-5. Confirm `/approve <brief-url>` is accepted only from a maintainer and that a
-   changed brief is rejected.
+5. Confirm `/approve` (latest brief) and `/approve <brief-url>` are accepted only
+   from a maintainer and that a changed brief is rejected.
 6. Enable implementation only with `CONTRIBUTION_ALLOW_IMPLEMENTATION=true` and
    `CONTRIBUTION_DRY_RUN=false`.
 7. Verify unauthorized approvals, changed briefs, duplicate events, bot loops,

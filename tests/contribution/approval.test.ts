@@ -33,18 +33,26 @@ function validInput(): VerifyApprovalInput {
 }
 
 describe('approval snapshot', () => {
-  it('parses URL, short ID, and bare command forms', () => {
+  it('parses URL and short ID forms and accepts a bare command', () => {
     expect(
       parseApprovalCommand(
         '/approve https://github.com/o/r/issues/1#issuecomment-42',
       ).target,
     ).toEqual({ commentId: 42, repository: 'o/r', issueNumber: 1 });
     expect(
-      parseApprovalCommand('/approve #issuecomment-42').target.commentId,
+      parseApprovalCommand('/approve #issuecomment-42').target?.commentId,
     ).toBe(42);
-    expect(parseApprovalCommand('/approve 42').target.commentId).toBe(42);
-    expect(() => parseApprovalCommand('/approve')).toThrow(ApprovalError);
+    expect(parseApprovalCommand('/approve 42').target?.commentId).toBe(42);
+    expect(parseApprovalCommand('/approve').target).toBeUndefined();
     expect(() => parseApprovalCommand('/approve 1 2')).toThrow(ApprovalError);
+  });
+
+  it('accepts a bare approval bound to the resolved brief', () => {
+    const input = validInput();
+    input.approvalComment.body = '/approve';
+    const record = verifyApproval(input);
+    expect(record.briefCommentId).toBe(10);
+    expect(record.briefSha256).toBe(hashBrief(briefBody()));
   });
 
   it('accepts a maintainer approval of an unchanged brief', () => {

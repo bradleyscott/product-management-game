@@ -109,6 +109,48 @@ describe('contribution orchestration', () => {
     );
   });
 
+  it('binds a bare /approve to the latest brief', async () => {
+    const client = new FakeGitHubClient();
+    client.setIssue({ number: 1, title: 'Issue', body: 'Body' });
+    client.setPermission('maintainer', 'write');
+    const first = client.addComment(
+      1,
+      briefBody(),
+      'github-actions[bot]',
+      'Bot',
+    );
+    const latest = client.addComment(
+      1,
+      `${briefBody()}\n\nExtra evidence from the reporter.\n`,
+      'github-actions[bot]',
+      'Bot',
+    );
+    const approval = client.addComment(1, '/approve', 'maintainer', 'User');
+    const result = await approveIssue(
+      { client, config: dryRunConfig(), runner: new DryRunAgentRunner() },
+      1,
+      approval.id,
+    );
+    expect(result.ok).toBe(true);
+    expect(result.approval?.briefCommentId).toBe(latest.id);
+    expect(result.approval?.briefCommentId).not.toBe(first.id);
+    expect(result.approval?.briefSha256).toBe(hashBrief(latest.body));
+  });
+
+  it('rejects a bare /approve when no brief exists', async () => {
+    const client = new FakeGitHubClient();
+    client.setIssue({ number: 1, title: 'Issue', body: 'Body' });
+    client.setPermission('maintainer', 'write');
+    const approval = client.addComment(1, '/approve', 'maintainer', 'User');
+    await expect(
+      approveIssue(
+        { client, config: dryRunConfig(), runner: new DryRunAgentRunner() },
+        1,
+        approval.id,
+      ),
+    ).rejects.toThrow(/needs an implementation brief/);
+  });
+
   it('rejects an unauthorized approval', async () => {
     const { client, brief, config } = setupApprovedIssue();
     client.setPermission('not-a-maintainer', 'read');

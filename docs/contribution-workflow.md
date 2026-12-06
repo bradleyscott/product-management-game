@@ -43,16 +43,15 @@ The clarification agent does not implement, approve, or merge the change.
 
 When the clarification agent posts an implementation brief, the issue moves to
 “ready for approval”. It is not approved. A maintainer must review the brief and
-comment:
+comment either `/approve` to approve the latest brief, or the explicit form:
 
 ```text
 /approve https://github.com/OWNER/REPO/issues/123#issuecomment-456789
 ```
 
-Approval is bound to that specific brief comment, its SHA-256, the approver, the
-timestamp, and the base commit. A bare `/approve` is rejected. If the brief or an
-approval-sensitive comment changes, the approval is invalidated and a maintainer
-must approve again.
+Approval is bound to the brief comment it resolves to, its SHA-256, the approver,
+the timestamp, and the base commit. If the brief or an approval-sensitive comment
+changes, the approval is invalidated and a maintainer must approve again.
 
 Clarification alone never authorizes implementation.
 
