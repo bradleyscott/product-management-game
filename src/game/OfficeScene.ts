@@ -2001,11 +2001,22 @@ export class OfficeScene {
     const x = d.x + 0.9;
     const z = d.z + 0.15;
     this.player.position.set(x, 0, z);
-    this.player.rotation.y = Math.atan2(d.x - x, d.z - z);
     this.target = null;
     this.pendingAction = null;
     this.moving = false;
     this.walkPhase = 0;
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
+  }
+
+  /** Turn the player and the other person toward each other for a scene. */
+  private faceEachOther(actor: ActorId) {
+    const npc = this.npcs.get(actor);
+    if (!npc) return;
+    const n = npc.group.position;
+    const p = this.player.position;
+    this.player.rotation.y = Math.atan2(n.x - p.x, n.z - p.z);
+    npc.group.rotation.y = Math.atan2(p.x - n.x, p.z - n.z);
     this.renderer.shadowMap.needsUpdate = true;
     if (this.paused) this.renderOnce();
   }
@@ -2634,6 +2645,17 @@ export class OfficeScene {
     // The opening brief is a conversation at the meeting nook, not a desk
     // scene. Place the player beside Dana as soon as the brief opens.
     if (state.phase === 'brief') this.placePlayerForBriefing();
+    const speaker: ActorId | null =
+      state.phase === 'brief'
+        ? 'dana'
+        : state.phase === 'dialogue'
+          ? (state.pending?.actor ?? null)
+          : state.phase === 'response'
+            ? (state.response?.actor ?? null)
+            : state.phase === 'debrief'
+              ? (state.debrief?.actor ?? null)
+              : null;
+    if (speaker) this.faceEachOther(speaker);
     if (this.boardLabel) {
       this.boardLabel.textContent =
         state.phase === 'work' ? 'THE BOARD · CHOOSE' : 'THE BOARD';
