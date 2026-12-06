@@ -61,9 +61,10 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The job token is read-only. The clarification App token below performs
+    # issue writes, so a compromised dependency cannot push or merge.
     permissions:
       contents: read
-      issues: write
       id-token: write
     outputs:
       approved: ${{ steps.run_contribution.outputs.approved }}
@@ -74,6 +75,15 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+
+      - name: Mint contribution App tokens
+        id: contribution-app
+        uses: ./.github/actions/contribution-tokens
+        with:
+          clarify-app-id: ${{ vars.CLARIFY_APP_ID }}
+          clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
+          implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
+          implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -96,11 +106,12 @@ jobs:
       - name: Run contribution event
         id: run_contribution
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.contribution-app.outputs.clarify-token }}
+          GH_TOKEN: ${{ steps.contribution-app.outputs.clarify-token }}
           CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
           CONTRIBUTION_DRY_RUN: ${{ vars.CONTRIBUTION_DRY_RUN || 'true' }}
           CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
-          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || 'github-actions[bot]' }}
+          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
           CONTRIBUTION_MODEL_CLARIFY: ${{ vars.CONTRIBUTION_MODEL_CLARIFY }}
           CONTRIBUTION_MAX_CLARIFY_ROUNDS: ${{ vars.CONTRIBUTION_MAX_CLARIFY_ROUNDS || '3' }}
           CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '20' }}
@@ -122,17 +133,36 @@ jobs:
       needs.clarify-and-approve.outputs.approval_comment_id != ''
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # The job token is read-only. The implementation App token handles branch,
+    # issue and pull-request writes. Merge access stays with humans.
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: read
       id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
           fetch-depth: 1
+
+      - name: Mint contribution App tokens
+        id: contribution-app
+        uses: ./.github/actions/contribution-tokens
+        with:
+          clarify-app-id: ${{ vars.CLARIFY_APP_ID }}
+          clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
+          implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
+          implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
+
+      - name: Configure git for the implementation App
+        env:
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
+        run: |
+          git config --global user.name "$COMMITTER_NAME"
+          git config --global user.email "$COMMITTER_EMAIL"
+          gh auth setup-git
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -154,13 +184,14 @@ jobs:
 
       - name: Implement immediately after approval
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
           GITHUB_ACTOR: ${{ github.actor }}
           CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
           CONTRIBUTION_DRY_RUN: 'false'
           CONTRIBUTION_ALLOW_IMPLEMENTATION: ${{ vars.CONTRIBUTION_ALLOW_IMPLEMENTATION }}
           CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
-          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || 'github-actions[bot]' }}
+          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
           CONTRIBUTION_MODEL_IMPLEMENT: ${{ vars.CONTRIBUTION_MODEL_IMPLEMENT }}
           CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '30' }}
         run: |
@@ -178,17 +209,36 @@ jobs:
       inputs.action == 'implement'
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # The job token is read-only. The implementation App token handles branch,
+    # issue and pull-request writes. Merge access stays with humans.
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: read
       id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
           fetch-depth: 1
+
+      - name: Mint contribution App tokens
+        id: contribution-app
+        uses: ./.github/actions/contribution-tokens
+        with:
+          clarify-app-id: ${{ vars.CLARIFY_APP_ID }}
+          clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
+          implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
+          implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
+
+      - name: Configure git for the implementation App
+        env:
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
+        run: |
+          git config --global user.name "$COMMITTER_NAME"
+          git config --global user.email "$COMMITTER_EMAIL"
+          gh auth setup-git
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -210,13 +260,14 @@ jobs:
 
       - name: Implement
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
           GITHUB_ACTOR: ${{ github.actor }}
           CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
           CONTRIBUTION_DRY_RUN: 'false'
           CONTRIBUTION_ALLOW_IMPLEMENTATION: ${{ vars.CONTRIBUTION_ALLOW_IMPLEMENTATION }}
           CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
-          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || 'github-actions[bot]' }}
+          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
           CONTRIBUTION_MODEL_IMPLEMENT: ${{ vars.CONTRIBUTION_MODEL_IMPLEMENT }}
           CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '30' }}
         run: |
@@ -236,17 +287,36 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # The job token is read-only. The implementation App token handles branch,
+    # issue and pull-request writes. Merge access stays with humans.
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: read
       id-token: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          persist-credentials: true
+          persist-credentials: false
           fetch-depth: 1
+
+      - name: Mint contribution App tokens
+        id: contribution-app
+        uses: ./.github/actions/contribution-tokens
+        with:
+          clarify-app-id: ${{ vars.CLARIFY_APP_ID }}
+          clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
+          implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
+          implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
+
+      - name: Configure git for the implementation App
+        env:
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
+        run: |
+          git config --global user.name "$COMMITTER_NAME"
+          git config --global user.email "$COMMITTER_EMAIL"
+          gh auth setup-git
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -268,13 +338,14 @@ jobs:
 
       - name: Revise
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
           GITHUB_ACTOR: ${{ github.actor }}
           CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
           CONTRIBUTION_DRY_RUN: 'false'
           CONTRIBUTION_ALLOW_REVISION: ${{ vars.CONTRIBUTION_ALLOW_REVISION }}
           CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
-          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || 'github-actions[bot]' }}
+          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
           CONTRIBUTION_MODEL_REVIEW: ${{ vars.CONTRIBUTION_MODEL_REVIEW }}
           CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '30' }}
         run: |

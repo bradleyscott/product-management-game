@@ -157,6 +157,12 @@ Credentials:
 - No long-lived model key is required for OpenCode. The workflow exchanges a
   GitHub Actions OIDC token for a short-lived OpenCode access token and puts it
   in `OPENCODE_API_KEY` only inside the job environment.
+- `CLARIFY_APP_PRIVATE_KEY` — repository secret with the clarification App's
+  private key (the `.pem` file, including its BEGIN/END lines).
+- `IMPLEMENT_APP_PRIVATE_KEY` — repository secret with the implementation App's
+  private key.
+- `CLARIFY_APP_ID` and `IMPLEMENT_APP_ID` — repository variables with the App
+  IDs. App IDs are public configuration, not secrets.
 
 Repository variables:
 
@@ -167,27 +173,34 @@ Repository variables:
   implementation job. Default disabled.
 - `CONTRIBUTION_ALLOW_REVISION=true` — required for review-triggered revisions.
   Default disabled.
-- `CONTRIBUTION_MAINTAINERS` — comma-separated logins, or use a team in a later
-  iteration.
-- `CONTRIBUTION_TRUSTED_BOTS` — defaults to `github-actions[bot]` in the
-  workflow. Add the GitHub App bot login if you move to App tokens.
+- `CONTRIBUTION_MAINTAINERS` — optional comma-separated allowlist. When it is
+  empty, the workflow accepts repository `write`, `maintain`, or `admin`
+  permission from the GitHub API.
+- `CONTRIBUTION_TRUSTED_BOTS` — optional override. The workflow derives
+  `table-stakes-clarify[bot]` and `table-stakes-implement[bot]` from the minted
+  App tokens. Set this only to pin a different bot login.
 - `CONTRIBUTION_MODEL_*` — model IDs.
 - `OPENCODE_CLIENT_ID` — OIDC client ID; use a variable unless OpenCode says it
   is sensitive, then add it as a secret with the same name.
 - `CONTRIBUTION_MAX_CLARIFY_ROUNDS`, `CONTRIBUTION_MAX_REVISION_ROUNDS`,
   `CONTRIBUTION_MAX_RUNTIME_MINUTES`.
 
-GitHub credentials are unavoidable. For a minimal scaffold the workflow uses the
-repository `GITHUB_TOKEN` with job-scoped permissions. For production, replace
-it with two GitHub Apps:
+GitHub credentials are unavoidable. The workflow uses two private GitHub Apps:
 
-- Clarification App: Issues read/write, Contents read, Metadata read.
-- Implementation App: Contents read/write, Pull requests read/write, Issues
-  read/write, Metadata read, optional Actions/Checks read.
+- Clarification App: Metadata read, Contents read, Issues read/write.
+- Implementation App: Metadata read, Contents read/write, Pull requests
+  read/write, Issues read/write. Actions and Checks read are optional.
+
+`.github/actions/contribution-tokens` mints both installation tokens inside
+every job. The workflow's own `GITHUB_TOKEN` stays read-only, so a compromised
+step cannot push, comment, or merge with it. Installation tokens expire after one
+hour and are revoked when the job finishes; the job timeouts are below that
+limit.
 
 Do not grant Administration, Workflows write, Secrets, Deployments, or Packages.
-Do not give the agent a merge-capable token. Enforce human-only merge with branch
-protection and required human review.
+Do not give either App merge access. The implementation App may push `agent/*`
+branches and open pull requests, but `main` stays protected. Enforce human-only
+merge with branch protection and required human review.
 
 ## Safe defaults and disabled automation
 
@@ -269,46 +282,57 @@ act -n issues -W .github/workflows/contribution-agent.yml \
 - OIDC is not defined; GitHub App OIDC token exchange is not a local test.
 - `GITHUB_TOKEN` is not provided automatically; you must pass a token or use the
   mock client.
+- The local `contribution-tokens` action calls the GitHub API and cannot mint
+  installation tokens under `act`. `-n` still parses the workflow; a real dry run
+  needs GitHub-hosted runners and the App secrets.
 - Default runner images are incomplete compared with GitHub-hosted runners.
 - Docker containers do not match GitHub's fully virtualized runner.
 
 Therefore `act` is useful for workflow syntax, job selection, and dry-run
 plumbing. It is **not** suitable for proving authorization, secret isolation,
-branch protection, or live GitHub API behavior. Use the local mock/event tests
-for orchestration, and a private sandbox repository for real Actions integration.
+branch protection, App tokens, or live GitHub API behavior. Use the local
+mock/event tests for orchestration, and the repository's dry-run job for the
+first real Actions integration.
 
-## Sandbox Actions plan
+## Rollout plan in this repository
 
-When credentials are available:
+Credentials are not yet configured as live secrets, so the workflow has not run
+against GitHub. When they are available:
 
-1. Create a private sandbox repository with the same branch protection as
-   production.
-2. Install the test Apps and add only test secrets.
-3. Run clarification and approval in dry-run first.
-4. Run implementation only with `CONTRIBUTION_ALLOW_IMPLEMENTATION=true` and
+1. Keep `CONTRIBUTION_ENABLED` unset until the App secrets and variables are in
+   place.
+2. Install both private Apps on this repository only and add the App IDs and
+   private keys.
+3. Enable `CONTRIBUTION_ENABLED=true` with `CONTRIBUTION_DRY_RUN=true`.
+4. Run a dry-run clarification on a test issue. Confirm the comment is authored
+   by `table-stakes-clarify[bot]`.
+5. Confirm `/approve <brief-url>` is accepted only from a maintainer and that a
+   changed brief is rejected.
+6. Enable implementation only with `CONTRIBUTION_ALLOW_IMPLEMENTATION=true` and
    `CONTRIBUTION_DRY_RUN=false`.
-5. Verify unauthorized approvals, changed briefs, duplicate events, bot loops,
+7. Verify unauthorized approvals, changed briefs, duplicate events, bot loops,
    prompt injection, secret redaction, and merge prevention.
-6. Run a full issue → brief → approval → PR → review → revision → human merge
-   loop.
-7. Only then consider a production dry-run and a one-maintainer pilot.
+8. Run a full issue → brief → approval → PR → review → revision → human merge
+   loop on a small change.
+9. Only then consider a production dry-run and a one-maintainer pilot.
 
 ## Known limitations
 
 - The GitHub OIDC exchange is based on the OpenCode-provided snippet. I did not
-  independently verify the endpoint or client ID in the current OpenCode docs.
-  Test it in the sandbox before enabling live agents.
+  independently verify the endpoint, client ID, or live GitHub App token
+  exchange in the current OpenCode docs. Test them before enabling live agents.
 - The live OpenCode CLI output format is not verified here. The adapter captures
   stdout as text and assumes the agent emits a brief or review text.
 - The live GitHub API client is type-checked and mock-tested but not exercised
   against GitHub in this worktree.
-- The scaffold uses `GITHUB_TOKEN`, not separate GitHub Apps. Production should
-  use App installation tokens with narrower permissions.
 - The implementation job trusts the agent to create a branch and PR. A hardened
   version should create the branch/PR through a constrained API wrapper.
 - The review prompt is read-only; the revision prompt uses the implementation
   agent. Both require a maintainer to trigger or approve.
 - The automatic implementation job runs in the same workflow run as approval.
   It is not a separate cross-workflow dispatch.
-- The implementation job uses the repository `GITHUB_TOKEN`, not a separate
-  GitHub App. Production should use App installation tokens.
+- The minted installation token lasts one hour. A run that approaches the
+  40-minute job timeout has little margin left for retries.
+- Approval verification calls the repository collaborator permission endpoint.
+  If the clarification App's token is rejected, grant that App the documented
+  metadata read access and retest before broadening its write permissions.

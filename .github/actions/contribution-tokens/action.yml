@@ -1,0 +1,80 @@
+name: Contribution App tokens
+description: Mint short-lived installation tokens for the clarification and implementation Apps.
+
+# The private keys stay in repository secrets. Each job mints its own tokens,
+# which expire after one hour and are revoked when the job finishes.
+inputs:
+  clarify-app-id:
+    description: Clarification GitHub App ID (repository variable CLARIFY_APP_ID)
+    required: true
+  clarify-private-key:
+    description: Clarification GitHub App private key (secret CLARIFY_APP_PRIVATE_KEY)
+    required: true
+  implement-app-id:
+    description: Implementation GitHub App ID (repository variable IMPLEMENT_APP_ID)
+    required: true
+  implement-private-key:
+    description: Implementation GitHub App private key (secret IMPLEMENT_APP_PRIVATE_KEY)
+    required: true
+
+outputs:
+  clarify-token:
+    description: Installation token for the clarification App
+    value: ${{ steps.clarify.outputs.token }}
+  implement-token:
+    description: Installation token for the implementation App
+    value: ${{ steps.implement.outputs.token }}
+  trusted-bots:
+    description: Comma-separated bot logins that the contribution runtime may trust
+    value: ${{ steps.identities.outputs.trusted-bots }}
+  committer-name:
+    description: Git author name for commits made by the implementation App
+    value: ${{ steps.identities.outputs.committer-name }}
+  committer-email:
+    description: Git author email for commits made by the implementation App
+    value: ${{ steps.identities.outputs.committer-email }}
+
+runs:
+  using: composite
+  steps:
+    - name: Mint clarification App token
+      id: clarify
+      uses: actions/create-github-app-token@v3
+      with:
+        app-id: ${{ inputs.clarify-app-id }}
+        private-key: ${{ inputs.clarify-private-key }}
+        permission-contents: read
+        permission-issues: write
+
+    - name: Mint implementation App token
+      id: implement
+      uses: actions/create-github-app-token@v3
+      with:
+        app-id: ${{ inputs.implement-app-id }}
+        private-key: ${{ inputs.implement-private-key }}
+        permission-contents: write
+        permission-issues: write
+        permission-pull-requests: write
+
+    - name: Resolve bot identities
+      id: identities
+      shell: bash
+      env:
+        CLARIFY_SLUG: ${{ steps.clarify.outputs.app-slug }}
+        IMPLEMENT_SLUG: ${{ steps.implement.outputs.app-slug }}
+        GH_TOKEN: ${{ steps.implement.outputs.token }}
+      run: |
+        set -euo pipefail
+
+        if [ -z "$CLARIFY_SLUG" ] || [ -z "$IMPLEMENT_SLUG" ]; then
+          echo "::error title=Contribution Apps::Could not read the App slugs. Check the App IDs and private keys."
+          exit 1
+        fi
+
+        bot_user_id="$(gh api "users/${IMPLEMENT_SLUG}[bot]" --jq .id)"
+
+        {
+          echo "trusted-bots=${CLARIFY_SLUG}[bot],${IMPLEMENT_SLUG}[bot]"
+          echo "committer-name=${IMPLEMENT_SLUG}[bot]"
+          echo "committer-email=${bot_user_id}+${IMPLEMENT_SLUG}[bot]@users.noreply.github.com"
+        } >> "$GITHUB_OUTPUT"
