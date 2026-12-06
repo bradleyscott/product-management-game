@@ -49,6 +49,9 @@ CLARIFY_APP_PRIVATE_KEY     # clarification App .pem, including BEGIN/END lines
 IMPLEMENT_APP_PRIVATE_KEY   # implementation App .pem, including BEGIN/END lines
 ```
 
+If a key leaks or must be replaced, follow
+[Rotating an App key](#rotating-an-app-key).
+
 Both Apps must be private and installed on this repository only, with these
 repository permissions:
 
@@ -68,3 +71,55 @@ For local replay only, add `CONTRIBUTION_GITHUB_MOCK=true` and a placeholder
 The live workflow does not need an `OPENCODE_API_KEY` secret. `.github/actions/opencode-auth`
 exchanges a GitHub Actions OIDC token for a short-lived OpenCode token and writes
 it to `GITHUB_ENV` only inside the job.
+
+## Rotating an App key
+
+Use this procedure when a private key leaks or must be replaced. The App ID,
+the secret names and the workflow do not change. Only the private key material
+changes.
+
+| App            | Secret to replace           |
+| -------------- | --------------------------- |
+| Clarification  | `CLARIFY_APP_PRIVATE_KEY`   |
+| Implementation | `IMPLEMENT_APP_PRIVATE_KEY` |
+
+Only the GitHub App owner and repository owners who can manage that App may
+rotate keys. Do not delegate key generation to general contributors or
+non-admin collaborators.
+
+A GitHub App can have more than one active private key, so routine rotation does
+not need the workflow to be taken down.
+
+### Suspected leak
+
+1. Revoke the old key in the App's "Private keys" settings immediately. Do not
+   leave a known-compromised key valid while testing a replacement.
+2. Generate a new private key in the same App settings.
+3. Replace the repository secret for the affected App with the new `.pem`,
+   keeping the same secret name.
+4. Verify the new key as described below.
+
+### Routine rotation
+
+1. Generate a new private key in the App settings.
+2. Replace the repository secret for the affected App with the new `.pem`,
+   keeping the same secret name.
+3. Verify the new key as described below.
+4. Only after the dry run passes, revoke the old key in the App's "Private keys"
+   settings.
+
+### Verifying the new key
+
+Verification is one normal `Contribution agent` workflow run with
+`CONTRIBUTION_ENABLED=true` and `CONTRIBUTION_DRY_RUN=true`, triggered by a
+comment on a test issue. A live model run is not required. Verification passes
+only when both of these happen:
+
+- The "Mint contribution App tokens" step succeeds.
+- The job posts a `[dry-run]` comment authored by
+  `table-stakes-clarify[bot]`.
+
+Record the rotation date and the person who performed it in an internal
+operations note. Never record the key itself, and never paste a key into an
+issue or pull request. The old key is deleted in the App's "Private keys"
+settings.
