@@ -1991,6 +1991,36 @@ export class OfficeScene {
     }
   }
 
+  /** Stand beside Dana at the meeting nook so the brief reads as a chat. */
+  private placePlayerForBriefing() {
+    const dana = this.npcs.get('dana');
+    if (!dana) return;
+    const d = dana.group.position;
+    // Dana sits at the right-hand chair of the nook table. Stand just to her
+    // right, clear of the table, and turn to face her.
+    const x = d.x + 0.9;
+    const z = d.z + 0.15;
+    this.player.position.set(x, 0, z);
+    this.target = null;
+    this.pendingAction = null;
+    this.moving = false;
+    this.walkPhase = 0;
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
+  }
+
+  /** Turn the player and the other person toward each other for a scene. */
+  private faceEachOther(actor: ActorId) {
+    const npc = this.npcs.get(actor);
+    if (!npc) return;
+    const n = npc.group.position;
+    const p = this.player.position;
+    this.player.rotation.y = Math.atan2(n.x - p.x, n.z - p.z);
+    npc.group.rotation.y = Math.atan2(p.x - n.x, p.z - n.z);
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
+  }
+
   setPlayerLook(look: CharacterLook) {
     this.playerLook = look;
     if (!this.player) return;
@@ -2612,6 +2642,20 @@ export class OfficeScene {
   setState(state: GameState) {
     this.playerName = state.playerName || 'YOU';
     if (this.playerLabel) this.playerLabel.textContent = this.playerName;
+    // The opening brief is a conversation at the meeting nook, not a desk
+    // scene. Place the player beside Dana as soon as the brief opens.
+    if (state.phase === 'brief') this.placePlayerForBriefing();
+    const speaker: ActorId | null =
+      state.phase === 'brief'
+        ? 'dana'
+        : state.phase === 'dialogue'
+          ? (state.pending?.actor ?? null)
+          : state.phase === 'response'
+            ? (state.response?.actor ?? null)
+            : state.phase === 'debrief'
+              ? (state.debrief?.actor ?? null)
+              : null;
+    if (speaker) this.faceEachOther(speaker);
     if (this.boardLabel) {
       this.boardLabel.textContent =
         state.phase === 'work' ? 'THE BOARD · CHOOSE' : 'THE BOARD';
