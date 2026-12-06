@@ -1991,6 +1991,25 @@ export class OfficeScene {
     }
   }
 
+  /** Stand beside Dana at the meeting nook so the brief reads as a chat. */
+  private placePlayerForBriefing() {
+    const dana = this.npcs.get('dana');
+    if (!dana) return;
+    const d = dana.group.position;
+    // Dana sits at the right-hand chair of the nook table. Stand just to her
+    // right, clear of the table, and turn to face her.
+    const x = d.x + 0.9;
+    const z = d.z + 0.15;
+    this.player.position.set(x, 0, z);
+    this.player.rotation.y = Math.atan2(d.x - x, d.z - z);
+    this.target = null;
+    this.pendingAction = null;
+    this.moving = false;
+    this.walkPhase = 0;
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
+  }
+
   setPlayerLook(look: CharacterLook) {
     this.playerLook = look;
     if (!this.player) return;
@@ -2612,6 +2631,9 @@ export class OfficeScene {
   setState(state: GameState) {
     this.playerName = state.playerName || 'YOU';
     if (this.playerLabel) this.playerLabel.textContent = this.playerName;
+    // The opening brief is a conversation at the meeting nook, not a desk
+    // scene. Place the player beside Dana as soon as the brief opens.
+    if (state.phase === 'brief') this.placePlayerForBriefing();
     if (this.boardLabel) {
       this.boardLabel.textContent =
         state.phase === 'work' ? 'THE BOARD · CHOOSE' : 'THE BOARD';
