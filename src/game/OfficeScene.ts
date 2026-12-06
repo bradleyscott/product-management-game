@@ -1996,10 +1996,10 @@ export class OfficeScene {
     const dana = this.npcs.get('dana');
     if (!dana) return;
     const d = dana.group.position;
-    // Dana sits at the right-hand chair of the nook table. Stand just to her
-    // right, clear of the table, and turn to face her.
-    const x = d.x + 0.9;
-    const z = d.z + 0.15;
+    // Dana stands in front of the meeting table. Stand just to her right,
+    // clear of the table and chairs, and turn to face her.
+    const x = d.x + 0.95;
+    const z = d.z;
     this.player.position.set(x, 0, z);
     this.target = null;
     this.pendingAction = null;
@@ -2145,7 +2145,7 @@ export class OfficeScene {
         return;
       }
       if (data.kind === 'desk') {
-        this.walkTo(-6, -3.3, { kind: 'desk' });
+        this.walkTo(-6, -2.5, { kind: 'desk' });
         return;
       }
     }
@@ -2623,7 +2623,7 @@ export class OfficeScene {
     if (target === 'board') {
       this.walkTo(-8.4, -1.1, null);
     } else if (target === 'meeting') {
-      this.walkTo(5.2, 4.1, null);
+      this.walkTo(6.2, 5.35, null);
     } else {
       this.walkToNpc(target);
     }

@@ -142,6 +142,7 @@ export function getPlayerAvatar(id: string): PlayerAvatar {
   return PLAYER_AVATARS.find((a) => a.id === id) ?? PLAYER_AVATARS[0];
 }
 
+/** Standing positions on open floor, clear of chairs, tables and desks. */
 export const ACTORS: Record<ActorId, ActorInfo> = {
   nadia: {
     name: 'Nadia',
@@ -176,7 +177,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     build: 0.94,
     glasses: true,
     outfit: 'blazer',
-    spawn: [-1.4, -3.0],
+    spawn: [-1.2, -2.0],
     home: 'Platform desk',
   },
   iris: {
@@ -192,7 +193,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     hair: '#1c1612',
     hairStyle: 'locs',
     build: 1.0,
-    spawn: [1.9, -3.0],
+    spawn: [1.2, -2.0],
     home: 'Data corner',
   },
   marcus: {
@@ -211,7 +212,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     build: 1.12,
     beard: true,
     outfit: 'blazer',
-    spawn: [5.7, -3.0],
+    spawn: [5.0, -2.0],
     home: 'Sales desk',
   },
   ruth: {
@@ -229,7 +230,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     build: 0.95,
     glasses: true,
     skirt: true,
-    spawn: [3.4, 3.9],
+    spawn: [2.6, 5.35],
     home: 'Meeting nook',
   },
   dana: {
@@ -246,7 +247,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     hairStyle: 'bun',
     build: 1.0,
     outfit: 'blazer',
-    spawn: [6.95, 3.5],
+    spawn: [5.5, 5.35],
     home: 'Meeting nook',
   },
 };
