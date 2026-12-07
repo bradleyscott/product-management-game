@@ -82,6 +82,59 @@ function box(
   return mesh;
 }
 
+/**
+ * A sphere cap whose lower edge can vary around the head. A plain cap of
+ * constant depth hides the eyes, so the front edge is cut higher to leave a
+ * forehead and a readable hairline while the sides and back keep their length.
+ */
+function hairCapGeometry(
+  radius: number,
+  radialSegments: number,
+  verticalSegments: number,
+  edgeTheta: (phi: number) => number,
+) {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let iy = 0; iy <= verticalSegments; iy += 1) {
+    const v = iy / verticalSegments;
+    for (let ix = 0; ix <= radialSegments; ix += 1) {
+      const u = ix / radialSegments;
+      const phi = u * Math.PI * 2;
+      const theta = v * edgeTheta(phi);
+      const ring = Math.sin(theta);
+      const x = -radius * Math.cos(phi) * ring;
+      const y = radius * Math.cos(theta);
+      const z = radius * Math.sin(phi) * ring;
+      positions.push(x, y, z);
+      normals.push(x / radius, y / radius, z / radius);
+      uvs.push(u, 1 - v);
+    }
+  }
+
+  for (let iy = 0; iy < verticalSegments; iy += 1) {
+    for (let ix = 0; ix < radialSegments; ix += 1) {
+      const a = iy * (radialSegments + 1) + ix;
+      const b = a + 1;
+      const c = a + radialSegments + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute(
+    'position',
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
 export interface CharacterLook {
   bodyColor: string;
   skin: string;
@@ -155,23 +208,30 @@ function makeCharacter(look: CharacterLook, player = false) {
   head.position.y = 1.38;
   headSpace.add(head);
 
-  // Base hair cap. Undercuts keep the sides deliberately short.
+  // Base hair cap. Undercuts keep the sides deliberately short. The front of
+  // every cap stops above the brows so the eyes stay readable; the hairline
+  // dips down towards the temples instead of cutting straight across.
   const capTheta =
     look.hairStyle === 'undercut' ? Math.PI * 0.4 : Math.PI * 0.53;
+  const frontTheta = Math.PI / 3;
   const cap = new THREE.Mesh(
-    new THREE.SphereGeometry(0.25, 18, 10, 0, Math.PI * 2, 0, capTheta),
+    hairCapGeometry(0.25, 24, 10, (phi) => {
+      const front = Math.max(0, Math.cos(phi - Math.PI / 2));
+      return capTheta - (capTheta - frontTheta) * Math.pow(front, 0.55);
+    }),
     hairMat,
   );
   cap.position.y = 1.41;
   headSpace.add(cap);
 
   // A readable hairline at the front. The camera is isometric and the heads
-  // are small, so a fringe does a lot of work for hair readability.
+  // are small, so a fringe does a lot of work for hair readability. It sits
+  // proud of the forehead and above the brows, never over the eyes.
   const fringe = new THREE.Mesh(
-    new THREE.BoxGeometry(0.28, 0.06, 0.06),
+    new THREE.BoxGeometry(0.3, 0.05, 0.06),
     hairMat,
   );
-  fringe.position.set(0, 1.55, 0.16);
+  fringe.position.set(0, 1.53, 0.213);
   fringe.rotation.x = -0.15;
   headSpace.add(fringe);
 
