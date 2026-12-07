@@ -110,6 +110,8 @@ export interface GameState {
   recap: RecapData | null;
   workProgress: Record<string, number>;
   workDone: string[];
+  /** Option ids committed on the most recent day, used to carry open questions forward. */
+  lastWorkIds?: string[];
   dayFacts: string[];
   dayWorkTitle?: string;
   dayWorkResult?: string;

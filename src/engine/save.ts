@@ -38,6 +38,7 @@ export function loadGame(): GameState | null {
       typeof s.slotsLeft !== 'number' ||
       !Array.isArray(s.booked) ||
       typeof s.danaBriefed !== 'boolean' ||
+      (s.lastWorkIds !== undefined && !Array.isArray(s.lastWorkIds)) ||
       !s.facts ||
       !s.talked ||
       !Array.isArray(s.log)

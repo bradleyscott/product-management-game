@@ -4321,6 +4321,39 @@ button {
   flex-wrap: wrap;
 }
 
+.confirm-unknowns {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 211, 110, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 211, 110, 0.04);
+}
+
+.confirm-unknowns > strong {
+  display: block;
+  color: var(--amber);
+  font-family: 'Fredoka', sans-serif;
+  font-size: calc(7.5px * var(--type-scale));
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.confirm-unknowns p {
+  margin: 3px 0 0;
+  color: #d4e0da;
+  font-size: calc(10px * var(--type-scale));
+  line-height: 1.4;
+}
+
+.confirm-unknowns em {
+  color: var(--muted-2);
+  font-style: normal;
+}
+
+.confirm-unknowns .confirm-carry {
+  color: var(--muted);
+}
+
 .company-panel:focus,
 .briefing-dialogue:focus {
   outline: none;
@@ -4506,7 +4539,7 @@ button {
 
 .work-meta > div {
   display: grid;
-  grid-template-columns: 48px 1fr;
+  grid-template-columns: 72px 1fr;
   gap: 7px;
 }
 
@@ -4524,6 +4557,21 @@ button {
   color: #d4e0da;
   font-size: calc(10px * var(--type-scale));
   line-height: 1.4;
+}
+
+.work-meta-unknown.is-open dd {
+  color: var(--amber);
+}
+
+.work-meta-unknown.is-known dd {
+  color: var(--green);
+}
+
+.work-unknown-owner {
+  display: inline-block;
+  margin-left: 5px;
+  color: var(--muted-2);
+  font-size: calc(9px * var(--type-scale));
 }
 
 .work-locked {
@@ -6877,6 +6925,7 @@ button {
 }
 
 .calendar-request-meta,
+.calendar-request-known,
 .calendar-request-open {
   overflow: hidden;
   color: var(--muted);
@@ -6887,7 +6936,22 @@ button {
 }
 
 .calendar-request-open {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: visible;
   color: var(--teal);
+  white-space: normal;
+}
+
+.calendar-request-open > span {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.calendar-request-known {
+  color: var(--muted);
 }
 
 .calendar-suggested {

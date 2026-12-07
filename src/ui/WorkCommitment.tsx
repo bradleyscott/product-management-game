@@ -41,6 +41,14 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
         : hasMultiDay
           ? 'A multi-day focus must be the only selection.'
           : 'Overcommitted — remove a task.';
+  const openUnknowns = selected
+    .flatMap((option) =>
+      option.unknown?.open ? [{ ...option.unknown, title: option.title }] : [],
+    )
+    .filter(
+      (unknown, index, all) =>
+        all.findIndex((other) => other.question === unknown.question) === index,
+    );
 
   const toggle = (id: string) => {
     const next = selectedIds.includes(id)
@@ -145,7 +153,8 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
             <h2>What should the team build today?</h2>
             <p className="panel-sub">
               Fill the day: one full-day task, two half-day tasks, or one
-              multi-day focus.
+              multi-day focus. Open questions name who can answer them;
+              unanswered ones become tomorrow’s first requests.
             </p>
           </div>
         </header>
@@ -199,10 +208,27 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
                     <dt>Risk</dt>
                     <dd>{option.risk}</dd>
                   </div>
-                  <div>
-                    <dt>Unknown</dt>
-                    <dd>{option.unknown}</dd>
-                  </div>
+                  {option.unknown && (
+                    <div
+                      className={`work-meta-unknown ${
+                        option.unknown.open ? 'is-open' : 'is-known'
+                      }`}
+                    >
+                      <dt>
+                        {option.unknown.open ? 'Open question' : 'Answered'}
+                      </dt>
+                      <dd>
+                        {option.unknown.open
+                          ? option.unknown.question
+                          : option.unknown.known}
+                        {option.unknown.open && (
+                          <span className="work-unknown-owner">
+                            {option.unknown.actorName} can answer.
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
                 {!option.available && !isDone && option.lockedReason && (
                   <p className="work-locked">{option.lockedReason}</p>
@@ -227,6 +253,21 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
                   : 'This focus is longer than a day; it will not finish today.'
                 : 'This is today’s focus; you cannot switch later today.'}
             </p>
+            {openUnknowns.length > 0 && (
+              <section className="confirm-unknowns">
+                <strong>Still open</strong>
+                {openUnknowns.map((unknown) => (
+                  <p key={unknown.question}>
+                    {unknown.question}{' '}
+                    <em>{unknown.actorName} can answer this.</em>
+                    {unknown.consequence ? ` ${unknown.consequence}` : ''}
+                  </p>
+                ))}
+                <p className="confirm-carry">
+                  Unanswered questions become tomorrow’s first requests.
+                </p>
+              </section>
+            )}
             <div>
               <button
                 className="secondary-button"

@@ -3,6 +3,7 @@ import {
   createGame,
   getDayRequests,
   getNextBooked,
+  getOpenWorkQuestionsForActor,
   getSuggestedPlan,
   getWorkOptions,
   performAction,
@@ -284,6 +285,90 @@ describe('unestimated work', () => {
     expect(s.phase).toBe('recap');
     expect(s.flags.waitlist_fixed).toBe(true);
     expect(s.workProgress['waitlist-fix']).toBe(1);
+  });
+});
+
+describe('open questions', () => {
+  it('uses Priya’s estimate as the waitlist card’s open question', () => {
+    const waitlist = getWorkOptions(base()).find(
+      (o) => o.id === 'waitlist-fix',
+    );
+    expect(waitlist?.unknown?.actor).toBe('priya');
+    expect(waitlist?.unknown?.fact).toBe('eng_estimates');
+    expect(waitlist?.unknown?.open).toBe(true);
+  });
+
+  it('shows the same work question on the board and the calendar', () => {
+    const s = {
+      ...base(),
+      facts: { eng_estimates: true },
+      talked: { priya: 1 },
+    };
+    const predictor = getWorkOptions(s).find((o) => o.id === 'predictor-build');
+    expect(predictor?.unknown?.open).toBe(true);
+    expect(getOpenWorkQuestionsForActor(s, 'priya')).toContain(
+      predictor?.unknown?.question,
+    );
+  });
+
+  it('carries an open question into the next day’s requests', () => {
+    const estimated = {
+      ...base(),
+      facts: { ...base().facts, eng_estimates: true },
+      talked: { ...base().talked, priya: 1 },
+    };
+    const s = focus({ ...estimated, day: 1 }, ['predictor-build']);
+    expect(s.lastWorkIds).toEqual(['predictor-build']);
+
+    const tuesday = {
+      ...s,
+      day: 2,
+      phase: 'hub' as const,
+      slotsTotal: 2,
+      slotsLeft: 2,
+      booked: [],
+      danaBriefed: true,
+    };
+    expect(getDayRequests(tuesday)).toEqual(['priya', 'ruth', 'iris']);
+  });
+
+  it('does not carry a question the committed work answered', () => {
+    const estimated = {
+      ...base(),
+      facts: {
+        ...base().facts,
+        eng_estimates: true,
+        data_dependency: true,
+      },
+      talked: { ...base().talked, priya: 1 },
+    };
+    const s = focus({ ...estimated, day: 1 }, ['predictor-build']);
+    const tuesday = {
+      ...s,
+      day: 2,
+      phase: 'hub' as const,
+      slotsTotal: 2,
+      slotsLeft: 2,
+      booked: [],
+      danaBriefed: true,
+    };
+    expect(getDayRequests(tuesday)).toEqual(['ruth', 'iris', 'marcus']);
+  });
+
+  it('makes the portfolio slide reflect whether Iris had the numbers', () => {
+    const withoutData = focus(base(), ['portfolio-case'], {
+      facts: { ...base().facts, portfolio_insight: true },
+    });
+    expect(withoutData.dayWorkResult).toContain('not the renewal case');
+
+    const withData = focus(base(), ['portfolio-case'], {
+      facts: {
+        ...base().facts,
+        portfolio_insight: true,
+        portfolio_data: true,
+      },
+    });
+    expect(withData.dayWorkResult).toContain('forty-location revenue problem');
   });
 });
 

@@ -57,8 +57,11 @@ follow-up. The first talk gives you their surface view; the second gives you the
 sharper detail. You cannot hear everyone and follow up with everyone, so the
 choice is real.
 
-Team focus is explicit. The board shows known effort, known risk and one open
-unknown. You choose a focus that fills one full day — one full-day task, two
+Team focus is explicit. The board shows known effort, known risk and the open
+question behind each bet. The question names the person who can answer it, and
+the calendar shows the same question on that person’s request. If you commit
+with it still open, that person gets a guaranteed request on tomorrow’s
+calendar. You choose a focus that fills one full day — one full-day task, two
 half-day tasks, or one multi-day focus. The choice is confirmed, and you cannot
 switch later that day.
 
@@ -149,7 +152,7 @@ Tom, the designer, is deferred for this sprint.
   requests. Booked characters are highlighted in scheduled order; everyone
   else gives free office chat. The auto-walk from a plan row is still available,
   and the office can be explored with WASD, click or tap.
-- **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open unknown are shown. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
+- **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open question are shown. The question is the same one the calendar offers for that person; an unanswered question carries into tomorrow’s requests. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
 - **Synthetic demo data** and a **legal review** path; the AI predictor can be
   built as a demo-quality model or left as a roadmap item.
 - **Demo outcomes earned by choices**: the fix, the front desk story, the buyer’s real

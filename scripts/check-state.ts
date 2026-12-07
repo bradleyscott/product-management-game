@@ -1,4 +1,9 @@
-import { createGame, getWorkOptions, performAction } from '../src/engine/game';
+import {
+  createGame,
+  getDayRequests,
+  getWorkOptions,
+  performAction,
+} from '../src/engine/game';
 import type { ActorId, GameState } from '../src/engine/types';
 
 function base(): GameState {
@@ -450,6 +455,32 @@ const spikeBuilt = getWorkOptions({
   flags: { ...base().flags, predictor_built: true },
 }).some((o) => o.id === 'predictor-spike');
 check('predictor spike card is hidden after a build', !spikeBuilt);
+
+const carriedState = performAction(
+  { ...base(), phase: 'work', day: 1, slotsLeft: 0 },
+  { type: 'chooseFocus', ids: ['predictor-build'] },
+);
+const carriedTuesday = {
+  ...carriedState,
+  day: 2,
+  phase: 'hub' as const,
+  slotsTotal: 2,
+  slotsLeft: 2,
+  booked: [],
+  danaBriefed: true,
+};
+check(
+  'open questions carry into tomorrow’s requests',
+  getDayRequests(carriedTuesday).includes('priya'),
+);
+const resolvedTuesday = {
+  ...carriedTuesday,
+  facts: { ...carriedTuesday.facts, data_dependency: true },
+};
+check(
+  'answered questions do not add a request',
+  !getDayRequests(resolvedTuesday).includes('priya'),
+);
 
 // Work focus: one full day of capacity, or one multi-day focus.
 function focusState(

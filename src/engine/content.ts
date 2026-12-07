@@ -525,21 +525,22 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         const fixed = !!s.flags.waitlist_fixed;
         const predictor = !!s.flags.predictor_built;
         if (fixed && predictor) {
-          return 'The waitlist and quote fix is already in, {name}, and the table map now updates when the front desk seats a party. The predictor demo is built too: two days for a demo model, weeks for reliable. The branded app is out.';
+          return 'The waitlist and quote fix is already in, {name}, and the table map now updates when the front desk seats a party. The predictor demo is built too: two days for a demo model, weeks for reliable. Reliable needs the group’s turn-time history. The branded app is out.';
         }
         if (fixed) {
-          return 'The waitlist and quote fix is already in, {name}. The table map updates when the front desk seats a party, and the quote logic holds. The AI predictor is two days for a demo model, weeks for reliable. The branded app is out.';
+          return 'The waitlist and quote fix is already in, {name}. The table map updates when the front desk seats a party, and the quote logic holds. The AI predictor is two days for a demo model, weeks for reliable. Reliable needs the group’s turn-time history. The branded app is out.';
         }
         if (predictor) {
-          return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The predictor demo is built: two days for a demo model, weeks for reliable. The branded app is out.';
+          return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The predictor demo is built: two days for a demo model, weeks for reliable. Reliable needs the group’s turn-time history. The branded app is out.';
         }
-        return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The AI predictor is two days for a demo model, weeks for reliable. The branded app is out.';
+        return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The AI predictor is two days for a demo model, weeks for reliable. Reliable needs the group’s turn-time history. The branded app is out.';
       },
       options: [
         {
           label: 'What can we actually ship by Wednesday?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
+            { t: 'fact', id: 'data_dependency' },
             {
               t: 'log',
               text: 'Priya writes two numbers on the whiteboard: 1 day, 2 days.',
@@ -551,6 +552,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What about the AI?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
+            { t: 'fact', id: 'data_dependency' },
             {
               t: 'log',
               text: '“Two days for a demo. Weeks for something reliable.”',
@@ -562,6 +564,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Can we do both?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
+            { t: 'fact', id: 'data_dependency' },
             {
               t: 'log',
               text: 'Priya laughs, once. “By Wednesday? No.”',
@@ -1028,6 +1031,21 @@ export const TUESDAY_BRIEF =
 export const WEDNESDAY_BRIEF =
   'Wednesday. Demo day. One conversation left before the room fills.';
 
+export interface WorkUnknownDef {
+  /** The fact that answers the question. */
+  fact: string;
+  /** The person who can answer it. */
+  actor: ActorId;
+  /** The same question is shown on the board and on that person's calendar request. */
+  question: string;
+  /** Shown once the fact is known. */
+  known: string;
+  /** Other facts that also answer it (for example, doing the spike). */
+  alsoResolvedBy?: string[];
+  /** What leaving it open costs if this card is committed. */
+  consequence?: (s: GameState) => string;
+}
+
 export interface WorkOptionDef {
   id: string;
   title: string;
@@ -1041,7 +1059,7 @@ export interface WorkOptionDef {
   unestimatedDays?: number;
   effort: (s: GameState) => string;
   risk: (s: GameState) => string;
-  unknown: (s: GameState) => string;
+  unknown?: WorkUnknownDef;
   available: (s: GameState) => boolean;
   lockedReason?: (s: GameState) => string;
   resolve: (s: GameState) => {
@@ -1076,10 +1094,14 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     effort: () => '1 day',
     risk: () =>
       'No demo progress; reveals the real effort and data dependency.',
-    unknown: (s) =>
-      s.facts.data_dependency
-        ? 'Needs historical turn-time data.'
-        : 'Data dependency unknown — talk to Priya.',
+    unknown: {
+      fact: 'data_dependency',
+      actor: 'priya',
+      question: 'What data does the predictor need?',
+      known: 'It needs the group’s historical turn-time data.',
+      alsoResolvedBy: ['spike_finding'],
+      consequence: () => 'The work itself will also answer this.',
+    },
     available: (s) => !s.flags.predictor_spiked && !s.flags.predictor_built,
     resolve: () => ({
       title: 'Predictor feasibility spike',
@@ -1105,11 +1127,14 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
       s.facts.eng_estimates
         ? '1 day'
         : '1–2 days · reserves 2 until Priya estimates',
-    risk: () => 'One flagship, not forty locations. Needs safe demo data.',
-    unknown: (s) =>
-      s.facts.legal_safe_path
-        ? 'Use the synthetic demo set and Ruth’s sample-data label.'
-        : 'Demo data requirements unknown — talk to Ruth.',
+    risk: () =>
+      'One flagship, not forty locations. The demo still needs safe data.',
+    unknown: {
+      fact: 'eng_estimates',
+      actor: 'priya',
+      question: 'How long will the waitlist fix take?',
+      known: 'Priya has estimated it at one day.',
+    },
     available: (s) => !s.flags.waitlist_fixed,
     resolve: (s) => {
       const needed = s.facts.eng_estimates ? 1 : 2;
@@ -1147,10 +1172,16 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
         : '2+ days · Priya can narrow this down',
     risk: () =>
       'Doesn’t fix the front desk’s problem. On synthetic data it is even less reliable.',
-    unknown: (s) =>
-      s.facts.data_dependency
-        ? 'Needs historical turn-time data.'
-        : 'Data dependency unknown — talk to Priya.',
+    unknown: {
+      fact: 'data_dependency',
+      actor: 'priya',
+      question: 'What data does the predictor need?',
+      known:
+        'It needs historical turn-time data; the waitlist fix generates it.',
+      alsoResolvedBy: ['spike_finding'],
+      consequence: () =>
+        'The demo will be convincing, but you will not know what makes it reliable.',
+    },
     available: (s) => !s.flags.predictor_built,
     resolve: (s) => {
       const next = (s.workProgress['predictor-build'] ?? 0) + 1;
@@ -1180,10 +1211,14 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     days: 0.5,
     effort: () => 'Half a day',
     risk: () => 'Legal-safe; doesn’t fix the product.',
-    unknown: (s) =>
-      s.facts.legal_safe_path
-        ? 'Ruth can review it before the demo.'
-        : 'Legal requirements unknown — talk to Ruth.',
+    unknown: {
+      fact: 'legal_safe_path',
+      actor: 'ruth',
+      question: 'What does a safe demo dataset require?',
+      known:
+        'Fake guests and numbers, a visible sample-data label, and a test phone. Ruth can review it.',
+      consequence: () => 'Ruth has not reviewed the data.',
+    },
     available: (s) => !s.flags.demo_data_safe,
     resolve: (s) => ({
       title: 'Synthetic demo dataset',
@@ -1207,21 +1242,28 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     effort: () => 'Half a day',
     risk: () =>
       'No product change. It changes the size of the renewal conversation, not the product.',
-    unknown: (s) =>
-      s.facts.portfolio_data
-        ? 'Iris has the group numbers; build the slide.'
-        : 'Whether Iris can get all forty locations’ numbers is unknown.',
+    unknown: {
+      fact: 'portfolio_data',
+      actor: 'iris',
+      question: 'Can Iris get the numbers for all forty locations?',
+      known: 'Iris has the group numbers; build the slide.',
+      consequence: () =>
+        'The slide may stay a flagship story, not a forty-location case.',
+    },
     available: (s) => !!s.facts.portfolio_insight && !s.flags.portfolio_case,
     lockedReason: () => 'Talk to Iris first to unlock this work.',
-    resolve: () => ({
+    resolve: (s) => ({
       title: 'Forty-location no-show and table-turn slide',
-      result:
-        'Iris sends one slide: flagship no-shows are 18%, the group is 6%, and table turns are down 11% at the flagship. It frames the renewal as a forty-location revenue problem, not a flagship one.',
+      result: s.facts.portfolio_data
+        ? 'Iris sends one slide: flagship no-shows are 18%, the group is 6%, and table turns are down 11% at the flagship. It frames the renewal as a forty-location revenue problem, not a flagship one.'
+        : 'Iris sends a slide with the flagship story, but not the numbers for all forty locations. It is a strong single-location case, not the renewal case.',
       effects: [
         flag('portfolio_case'),
         log(
-          'The forty-location no-show and table-turn slide is ready.',
-          'good',
+          s.facts.portfolio_data
+            ? 'The forty-location no-show and table-turn slide is ready.'
+            : 'The portfolio slide is ready, but it is a flagship story without the group numbers.',
+          s.facts.portfolio_data ? 'good' : 'info',
         ),
       ],
     }),
