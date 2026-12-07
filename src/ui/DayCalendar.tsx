@@ -6,6 +6,7 @@ import {
   getDayRequests,
   getKnownForActor,
   getOpenQuestionForActor,
+  getOpenWorkQuestionsForActor,
   getSuggestedPlan,
 } from '../engine/game';
 import { ACTORS } from '../engine/content';
@@ -252,7 +253,11 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
           <div className="calendar-requests">
             {available.map((actor, index) => {
               const known = getKnownForActor(state, actor);
-              const open = getOpenQuestionForActor(state, actor);
+              const openQuestions = getOpenWorkQuestionsForActor(state, actor);
+              const fallbackOpen =
+                openQuestions.length > 0
+                  ? ''
+                  : getOpenQuestionForActor(state, actor);
               const followUp = (state.talked[actor] ?? 0) > 0;
               return (
                 <button
@@ -284,9 +289,22 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                       {ACTORS[actor].home} ·{' '}
                       {followUp ? 'Follow-up' : 'First conversation'}
                     </span>
-                    <span className="calendar-request-open">
-                      {known ? `Known: ${known}` : open ? `Open: ${open}` : ''}
-                    </span>
+                    {openQuestions.length > 0 ? (
+                      <span className="calendar-request-open">
+                        {openQuestions.map((question) => (
+                          <span key={question}>Open: {question}</span>
+                        ))}
+                      </span>
+                    ) : fallbackOpen ? (
+                      <span className="calendar-request-open">
+                        Open: {fallbackOpen}
+                      </span>
+                    ) : null}
+                    {known && (
+                      <span className="calendar-request-known">
+                        Known: {known}
+                      </span>
+                    )}
                     {suggestedSet.has(actor) && (
                       <span className="calendar-suggested">Suggested</span>
                     )}

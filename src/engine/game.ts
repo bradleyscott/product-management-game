@@ -9,6 +9,7 @@ import {
   WEDNESDAY_BRIEF,
   WORK_OPTIONS,
   type WorkOptionDef,
+  type WorkUnknownDef,
 } from './content';
 import { computeOutcome } from './score';
 import type {
@@ -56,6 +57,7 @@ export function createGame(seed = Date.now() >>> 0): GameState {
     recap: null,
     workProgress: {},
     workDone: [],
+    lastWorkIds: [],
     dayFacts: [],
     briefing: DANA_BRIEF,
     log: [],
@@ -85,14 +87,49 @@ export function hasNewBeat(s: GameState, actor: ActorId): boolean {
 }
 
 export function getOpenQuestions(s: GameState) {
-  return PERSON_ORDER.filter((actor) => {
+  return PERSON_ORDER.flatMap((actor) => {
+    const workQuestions = getOpenWorkQuestionsForActor(s, actor);
+    if (workQuestions.length > 0) {
+      return workQuestions.map((question) => ({
+        actor,
+        name: ACTORS[actor].name,
+        question,
+      }));
+    }
     const fact = ACTORS[actor].openFact;
-    return fact && !s.facts[fact];
-  }).map((actor) => ({
-    actor,
-    name: ACTORS[actor].name,
-    question: ACTORS[actor].openQuestion,
-  }));
+    if (!fact || s.facts[fact]) return [];
+    return [
+      {
+        actor,
+        name: ACTORS[actor].name,
+        question: ACTORS[actor].openQuestion,
+      },
+    ];
+  });
+}
+
+/**
+ * The exact open questions this person can answer. The board uses the same
+ * question strings, so the calendar and the work screen point at one another.
+ * A finished card keeps its question while the question is still carried.
+ */
+export function getOpenWorkQuestionsForActor(
+  s: GameState,
+  actor: ActorId,
+): string[] {
+  const carried = new Set(s.lastWorkIds ?? []);
+  return [
+    ...new Set(
+      getWorkOptions(s)
+        .filter(
+          (option) =>
+            option.unknown?.open &&
+            option.unknown.actor === actor &&
+            (option.available || carried.has(option.id)),
+        )
+        .map((option) => option.unknown!.question),
+    ),
+  ];
 }
 
 /**
@@ -124,8 +161,20 @@ export function getDayRequests(s: GameState): ActorId[] {
       : s.day === 2
         ? [...fresh, ...followUps]
         : [...followUps, ...fresh];
+  // The open question on yesterday's committed work becomes a guaranteed
+  // request today. It keeps the one-more-than-slots rule: carried requests
+  // take the place of the lowest-priority names in the pool.
+  const carried =
+    s.day > 1
+      ? (s.lastWorkIds ?? [])
+          .map((id) => WORK_OPTIONS.find((option) => option.id === id))
+          .filter((option): option is WorkOptionDef => !!option?.unknown)
+          .filter((option) => !isUnknownResolved(option.unknown!, s))
+          .map((option) => option.unknown!.actor)
+          .filter(hasBeat)
+      : [];
   const seen = new Set<ActorId>();
-  return pool
+  return [...carried, ...pool]
     .filter((actor) => {
       if (seen.has(actor) || !hasBeat(actor)) return false;
       seen.add(actor);
@@ -212,6 +261,25 @@ function plannedDays(option: WorkOptionDef, s: GameState): number {
     : option.days;
 }
 
+function isUnknownResolved(unknown: WorkUnknownDef, s: GameState): boolean {
+  if (s.facts[unknown.fact]) return true;
+  return !!unknown.alsoResolvedBy?.some((fact) => s.facts[fact]);
+}
+
+function resolveUnknown(unknown: WorkUnknownDef | undefined, s: GameState) {
+  if (!unknown) return undefined;
+  const open = !isUnknownResolved(unknown, s);
+  return {
+    fact: unknown.fact,
+    actor: unknown.actor,
+    actorName: ACTORS[unknown.actor].name,
+    question: unknown.question,
+    known: unknown.known,
+    open,
+    consequence: open ? unknown.consequence?.(s) : undefined,
+  };
+}
+
 export function getWorkOptions(s: GameState) {
   const predictorStarted =
     !!s.flags.predictor_built || (s.workProgress['predictor-build'] ?? 0) > 0;
@@ -237,7 +305,7 @@ export function getWorkOptions(s: GameState) {
       uncertain: days !== option.days,
       effort: option.effort(s),
       risk: option.risk(s),
-      unknown: option.unknown(s),
+      unknown: resolveUnknown(option.unknown, s),
       available,
       lockedReason: available ? undefined : option.lockedReason?.(s),
       progress,
@@ -592,6 +660,7 @@ export function performAction(state: GameState, action: Action): GameState {
         results.push(result.result);
       }
       syncLegalReview(s);
+      s.lastWorkIds = selected.map((option) => option.id);
       s.dayWorkTitle = titles.join(' + ');
       s.dayWorkResult = results.join(' ');
       s.recap = buildRecap(s);
@@ -658,9 +727,10 @@ export function getKnownForActor(s: GameState, actor: ActorId): string | null {
 }
 
 export function getOpenQuestionForActor(s: GameState, actor: ActorId): string {
+  const workQuestions = getOpenWorkQuestionsForActor(s, actor);
+  if (workQuestions.length > 0) return workQuestions[0];
   const fact = ACTORS[actor].openFact;
-  if (!fact) return '';
-  if (s.facts[fact]) return '';
+  if (!fact || s.facts[fact]) return '';
   return ACTORS[actor].openQuestion;
 }
 
