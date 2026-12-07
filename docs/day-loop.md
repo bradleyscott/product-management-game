@@ -4,9 +4,12 @@
 
 _Proposal for replacing the hour economy with a standup → day → sunset rhythm._
 
-**Status:** implemented in the slice. The shipped tuning is 3 conversations on
-Monday to Wednesday, 2 on Thursday; pairing costs the rest of the day (up to 2
-conversations); the question is a soft compass, not a contract.
+**Status:** the day loop is implemented in the slice, but the current build uses
+a **desk calendar** as the morning ritual instead of the standup described
+below. The shipped tuning is 2 conversations on Monday and Tuesday and 1 on
+Wednesday; the calendar offers one more request than the player has slots. The
+standup sections remain the design rationale for the day loop, not a
+description of the current screen.
 
 ---
 

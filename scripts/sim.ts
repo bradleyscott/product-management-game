@@ -1,8 +1,9 @@
 import { writeFileSync } from 'node:fs';
 import {
   createGame,
+  getDayRequests,
+  getNextBooked,
   getWorkOptions,
-  hasNewBeat,
   performAction,
 } from '../src/engine/game';
 import { PERSON_ORDER } from '../src/engine/content';
@@ -87,30 +88,25 @@ function chooseTalk(
   policy: Policy,
   rng: () => number,
 ): Action | null {
-  if (s.slotsLeft <= 0) return { type: 'goToWork' };
-  const available = PERSON_ORDER.filter((a) => hasNewBeat(s, a));
-  if (!available.length) return { type: 'goToWork' };
-  if (policy === 'random') {
-    return {
-      type: 'talk',
-      actor: available[Math.floor(rng() * available.length)],
-    };
+  if (!s.danaBriefed) return { type: 'talk', actor: 'dana' };
+  if (s.slotsLeft <= 0) {
+    return s.day === 3 ? { type: 'startDemo' } : { type: 'goToWork' };
   }
-  // A competent player meets the unheard people before spending slots on
-  // follow-ups. On the final day, use the slot to deepen the most useful
-  // relationship instead of meeting someone new.
-  const fresh = available.filter((a) => (s.talked[a] ?? 0) === 0);
-  const followUps = available.filter((a) => (s.talked[a] ?? 0) === 1);
-  const pool =
-    s.day === 3 && followUps.length > 0
-      ? followUps
-      : fresh.length > 0
-        ? fresh
-        : available;
-  for (const actor of TALK_ORDER[policy]) {
-    if (pool.includes(actor)) return { type: 'talk', actor };
-  }
-  return { type: 'talk', actor: pool[0] };
+  const next = getNextBooked(s);
+  if (next) return { type: 'talk', actor: next };
+
+  const requests = getDayRequests(s);
+  if (!requests.length) return { type: 'goToWork' };
+  const order =
+    policy === 'random'
+      ? [...requests].sort(() => rng() - 0.5)
+      : [
+          ...TALK_ORDER[policy].filter((actor) => requests.includes(actor)),
+          ...requests.filter((actor) => !TALK_ORDER[policy].includes(actor)),
+        ];
+  const actors = order.slice(0, s.slotsTotal);
+  if (actors.length < s.slotsTotal) return { type: 'goToWork' };
+  return { type: 'scheduleConversations', actors };
 }
 
 function chooseFocus(
@@ -166,9 +162,7 @@ function runOne(policy: Policy, seed: number) {
     else if (s.phase === 'company') action = { type: 'continueCompany' };
     else if (s.phase === 'brief') action = { type: 'start' };
     else if (s.phase === 'hub') {
-      if (s.slotsLeft > 0) action = chooseTalk(s, policy, rng);
-      else if (s.day === 3) action = { type: 'startDemo' };
-      else action = { type: 'goToWork' };
+      action = chooseTalk(s, policy, rng);
     } else if (s.phase === 'dialogue') {
       action = { type: 'option', index: chooseOption(s, policy, rng) };
     } else if (s.phase === 'response') {

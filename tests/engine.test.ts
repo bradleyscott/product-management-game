@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, getWorkOptions, performAction } from '../src/engine/game';
+import {
+  createGame,
+  getDayRequests,
+  getNextBooked,
+  getSuggestedPlan,
+  getWorkOptions,
+  performAction,
+} from '../src/engine/game';
 import { computeOutcome } from '../src/engine/score';
 import type { Action, ActorId, GameState } from '../src/engine/types';
 
@@ -11,6 +18,7 @@ function base(): GameState {
     avatar: 'alex',
   } as Action);
   s = performAction(s, { type: 'continueCompany' } as Action);
+  s = performAction(s, { type: 'talk', actor: 'dana' } as Action);
   s = performAction(s, { type: 'start' } as Action);
   return s;
 }
@@ -20,11 +28,26 @@ function hub(s: GameState, patch: Partial<GameState> = {}): GameState {
     ...s,
     phase: 'hub',
     slotsLeft: 2,
+    danaBriefed: true,
+    booked: [],
     pending: null,
     response: null,
     debrief: null,
     ...patch,
   };
+}
+
+function scheduled(
+  s: GameState,
+  actor: ActorId,
+  patch: Partial<GameState> = {},
+): GameState {
+  return hub(s, {
+    slotsTotal: 1,
+    slotsLeft: 1,
+    booked: [actor],
+    ...patch,
+  });
 }
 
 function focus(
@@ -39,13 +62,16 @@ function focus(
 }
 
 function say(s: GameState, actor: ActorId, index = 0): GameState {
-  let next = performAction(hub(s), { type: 'talk', actor } as Action);
+  let next = performAction(scheduled(s, actor), {
+    type: 'talk',
+    actor,
+  } as Action);
   next = performAction(next, { type: 'option', index } as Action);
   return next;
 }
 
 describe('game flow', () => {
-  it('starts at character selection and reaches the brief', () => {
+  it('starts at the desk, then Dana, then the calendar', () => {
     let s = createGame(1);
     expect(s.phase).toBe('character');
     s = performAction(s, {
@@ -55,13 +81,19 @@ describe('game flow', () => {
     } as Action);
     expect(s.phase).toBe('company');
     s = performAction(s, { type: 'continueCompany' } as Action);
+    expect(s.phase).toBe('hub');
+    expect(s.danaBriefed).toBe(false);
+    s = performAction(s, { type: 'talk', actor: 'dana' } as Action);
     expect(s.phase).toBe('brief');
+    s = performAction(s, { type: 'start' } as Action);
+    expect(s.phase).toBe('hub');
+    expect(s.danaBriefed).toBe(true);
     expect(s.playerName).toBe('Tester');
     expect(s.playerAvatar).toBe('sam');
   });
 
   it('keeps the speaker on the debrief so the stage can frame them', () => {
-    let s = performAction(hub(base()), {
+    let s = performAction(scheduled(base(), 'nadia'), {
       type: 'talk',
       actor: 'nadia',
     } as Action);
@@ -71,6 +103,112 @@ describe('game flow', () => {
     }
     expect(s.phase).toBe('debrief');
     expect(s.debrief?.actor).toBe('nadia');
+  });
+});
+
+describe('conversation calendar', () => {
+  it('offers one more request than there are conversation slots', () => {
+    const monday = base();
+    expect(getDayRequests(monday)).toHaveLength(3);
+    expect(getSuggestedPlan(monday)).toHaveLength(2);
+
+    const wednesday = {
+      ...base(),
+      day: 3,
+      slotsTotal: 1,
+      slotsLeft: 1,
+      booked: [],
+    };
+    expect(getDayRequests(wednesday)).toHaveLength(2);
+    expect(getSuggestedPlan(wednesday)).toHaveLength(1);
+  });
+
+  it('puts the unselected Monday request into Tuesday’s shortlist', () => {
+    const tuesday = {
+      ...base(),
+      day: 2,
+      slotsTotal: 2,
+      slotsLeft: 2,
+      booked: [],
+      talked: { nadia: 1, priya: 1 },
+    };
+    expect(getDayRequests(tuesday)).toEqual(['ruth', 'iris', 'marcus']);
+  });
+
+  it('only starts the next booked conversation and lets the pending slot change', () => {
+    const requests = getDayRequests(base());
+    let s = performAction(base(), {
+      type: 'scheduleConversations',
+      actors: [requests[0], requests[1]],
+    } as Action);
+    expect(getNextBooked(s)).toBe(requests[0]);
+
+    const wrong = performAction(s, {
+      type: 'talk',
+      actor: requests[1],
+    } as Action);
+    expect(wrong.phase).toBe('hub');
+
+    s = performAction(s, { type: 'talk', actor: requests[0] } as Action);
+    expect(s.phase).toBe('dialogue');
+    s = performAction(s, { type: 'option', index: 0 } as Action);
+    if (s.phase === 'response') {
+      s = performAction(s, { type: 'finishResponse' } as Action);
+    }
+    s = performAction(s, { type: 'continueAfterDebrief' } as Action);
+    expect(s.phase).toBe('hub');
+    expect(getNextBooked(s)).toBe(requests[1]);
+
+    s = performAction(s, {
+      type: 'scheduleConversations',
+      actors: [requests[0], requests[2]],
+    } as Action);
+    expect(s.booked).toEqual([requests[0], requests[2]]);
+    expect(getNextBooked(s)).toBe(requests[2]);
+
+    const locked = performAction(s, {
+      type: 'scheduleConversations',
+      actors: [requests[1], requests[2]],
+    } as Action);
+    expect(locked.booked).toEqual([requests[0], requests[2]]);
+  });
+
+  it('returns to the office after the last daytime conversation', () => {
+    const finished = performAction(
+      {
+        ...scheduled(base(), 'nadia'),
+        phase: 'debrief',
+        slotsLeft: 0,
+      },
+      { type: 'continueAfterDebrief' } as Action,
+    );
+    expect(finished.phase).toBe('hub');
+
+    const wednesday = performAction(
+      {
+        ...scheduled(base(), 'nadia'),
+        day: 3,
+        phase: 'debrief',
+        slotsLeft: 0,
+      },
+      { type: 'continueAfterDebrief' } as Action,
+    );
+    expect(wednesday.phase).toBe('arrival');
+  });
+
+  it('rejects duplicate or incomplete schedules', () => {
+    const requests = getDayRequests(base());
+    const duplicate = performAction(base(), {
+      type: 'scheduleConversations',
+      actors: [requests[0], requests[0]],
+    } as Action);
+    expect(duplicate.booked).toEqual([]);
+
+    const incomplete = performAction(base(), {
+      type: 'scheduleConversations',
+      actors: [requests[0]],
+    } as Action);
+    expect(incomplete.booked).toEqual([]);
   });
 });
 

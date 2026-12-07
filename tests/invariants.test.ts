@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { FACT_INFO, PERSON_ORDER } from '../src/engine/content';
+import { FACT_INFO } from '../src/engine/content';
 import {
   createGame,
+  getDayRequests,
+  getNextBooked,
   getWorkOptions,
-  hasNewBeat,
   performAction,
 } from '../src/engine/game';
 import type { Action, GameState } from '../src/engine/types';
@@ -44,15 +45,20 @@ function randomAction(s: GameState, rng: () => number): Action | null {
     case 'brief':
       return { type: 'start' };
     case 'hub': {
-      if (s.day === 3) return { type: 'startDemo' };
-      const available = PERSON_ORDER.filter((actor) => hasNewBeat(s, actor));
-      if (s.slotsLeft > 0 && available.length > 0 && rng() < 0.75) {
-        return {
-          type: 'talk',
-          actor: available[Math.floor(rng() * available.length)],
-        };
+      if (!s.danaBriefed) return { type: 'talk', actor: 'dana' };
+      if (s.slotsLeft <= 0) {
+        return s.day === 3 ? { type: 'startDemo' } : { type: 'goToWork' };
       }
-      return { type: 'goToWork' };
+      const next = getNextBooked(s);
+      if (next) {
+        if (rng() < 0.85) return { type: 'talk', actor: next };
+        return { type: 'goToWork' };
+      }
+      const requests = getDayRequests(s);
+      const shuffled = [...requests].sort(() => rng() - 0.5);
+      const actors = shuffled.slice(0, s.slotsTotal);
+      if (actors.length < s.slotsTotal) return { type: 'goToWork' };
+      return { type: 'scheduleConversations', actors };
     }
     case 'dialogue':
       return {

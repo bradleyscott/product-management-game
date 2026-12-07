@@ -19,7 +19,10 @@ await page.addInitScript(() => {
     localStorage.clear();
   } catch {}
 });
-await page.goto(`${baseUrl}/?seed=4242`, { waitUntil: 'networkidle' });
+await page.goto(`${baseUrl}/?seed=4242`, { waitUntil: 'load' });
+await page.waitForFunction(() => Boolean(window.__tableStakes), {
+  timeout: 30000,
+});
 await page.waitForTimeout(800);
 
 const initialScene = await page.evaluate(() => window.__tableStakes.scene());
@@ -79,18 +82,24 @@ const outcome = await page.evaluate(async () => {
     } else if (s.phase === 'brief') {
       api.dispatch({ type: 'start' });
     } else if (s.phase === 'hub') {
-      if (s.day === 3) {
-        api.dispatch({ type: 'startDemo' });
-      } else if (s.slotsLeft > 0) {
-        const options = api.getWorkOptions(s);
-        void options;
-        const actor = ['marcus', 'nadia', 'priya', 'iris', 'ruth'].find((a) =>
-          api.hasNewBeat(s, a),
+      if (!s.danaBriefed) {
+        api.dispatch({ type: 'talk', actor: 'dana' });
+      } else if (s.slotsLeft <= 0) {
+        api.dispatch(
+          s.day === 3 ? { type: 'startDemo' } : { type: 'goToWork' },
         );
-        if (actor) api.dispatch({ type: 'talk', actor });
-        else api.dispatch({ type: 'goToWork' });
       } else {
-        api.dispatch({ type: 'goToWork' });
+        const next = api.getNextBooked(s);
+        if (next) {
+          api.dispatch({ type: 'talk', actor: next });
+        } else {
+          const actors = api.getDayRequests(s).slice(0, s.slotsTotal);
+          if (actors.length === s.slotsTotal) {
+            api.dispatch({ type: 'scheduleConversations', actors });
+          } else {
+            api.dispatch({ type: 'goToWork' });
+          }
+        }
       }
     } else if (s.phase === 'dialogue') {
       api.dispatch({ type: 'option', index: 0 });
@@ -184,11 +193,18 @@ const camera = await (async () => {
       } else if (s.phase === 'brief') {
         api.dispatch({ type: 'start' });
       } else if (s.phase === 'hub') {
-        const actor = ['marcus', 'nadia', 'priya', 'iris', 'ruth'].find((a) =>
-          api.hasNewBeat(s, a),
-        );
-        if (!actor) return false;
-        api.dispatch({ type: 'talk', actor });
+        if (!s.danaBriefed) {
+          api.dispatch({ type: 'talk', actor: 'dana' });
+        } else {
+          const next = api.getNextBooked(s);
+          if (next) {
+            api.dispatch({ type: 'talk', actor: next });
+          } else {
+            const actors = api.getDayRequests(s).slice(0, s.slotsTotal);
+            if (actors.length !== s.slotsTotal) return false;
+            api.dispatch({ type: 'scheduleConversations', actors });
+          }
+        }
       } else if (s.phase === 'dialogue') {
         api.dispatch({ type: 'option', index: 0 });
       } else if (s.phase === 'response') {
@@ -206,6 +222,11 @@ const camera = await (async () => {
   if (!ready) return { error: 'could not reach the final debrief' };
 
   await cameraPage.getByRole('button', { name: 'Continue' }).click();
+  await cameraPage.waitForFunction(
+    () => window.__tableStakes.state.phase === 'hub',
+    { timeout: 10000 },
+  );
+  await cameraPage.getByRole('button', { name: /Go to the board/i }).click();
   const samples = [];
   for (let i = 0; i < 100; i++) {
     const sample = await cameraPage.evaluate(() => {

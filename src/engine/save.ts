@@ -1,7 +1,7 @@
 import type { GameState } from './types';
 
-const KEY = 'table-stakes.restaurant.v4';
-const VERSION = 4;
+const KEY = 'table-stakes.restaurant.v5';
+const VERSION = 5;
 
 interface SavedGame {
   version: number;
@@ -36,6 +36,8 @@ export function loadGame(): GameState | null {
       typeof s.day !== 'number' ||
       typeof s.phase !== 'string' ||
       typeof s.slotsLeft !== 'number' ||
+      !Array.isArray(s.booked) ||
+      typeof s.danaBriefed !== 'boolean' ||
       !s.facts ||
       !s.talked ||
       !Array.isArray(s.log)

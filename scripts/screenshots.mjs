@@ -107,13 +107,25 @@ async function playToEnding(page) {
       } else if (s.phase === 'brief') {
         api.dispatch({ type: 'start' });
       } else if (s.phase === 'hub') {
-        if (s.slotsLeft > 0) {
-          const actor = order.find((id) => api.hasNewBeat(s, id));
-          api.dispatch(actor ? { type: 'talk', actor } : { type: 'goToWork' });
-        } else {
+        if (!s.danaBriefed) {
+          api.dispatch({ type: 'talk', actor: 'dana' });
+        } else if (s.slotsLeft <= 0) {
           api.dispatch(
             s.day === 3 ? { type: 'startDemo' } : { type: 'goToWork' },
           );
+        } else {
+          const next = api.getNextBooked(s);
+          if (next) {
+            api.dispatch({ type: 'talk', actor: next });
+          } else {
+            const requests = api.getDayRequests(s);
+            const actors = [
+              ...order.filter((id) => requests.includes(id)),
+              ...requests.filter((id) => !order.includes(id)),
+            ].slice(0, s.slotsTotal);
+            if (actors.length !== s.slotsTotal) return false;
+            api.dispatch({ type: 'scheduleConversations', actors });
+          }
         }
       } else if (s.phase === 'dialogue') {
         api.dispatch({ type: 'option', index: 0 });
