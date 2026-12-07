@@ -108,6 +108,8 @@ export function shareState(payload: SharePayload): GameState {
     slotsTotal: 0,
     facts: payload.facts,
     flags: payload.flags,
+    booked: [],
+    danaBriefed: true,
     talked: {},
     pending: null,
     response: null,

@@ -96,6 +96,10 @@ export interface GameState {
   phase: Phase;
   slotsLeft: number;
   slotsTotal: number;
+  /** The day's booked conversations, in the order they will happen. */
+  booked: ActorId[];
+  /** True once Dana has given the opening brief. */
+  danaBriefed: boolean;
   facts: Record<string, boolean>;
   flags: Record<string, boolean | number | string>;
   /** How many times you have heard each person. 0 = first, 1 = follow-up. */
@@ -106,6 +110,8 @@ export interface GameState {
   recap: RecapData | null;
   workProgress: Record<string, number>;
   workDone: string[];
+  /** Option ids committed on the most recent day, used to carry open questions forward. */
+  lastWorkIds?: string[];
   dayFacts: string[];
   dayWorkTitle?: string;
   dayWorkResult?: string;
@@ -123,6 +129,7 @@ export type Action =
   | { type: 'continueCompany' }
   | { type: 'finishResponse' }
   | { type: 'start' }
+  | { type: 'scheduleConversations'; actors: ActorId[] }
   | { type: 'talk'; actor: ActorId }
   | { type: 'option'; index: number }
   | { type: 'leave' }

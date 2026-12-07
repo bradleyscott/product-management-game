@@ -41,26 +41,38 @@ subpath deployment.
 - **Before Monday:** choose your character, then read the Northlight company
   brief and the “You are the PM” week explainer: what conversations are for,
   what a team focus is, and how both feed Wednesday’s demo.
-- **Monday:** Dana gives you the brief at the meeting nook. The briefing uses
-  the same split view as a conversation: the office on the left, Dana’s brief
-  on the right. Dana remains in the office afterwards, but she is not a
-  conversation target. You have **2 conversations** and **1 team focus**. The
-  AI predictor is the CEO’s thesis; the front desk is the reality.
-- **Tuesday:** **2 conversations** and **1 team focus**. Ruth flags the
-  demo data: real guest names and phone numbers cannot be shown or texted.
+- **Monday:** you start at your desk. Dana wants to see you at the meeting
+  nook; she is the only highlighted person until the brief is done. After the
+  brief, your desk is the only highlighted thing in the office. Open the
+  calendar and book **2 of the 5 people** in the office. Everyone is available;
+  people who asked for time are marked, but the choice is yours. Only booked
+  people have a real conversation; everyone else is office chat. You also have
+  **1 team focus**. The AI predictor is the CEO’s thesis; the front desk is the
+  reality.
+- **Tuesday:** book **2 conversations** and choose **1 team focus**. Ruth flags
+  the demo data: real guest names and phone numbers cannot be shown or texted.
   That interruption competes with the demo.
-- **Wednesday:** **1 conversation**, then the demo. The room judges the story
-  you chose, not the number of features you shipped.
+- **Wednesday:** book **1 conversation**, then the demo. The room judges the
+  story you chose, not the number of features you shipped.
+
+The desk calendar is the source of truth. It lists the whole team every day,
+so the choice is real. Booked people are highlighted in the order you scheduled
+them. You can return to the desk and change the pending conversation at any time
+before you start it; the first conversation locks slot 1. Walking to the people
+is how you execute the plan, not how you find it.
 
 Conversations reveal partial truths. Each person has a first conversation and a
 follow-up. The first talk gives you their surface view; the second gives you the
 sharper detail. You cannot hear everyone and follow up with everyone, so the
 choice is real.
 
-Team focus is explicit. The board shows known effort, known risk and one open
-unknown. You choose a focus that fills one full day — one full-day task, two
-half-day tasks, or one multi-day focus. The choice is confirmed, and you cannot
-switch later that day.
+Team focus is explicit. The board shows known effort, known risk and the open
+question behind each bet. The question names the person who can answer it, and
+the calendar shows the same question on that person’s card. If you commit
+with it still open, that person is flagged as having asked for time on
+tomorrow’s calendar. You choose a focus that fills one full day — one full-day
+task, two half-day tasks, or one multi-day focus. The choice is confirmed, and
+you cannot switch later that day.
 
 The demo is the end of the sprint, not a signed renewal. A good demo earns the
 pilot. The retro tells you what the room believed, what you left unresolved and
@@ -68,33 +80,38 @@ what the next conversation is.
 
 ## Controls
 
-The office is a stage, not a navigation puzzle. All decisions are explicit
-choices.
+The office is walkable, but the decisions are explicit. The desk calendar is
+the source of truth; walking is how you execute the plan.
 
-| Input                | Action                                        |
-| -------------------- | --------------------------------------------- |
-| Click / tap a person | Talk to them                                  |
-| **1–5**              | Choose a person, dialogue option or work card |
-| **↑ / ↓**            | Move focus in a list                          |
-| **Enter**            | Open, talk or confirm                         |
-| **Space**            | Continue or skip a transition                 |
-| **Esc**              | Back, leave, or close a confirm               |
-| **C**                | Commit the team on the work screen            |
-| **M**                | Mute or unmute all sound                      |
-| **?**                | Shortcut help                                 |
+| Input                | Action                                          |
+| -------------------- | ----------------------------------------------- |
+| **W A S D / click**  | Walk the office                                 |
+| **E**                | Talk, say hi, or open the calendar at your desk |
+| Click / tap a person | Talk or say hi                                  |
+| **1–5**              | Add someone while the calendar is open          |
+| **1–5**              | Choose a dialogue option or work card           |
+| **↑ / ↓**            | Move focus in a list                            |
+| **Enter**            | Open, book or confirm                           |
+| **Space**            | Continue or skip a transition                   |
+| **Esc**              | Close the calendar, go back, or leave           |
+| **C**                | Commit the team on the work screen              |
+| **M**                | Mute or unmute all sound                        |
+| **?**                | Shortcut help                                   |
 
 Shortcuts are shown on desktop and hidden on touch. A physical keyboard on a
 tablet switches them on after the first keypress. Committing the team always
 takes a second confirmation, and the confirm focuses Cancel rather than Commit.
 Shortcuts never fire while typing.
 
-On desktop, the office stays in a framed stage on the left while the people
-list, conversation or board sits in a reading column on the right. The camera
-keeps the wide room for the hub, then pushes in on the person or the wall board.
+On desktop, the office stays in a framed stage on the left. The compact plan
+sits on the right; opening the calendar or the board fills that column while
+the office remains visible and walkable. The camera keeps the wide room for the
+hub, then pushes in on the person or the wall board.
 
-On mobile the same choices become large tap cards, a full-width dialogue sheet,
-and a two-tap team focus. The office auto-walk still plays as a short,
-skippable interlude; there is no walking required.
+On mobile the plan becomes a peek bottom sheet, the calendar opens as a larger
+sheet, and the office stays full-screen behind it. Tap a person to book them,
+or tap the floor to walk. The auto-walk from a plan row is still available, so
+walking is never required.
 
 <img src="docs/screenshots/mobile.png" width="300" alt="The game on a phone" />
 
@@ -107,8 +124,8 @@ skippable interlude; there is no walking required.
 ## Cast
 
 - **Dana — CEO.** The brief, the deadline and the AI ambition. She briefs you at
-  the meeting nook and stays in the office afterwards, but cannot be approached
-  or talked to.
+  the meeting nook and stays in the office afterwards. She is office chat after
+  the brief, not a calendar conversation.
 - **Marcus — Sales.** Sells the live AI predictor as the demo wow. His follow-up admits he never confirmed it, and the renewal may really be about no-shows and table turns.
 - **Nadia — Customer Success.** The flagship front desk is drowning.
 - **Priya — Engineering.** What can actually ship by Wednesday.
@@ -119,16 +136,18 @@ Tom, the designer, is deferred for this sprint.
 
 ## What is in this build
 
-- A **choice-first UI**: character select, Northlight company brief with the
-  “You are the PM” explainer, people menu, typewriter dialogue and answers, team
-  focus, sunset recap, demo framing and ending.
+- A **choice-first UI** built around a desk calendar: character select,
+  Northlight company brief with the “You are the PM” explainer, the day’s
+  conversation requests, typewriter dialogue and answers, team focus, sunset
+  recap, demo framing and ending.
 - **Three in-game days** with **five conversation slots** (2 / 2 / 1), a Tuesday
   legal interruption, and a Wednesday demo for **Cedar & Salt Hospitality — The
   Wharf**.
 - **A demo runway** in the HUD: a progress meter toward the Wednesday Cedar &
   Salt demo, the current day, and the conversations left.
 - **A skippable arrival sequence** when the last Wednesday conversation ends:
-  the title card, the room filling, and then the demo-framing decision.
+  the title card, Dana, Marcus, the Cedar & Salt guests and the player gathering
+  at the meeting table, and then the demo-framing decision.
 - **A finite player avatar set and a chosen name**, used in dialogue and on the
   office name label.
 - **Synthesized character voices and UI sound effects**, with a master sound
@@ -138,11 +157,12 @@ Tom, the designer, is deferred for this sprint.
   reveals the full line before the options appear. After you choose, the
   character answers in the same streaming style, and that answer is the lesson
   the debrief records.
-- **Five walkable characters plus Dana in the meeting nook**; the office
-  auto-walks to a selected person as a skippable interlude. Dana’s briefing is a
-  split-view scene, and she remains in the office as a non-interactive
-  character. Free movement is deferred.
-- **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open unknown are shown. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
+- **A walkable office** with five characters plus Dana in the meeting nook.
+  After Dana’s brief, the desk calendar books two conversations from the whole
+  team. Booked characters are highlighted in scheduled order; everyone else
+  gives free office chat. The auto-walk from a plan row is still available,
+  and the office can be explored with WASD, click or tap.
+- **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open question are shown. The question is the same one the calendar offers for that person; an unanswered question flags that person on tomorrow’s calendar. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
 - **Synthetic demo data** and a **legal review** path; the AI predictor can be
   built as a demo-quality model or left as a roadmap item.
 - **Demo outcomes earned by choices**: the fix, the front desk story, the buyer’s real

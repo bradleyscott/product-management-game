@@ -42,17 +42,17 @@ describe('save game', () => {
   it('rejects a save from another version', () => {
     const state = createGame(42);
     store.set(
-      'table-stakes.restaurant.v4',
+      'table-stakes.restaurant.v5',
       savedPayload(state, SAVE_VERSION + 1),
     );
     expect(loadGame()).toBeNull();
   });
 
   it('rejects corrupt JSON and incomplete states', () => {
-    store.set('table-stakes.restaurant.v4', '{');
+    store.set('table-stakes.restaurant.v5', '{');
     expect(loadGame()).toBeNull();
     store.set(
-      'table-stakes.restaurant.v4',
+      'table-stakes.restaurant.v5',
       JSON.stringify({ version: SAVE_VERSION, state: { seed: 1 } }),
     );
     expect(loadGame()).toBeNull();

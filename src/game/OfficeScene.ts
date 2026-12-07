@@ -9,7 +9,12 @@ import {
   type HairStyle,
   type Outfit,
 } from '../engine/content';
-import { hasNewBeat } from '../engine/game';
+import {
+  getCompletedBooked,
+  getNextBooked,
+  getPendingBooked,
+  isDanaIntro,
+} from '../engine/game';
 import type { ActorId, GameState } from '../engine/types';
 
 export type Ambience = 'morning' | 'day' | 'sunset' | 'night' | 'sunrise';
@@ -22,6 +27,12 @@ export interface SceneCallbacks {
   onPrompt: (text: string | null) => void;
 }
 
+interface WalkMotion {
+  target: THREE.Vector3;
+  speed: number;
+  walkPhase: number;
+}
+
 interface NpcView {
   actor: ActorId;
   group: THREE.Group;
@@ -31,6 +42,22 @@ interface NpcView {
   mood: HTMLDivElement;
   ring: THREE.Mesh;
   talkable: boolean;
+  tone: 'lead' | 'later' | 'done' | 'none';
+  walk: WalkMotion | null;
+}
+
+/**
+ * The Cedar & Salt visitors on the arrival card have no office desks and no
+ * conversations. They exist only so the demo room looks like the room the
+ * card describes: they walk in, take a place at the table, and stay there.
+ */
+interface DemoGuest {
+  group: THREE.Group;
+  label: HTMLDivElement;
+  seat: THREE.Vector3;
+  speed: number;
+  phase: number;
+  walk: WalkMotion | null;
 }
 
 interface Obstacle {
@@ -637,6 +664,12 @@ export class OfficeScene {
   };
   private floor!: THREE.Mesh;
   private npcs = new Map<ActorId, NpcView>();
+  private demoGuests: DemoGuest[] = [];
+  private demoGather = false;
+  private demoGatherDone = false;
+  private readonly prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private obstacles: Obstacle[] = [];
   private interactive: THREE.Mesh[] = [];
   private boardLabel!: HTMLDivElement;
@@ -647,6 +680,10 @@ export class OfficeScene {
   private boardFocus = false;
   private coffeeLabel!: HTMLDivElement;
   private deskLabel!: HTMLDivElement;
+  private deskRing: THREE.Mesh | null = null;
+  private deskRingMat: THREE.MeshBasicMaterial | null = null;
+  private deskFocus: 'off' | 'schedule' | 'edit' = 'off';
+  private stateSnapshot: GameState | null = null;
   private keys = new Set<string>();
   private target: THREE.Vector3 | null = null;
   private pendingAction: PendingAction | null = null;
@@ -672,6 +709,7 @@ export class OfficeScene {
   private stageMode = false;
   private stageFocus: { x: number; y: number; z: number } | null = null;
   private stageZoom = 1;
+  private lastDay = 0;
   private readonly defaultView = 23.5;
   private contactTexture: THREE.CanvasTexture | null = null;
   private hemi!: THREE.HemisphereLight;
@@ -1889,7 +1927,11 @@ export class OfficeScene {
     this.scene.add(hit);
     this.interactive.push(hit);
 
-    // The player's laptop at their desk.
+    // The player's laptop and day planner at their desk.
+    this.scene.add(box(0.36, 0.02, 0.46, '#f1e9dc', -6.42, 0.86, -4.02));
+    this.scene.add(box(0.22, 0.012, 0.018, '#8a6a4c', -6.42, 0.875, -4.13));
+    this.scene.add(box(0.22, 0.012, 0.018, '#8a6a4c', -6.42, 0.875, -4.05));
+    this.scene.add(box(0.22, 0.012, 0.018, '#8a6a4c', -6.42, 0.875, -3.97));
     this.scene.add(box(0.6, 0.03, 0.42, '#3a4046', -6, 0.84, -4.25));
     const lid = box(0.6, 0.4, 0.03, '#3a4046', -6, 1.03, -4.46);
     lid.rotation.x = -0.18;
@@ -1908,10 +1950,29 @@ export class OfficeScene {
 
     this.deskLabel = document.createElement('div');
     this.deskLabel.className = 'desk-label';
-    this.deskLabel.textContent = 'YOUR DESK · N';
+    this.deskLabel.textContent = 'YOUR DESK';
+    this.deskLabel.style.display = 'none';
     const dl = new CSS2DObject(this.deskLabel);
     dl.position.set(-6, 1.8, -4.25);
     this.scene.add(dl);
+
+    this.deskRingMat = new THREE.MeshBasicMaterial({
+      color: '#ffcf6a',
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+    });
+    this.deskRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.7, 32),
+      this.deskRingMat,
+    );
+    this.deskRing.rotation.x = -Math.PI / 2;
+    this.deskRing.position.set(-6, 0.03, -3.3);
+    this.deskRing.visible = false;
+    this.scene.add(this.deskRing);
 
     const deskHit = new THREE.Mesh(
       new THREE.BoxGeometry(1.0, 0.8, 0.9),
@@ -2040,7 +2101,7 @@ export class OfficeScene {
   }
 
   private buildPlayer() {
-    this.createPlayerAt(new THREE.Vector3(2.8, 0, 1.0), Math.PI * 0.8);
+    this.createPlayerAt(new THREE.Vector3(-6, 0, -2.5), Math.PI);
     if (this.follow) {
       this.camera.position.set(
         this.player.position.x + 8,
@@ -2049,6 +2110,18 @@ export class OfficeScene {
       );
       this.camera.lookAt(this.player.position.x, 1.0, this.player.position.z);
     }
+  }
+
+  /** Start each new day at the player's desk, beside the calendar. */
+  private placePlayerAtDesk() {
+    this.player.position.set(-6, 0, -2.5);
+    this.player.rotation.y = Math.PI;
+    this.target = null;
+    this.pendingAction = null;
+    this.moving = false;
+    this.walkPhase = 0;
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
   }
 
   /** Stand beside Dana at the meeting nook so the brief reads as a chat. */
@@ -2061,6 +2134,18 @@ export class OfficeScene {
     const x = d.x + 0.95;
     const z = d.z;
     this.player.position.set(x, 0, z);
+    this.target = null;
+    this.pendingAction = null;
+    this.moving = false;
+    this.walkPhase = 0;
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
+  }
+
+  /** Put the player at the demo table if a saved arrival is restored. */
+  private placePlayerForDemo() {
+    this.player.position.set(6.3, 0, 5.45);
+    this.player.rotation.y = Math.atan2(5.2 - 6.3, 4.1 - 5.45);
     this.target = null;
     this.pendingAction = null;
     this.moving = false;
@@ -2095,7 +2180,9 @@ export class OfficeScene {
   private buildNpcs() {
     for (const actor of Object.keys(ACTORS) as ActorId[]) {
       const info = ACTORS[actor];
-      const talkable = actor !== 'dana';
+      // Everyone is approachable. The game state decides whether the
+      // interaction is a real conversation, a small-talk line or Dana's brief.
+      const talkable = true;
       const group = makeCharacter({
         bodyColor: info.color,
         skin: info.skin,
@@ -2166,13 +2253,195 @@ export class OfficeScene {
         mood,
         ring,
         talkable,
+        tone: 'none',
+        walk: null,
+      });
+    }
+    this.buildDemoGuests();
+  }
+
+  /**
+   * The two Cedar & Salt visitors named on the arrival card. They are hidden
+   * until the demo begins and then walk in to the boardroom-style table.
+   */
+  private buildDemoGuests() {
+    const guests: {
+      look: CharacterLook;
+      name: string;
+      role: string;
+      from: [number, number];
+      seat: [number, number];
+    }[] = [
+      {
+        look: {
+          bodyColor: '#718a94',
+          skin: '#c08a66',
+          hair: '#3a2a22',
+          hairStyle: 'short',
+          build: 1.02,
+          glasses: true,
+          outfit: 'blazer',
+        },
+        name: 'OPS DIRECTOR',
+        role: 'CEDAR & SALT',
+        from: [2.2, 1.1],
+        seat: [2.92, 4.1],
+      },
+      {
+        look: {
+          bodyColor: '#b9744f',
+          skin: '#d2a17c',
+          hair: '#2b1d18',
+          hairStyle: 'bob',
+          build: 0.96,
+          skirt: true,
+          outfit: 'blazer',
+        },
+        name: 'FLAGSHIP GM',
+        role: 'THE WHARF',
+        from: [7.9, 2.8],
+        seat: [5.2, 2.72],
+      },
+    ];
+
+    for (const guest of guests) {
+      const group = makeCharacter(guest.look);
+      group.position.set(guest.from[0], 0, guest.from[1]);
+      group.visible = false;
+
+      const label = document.createElement('div');
+      label.className = 'npc-label demo-guest';
+      label.innerHTML = `<strong>${guest.name}</strong><span>${guest.role}</span>`;
+      label.style.display = 'none';
+      const labelObj = new CSS2DObject(label);
+      labelObj.position.set(0, 2.35, 0);
+      group.add(labelObj);
+
+      this.scene.add(group);
+      this.demoGuests.push({
+        group,
+        label,
+        seat: new THREE.Vector3(guest.seat[0], 0, guest.seat[1]),
+        speed: 4.2,
+        phase: Math.random() * Math.PI * 2,
+        walk: null,
       });
     }
   }
 
+  /**
+   * Send the demo's people to the meeting table. Called as the player heads
+   * into the room, and again harmlessly if a saved arrival is restored.
+   */
+  gatherForDemo() {
+    if (this.demoGather) return;
+    this.demoGather = true;
+    this.demoGatherDone = false;
+    this.keys.clear();
+    this.target = null;
+    this.pendingAction = null;
+    this.moving = false;
+
+    const dana = this.npcs.get('dana');
+    const marcus = this.npcs.get('marcus');
+    if (dana) this.startNpcWalk(dana, 5.2, 5.5, 3.4);
+    if (marcus) this.startNpcWalk(marcus, 7.8, 4.3, 4.6);
+
+    for (const guest of this.demoGuests) {
+      guest.group.visible = true;
+      guest.label.style.display = '';
+      this.startGuestWalk(guest);
+    }
+
+    if (this.prefersReducedMotion) {
+      this.snapDemoGather();
+    } else {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.startLoop();
+    }
+  }
+
+  private startNpcWalk(npc: NpcView, x: number, z: number, speed: number) {
+    npc.walk = {
+      target: new THREE.Vector3(x, 0, z),
+      speed,
+      walkPhase: 0,
+    };
+  }
+
+  private startGuestWalk(guest: DemoGuest) {
+    guest.walk = {
+      target: guest.seat.clone(),
+      speed: guest.speed,
+      walkPhase: 0,
+    };
+  }
+
+  /** No animation preference: put everyone in place before the card shows. */
+  private snapDemoGather() {
+    for (const [, npc] of this.npcs) {
+      if (!npc.walk) continue;
+      npc.group.position.set(npc.walk.target.x, 0, npc.walk.target.z);
+      npc.walk = null;
+      this.resetWalkLegs(npc.group);
+    }
+    for (const guest of this.demoGuests) {
+      if (!guest.walk) continue;
+      guest.group.position.set(guest.walk.target.x, 0, guest.walk.target.z);
+      guest.walk = null;
+      this.resetWalkLegs(guest.group);
+    }
+    this.demoGatherDone = true;
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  private advanceWalk(
+    group: THREE.Group,
+    walk: WalkMotion,
+    dt: number,
+  ): boolean {
+    const dx = walk.target.x - group.position.x;
+    const dz = walk.target.z - group.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.05) {
+      group.position.set(walk.target.x, 0, walk.target.z);
+      this.resetWalkLegs(group);
+      return true;
+    }
+    const step = Math.min(walk.speed * dt, dist);
+    group.position.x += (dx / dist) * step;
+    group.position.z += (dz / dist) * step;
+    walk.walkPhase += dt * 11;
+    group.position.y = Math.abs(Math.sin(walk.walkPhase)) * 0.045;
+    group.rotation.y = this.lerpAngle(
+      group.rotation.y,
+      Math.atan2(dx, dz),
+      0.25,
+    );
+    const swing = Math.sin(walk.walkPhase) * 0.7;
+    const legL = group.userData.legL as THREE.Group | undefined;
+    const legR = group.userData.legR as THREE.Group | undefined;
+    if (legL && legR) {
+      const ease = 1 - Math.pow(0.0001, dt);
+      legL.rotation.x += (swing - legL.rotation.x) * ease;
+      legR.rotation.x += (-swing - legR.rotation.x) * ease;
+    }
+    return false;
+  }
+
+  private resetWalkLegs(group: THREE.Group) {
+    const legL = group.userData.legL as THREE.Group | undefined;
+    const legR = group.userData.legR as THREE.Group | undefined;
+    if (legL) legL.rotation.x = 0;
+    if (legR) legR.rotation.x = 0;
+  }
+
   private bindEvents() {
-    // Choice-first UI: the office is a stage, not a navigation surface. The
-    // only movement is the scripted interlude below.
+    const canvas = this.renderer.domElement;
+    canvas.addEventListener('pointerdown', this.onPointerDown);
+    canvas.addEventListener('pointermove', this.onPointerMove);
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('resize', this.onResize);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('blur', this.onWindowBlur);
@@ -2382,16 +2651,56 @@ export class OfficeScene {
   }
 
   private promptFor(n: Nearby): string {
-    if (this.touch) {
-      if (n.kind === 'talk') return `Tap ${ACTORS[n.actor].name} to talk`;
-      if (n.kind === 'board') return 'Tap the board to open it';
-      if (n.kind === 'coffee') return 'Tap the coffee machine';
-      return 'Tap your desk to open your notebook';
+    const state = this.stateSnapshot;
+    const touch = this.touch;
+    if (n.kind === 'talk') {
+      const name = ACTORS[n.actor].name;
+      if (state && !state.danaBriefed && n.actor === 'dana') {
+        return touch
+          ? 'Tap Dana for the brief'
+          : 'E · Talk to Dana — the brief';
+      }
+      const next = state ? getNextBooked(state) : null;
+      if (state && state.danaBriefed && next === n.actor) {
+        return touch
+          ? `Tap ${name} — 1 conversation`
+          : `E · Talk to ${name} — 1 conversation`;
+      }
+      if (
+        state &&
+        state.danaBriefed &&
+        state.booked.includes(n.actor) &&
+        !getCompletedBooked(state).includes(n.actor)
+      ) {
+        return `${name} is scheduled later — edit at your desk`;
+      }
+      return touch ? `Tap ${name} to say hi` : `E · Say hi to ${name} — free`;
     }
-    if (n.kind === 'talk') return `E · Talk to ${ACTORS[n.actor].name}`;
-    if (n.kind === 'board') return 'E · Open the board';
-    if (n.kind === 'coffee') return 'E · Make a coffee';
-    return 'E · Open your notebook';
+    if (n.kind === 'board') {
+      if (state && state.slotsLeft === 0) {
+        return state.day === 3
+          ? touch
+            ? 'Tap the board for the demo'
+            : 'E · Go to the demo'
+          : touch
+            ? 'Tap the board to commit the team'
+            : 'E · Commit the team focus';
+      }
+      return touch
+        ? 'The board opens after your conversations'
+        : 'E · The board opens after your conversations';
+    }
+    if (n.kind === 'coffee') {
+      return touch ? 'Tap the coffee machine' : 'E · Make a coffee';
+    }
+    if (state && !state.danaBriefed) {
+      return touch
+        ? 'Dana is waiting at the meeting nook'
+        : 'E · Dana is waiting at the meeting nook';
+    }
+    return touch
+      ? 'Tap your desk to open today’s conversations'
+      : 'E · Open today’s conversations';
   }
 
   private updateNearby() {
@@ -2428,9 +2737,10 @@ export class OfficeScene {
     this.nearby = best;
     for (const [, npc] of this.npcs) {
       const isNear = best?.kind === 'talk' && best.actor === npc.actor;
+      const base = npc.tone === 'lead' ? 0.55 : npc.tone === 'later' ? 0.3 : 0;
       (npc.ring.material as THREE.MeshBasicMaterial).opacity = isNear
-        ? 0.65
-        : 0;
+        ? Math.max(0.7, base)
+        : base;
     }
 
     const prompt = best ? this.promptFor(best) : null;
@@ -2569,8 +2879,14 @@ export class OfficeScene {
       legR.rotation.x += (-swing - legR.rotation.x) * ease;
     }
 
-    // NPC idle motion + facing.
+    // NPC movement: walk to a demo seat when asked, otherwise idle.
+    let demoGathering = false;
     for (const [, npc] of this.npcs) {
+      if (npc.walk) {
+        demoGathering = true;
+        if (this.advanceWalk(npc.group, npc.walk, dt)) npc.walk = null;
+      }
+      if (npc.walk) continue;
       npc.group.position.y =
         Math.sin(this.clock.elapsedTime * 1.8 + npc.phase) * 0.022;
       // Face the viewer/camera, not the avatar. The camera is the player's
@@ -2587,6 +2903,32 @@ export class OfficeScene {
       );
     }
 
+    // The Cedar & Salt guests only exist for the demo. Their approach uses the
+    // same walk cycle, then they settle into the idle bob with everyone else.
+    for (const guest of this.demoGuests) {
+      if (!guest.group.visible) continue;
+      if (guest.walk) {
+        demoGathering = true;
+        if (this.advanceWalk(guest.group, guest.walk, dt)) guest.walk = null;
+      }
+      if (guest.walk) continue;
+      guest.group.position.y =
+        Math.sin(this.clock.elapsedTime * 1.8 + guest.phase) * 0.022;
+      const cam = this.camera.position;
+      const dxC = cam.x - guest.group.position.x;
+      const dzC = cam.z - guest.group.position.z;
+      guest.group.rotation.y = this.lerpAngle(
+        guest.group.rotation.y,
+        Math.atan2(dxC, dzC),
+        0.06,
+      );
+    }
+    if (this.demoGather && !this.demoGatherDone && !demoGathering) {
+      this.demoGatherDone = true;
+      if (this.paused) this.stopLoop();
+    }
+    if (demoGathering) this.renderer.shadowMap.needsUpdate = true;
+
     (this.playerRing.material as THREE.MeshBasicMaterial).opacity =
       0.35 + Math.sin(this.clock.elapsedTime * 2.5) * 0.08;
 
@@ -2601,6 +2943,12 @@ export class OfficeScene {
       this.boardFloorMat.opacity = pulse;
       const scale = 1 + Math.sin(this.clock.elapsedTime * 3.2) * 0.06;
       this.boardFloorRing.scale.set(scale, scale, 1);
+    }
+    if (this.deskFocus === 'schedule' && this.deskRing && this.deskRingMat) {
+      const pulse = 0.42 + Math.sin(this.clock.elapsedTime * 3.4) * 0.2;
+      this.deskRingMat.opacity = pulse;
+      const scale = 1 + Math.sin(this.clock.elapsedTime * 3.4) * 0.06;
+      this.deskRing.scale.set(scale, scale, 1);
     }
 
     if (this.stageMode && this.interlude) {
@@ -2674,8 +3022,11 @@ export class OfficeScene {
     this.renderCount += 1;
   }
 
-  /** Walk to a person, the board or the meeting nook. */
-  playInterlude(target: ActorId | 'board' | 'meeting', onDone: () => void) {
+  /** Walk to a person, the board, the desk or the meeting nook. */
+  playInterlude(
+    target: ActorId | 'board' | 'meeting' | 'desk',
+    onDone: () => void,
+  ) {
     this.pendingInterlude = onDone;
     this.interlude = true;
     this.paused = false;
@@ -2684,6 +3035,8 @@ export class OfficeScene {
       this.walkTo(-8.4, -1.1, null);
     } else if (target === 'meeting') {
       this.walkTo(6.2, 5.35, null);
+    } else if (target === 'desk') {
+      this.walkTo(-6, -2.5, null);
     } else {
       this.walkToNpc(target);
     }
@@ -2700,10 +3053,23 @@ export class OfficeScene {
   }
 
   setState(state: GameState) {
+    this.stateSnapshot = state;
     this.playerName = state.playerName || 'YOU';
     if (this.playerLabel) this.playerLabel.textContent = this.playerName;
-    // The opening brief is a conversation at the meeting nook, not a desk
-    // scene. Place the player beside Dana as soon as the brief opens.
+    // The Cedar & Salt demo is the one time the office becomes the meeting
+    // room. Gather the people the arrival card names around the table.
+    if (state.phase === 'arrival' || state.phase === 'demo') {
+      this.gatherForDemo();
+      this.placePlayerForDemo();
+    }
+    // Each new day starts at the desk. The opening brief is a conversation
+    // at the meeting nook, so the brief moves the player beside Dana.
+    if (state.phase === 'character') {
+      this.placePlayerAtDesk();
+    } else if (state.day !== this.lastDay) {
+      this.lastDay = state.day;
+      if (state.phase === 'hub') this.placePlayerAtDesk();
+    }
     if (state.phase === 'brief') this.placePlayerForBriefing();
     const speaker: ActorId | null =
       state.phase === 'brief'
@@ -2716,23 +3082,74 @@ export class OfficeScene {
               ? (state.debrief?.actor ?? null)
               : null;
     if (speaker) this.faceEachOther(speaker);
+
+    const hub = state.phase === 'hub';
+    const danaIntro = isDanaIntro(state);
+    const next = hub ? getNextBooked(state) : null;
+    const pending = hub ? getPendingBooked(state) : [];
+    const completed = hub ? getCompletedBooked(state) : [];
+    const boardNext =
+      hub && state.danaBriefed && state.slotsLeft === 0 && state.day !== 3;
+    const canSchedule =
+      hub && state.danaBriefed && state.slotsLeft > 0 && !state.booked.length;
+    const canEdit =
+      hub &&
+      state.danaBriefed &&
+      state.slotsLeft > 0 &&
+      state.booked.length > 0;
+
+    this.setBoardFocus(boardNext);
+    this.setDeskFocus(
+      state.phase === 'hub' && state.danaBriefed
+        ? canSchedule
+          ? 'schedule'
+          : canEdit
+            ? 'edit'
+            : 'off'
+        : 'off',
+    );
+
     if (this.boardLabel) {
       this.boardLabel.textContent =
-        state.phase === 'work' ? 'THE BOARD · CHOOSE' : 'THE BOARD';
+        state.phase === 'work'
+          ? 'THE BOARD · CHOOSE'
+          : boardNext
+            ? 'THE BOARD · TEAM FOCUS'
+            : 'THE BOARD';
       this.boardLabel.dataset.warn = 'false';
-      this.boardLabel.dataset.focus = 'false';
     }
     if (this.coffeeLabel) this.coffeeLabel.style.display = 'none';
-    if (this.deskLabel) this.deskLabel.style.display = 'none';
+
     for (const [actor, npc] of this.npcs) {
-      const fresh = npc.talkable && hasNewBeat(state, actor);
-      npc.mood.textContent =
-        npc.talkable && !state.ended ? (fresh ? '!' : '…') : '';
-      npc.mood.dataset.fresh = fresh ? 'true' : 'false';
-      npc.mood.dataset.available = fresh ? 'true' : 'false';
+      let tone: NpcView['tone'] = 'none';
+      let marker = '';
+      if (hub) {
+        if (danaIntro && actor === 'dana') {
+          tone = 'lead';
+          marker = '!';
+        } else if (state.danaBriefed) {
+          if (actor === next) {
+            tone = 'lead';
+            marker = String(state.booked.indexOf(actor) + 1);
+          } else if (pending.includes(actor)) {
+            tone = 'later';
+            marker = String(state.booked.indexOf(actor) + 1);
+          } else if (completed.includes(actor)) {
+            tone = 'done';
+          }
+        }
+      }
+      npc.tone = tone;
+      npc.mood.textContent = marker;
+      npc.mood.dataset.fresh = tone === 'lead' ? 'true' : 'false';
+      npc.mood.dataset.available = tone !== 'none' ? 'true' : 'false';
+      npc.mood.dataset.tone = tone;
       npc.mood.dataset.actor = actor;
-      npc.mood.style.display = npc.talkable ? '' : 'none';
-      npc.label.dataset.focus = 'false';
+      npc.mood.style.display = marker ? '' : 'none';
+      npc.label.dataset.focus = tone === 'lead' ? 'true' : 'false';
+      const ringMat = npc.ring.material as THREE.MeshBasicMaterial;
+      ringMat.color.set(tone === 'later' ? '#8fe0cb' : '#f2c15c');
+      ringMat.opacity = tone === 'lead' ? 0.55 : tone === 'later' ? 0.3 : 0;
       let lean = 0;
       if (actor === 'priya' && !state.flags.waitlist_fixed) lean = -0.03;
       if (actor === 'nadia' && !state.facts.host_story) lean = 0.03;
@@ -2796,6 +3213,29 @@ export class OfficeScene {
     if (this.paused) this.renderOnce();
   }
 
+  setDeskFocus(mode: 'off' | 'schedule' | 'edit') {
+    if (this.deskFocus === mode) return;
+    this.deskFocus = mode;
+    if (this.deskLabel) {
+      this.deskLabel.style.display = mode === 'off' ? 'none' : '';
+      this.deskLabel.textContent =
+        mode === 'schedule'
+          ? 'YOUR DESK · SCHEDULE'
+          : mode === 'edit'
+            ? 'YOUR DESK · EDIT'
+            : 'YOUR DESK';
+      this.deskLabel.dataset.focus = mode === 'schedule' ? 'true' : 'false';
+      this.deskLabel.dataset.edit = mode === 'edit' ? 'true' : 'false';
+    }
+    if (this.deskRing) this.deskRing.visible = mode !== 'off';
+    if (this.deskRingMat) {
+      this.deskRingMat.color.set(mode === 'edit' ? '#8fe0cb' : '#ffcf6a');
+      this.deskRingMat.opacity = mode === 'schedule' ? 0.5 : 0.22;
+    }
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
+  }
+
   debug() {
     const rect = this.container.getBoundingClientRect();
     const project = (x: number, y: number, z: number) => {
@@ -2845,8 +3285,14 @@ export class OfficeScene {
         this.callbacks.onPrompt(null);
       }
       this.renderer.domElement.style.cursor = 'default';
-      this.stopLoop();
-      this.renderOnce();
+      if (this.demoGather && !this.demoGatherDone) {
+        // The arrival card pauses the player, but the room should still fill
+        // behind it: keep the loop alive until the demo party is seated.
+        this.startLoop();
+      } else {
+        this.stopLoop();
+        this.renderOnce();
+      }
     } else {
       this.startLoop();
     }
