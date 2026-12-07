@@ -54,3 +54,42 @@ export async function copyText(text: string): Promise<boolean> {
 
   return copyWithSelection(text);
 }
+
+export interface ShareTarget {
+  title: string;
+  url: string;
+}
+
+export interface ShareOptions {
+  /** Whether the browser exposes a share sheet. */
+  canShare: boolean;
+  /** Whether this is a touch device, where the share sheet is the expected flow. */
+  useShareSheet: boolean;
+}
+
+export type ShareResult = 'shared' | 'cancelled' | 'copied' | 'failed';
+
+/**
+ * Share the result link on touch devices and copy it everywhere else.
+ *
+ * The share intent carries the result URL, not the result text, so the link
+ * unfurls in the target app. Desktop always copies the URL, even on browsers
+ * that happen to expose `navigator.share`.
+ */
+export async function shareOrCopy(
+  target: ShareTarget,
+  options: ShareOptions,
+): Promise<ShareResult> {
+  if (options.canShare && options.useShareSheet) {
+    try {
+      await navigator.share(target);
+      return 'shared';
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError')
+        return 'cancelled';
+      // A failed share sheet should not lose the link: copy it instead.
+    }
+  }
+
+  return (await copyText(target.url)) ? 'copied' : 'failed';
+}

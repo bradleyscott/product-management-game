@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { copyText } from '../src/ui/clipboard';
+import { copyText, shareOrCopy } from '../src/ui/clipboard';
 
 function fakeTextarea() {
   return {
@@ -74,5 +74,79 @@ describe('copyText', () => {
 
     await expect(copyText('')).resolves.toBe(false);
     expect(writeText).not.toHaveBeenCalled();
+  });
+});
+
+describe('shareOrCopy', () => {
+  const target = {
+    title: 'Table Stakes — A · The Fixer',
+    url: 'https://example.com/share/a/?r=v1.0',
+  };
+
+  it('copies the result link on desktop, even when the browser can share', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { share, clipboard: { writeText } });
+
+    await expect(
+      shareOrCopy(target, { canShare: true, useShareSheet: false }),
+    ).resolves.toBe('copied');
+    expect(writeText).toHaveBeenCalledWith(target.url);
+    expect(share).not.toHaveBeenCalled();
+  });
+
+  it('shares the result link on a touch device', async () => {
+    const share = vi.fn().mockResolvedValue(undefined);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { share, clipboard: { writeText } });
+
+    await expect(
+      shareOrCopy(target, { canShare: true, useShareSheet: true }),
+    ).resolves.toBe('shared');
+    expect(share).toHaveBeenCalledWith(target);
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('does not copy when the player cancels the share sheet', async () => {
+    const share = vi
+      .fn()
+      .mockRejectedValue(new DOMException('cancelled', 'AbortError'));
+    const writeText = vi.fn();
+    vi.stubGlobal('navigator', { share, clipboard: { writeText } });
+
+    await expect(
+      shareOrCopy(target, { canShare: true, useShareSheet: true }),
+    ).resolves.toBe('cancelled');
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('copies the result link when the share sheet fails', async () => {
+    const share = vi.fn().mockRejectedValue(new Error('no share target'));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { share, clipboard: { writeText } });
+
+    await expect(
+      shareOrCopy(target, { canShare: true, useShareSheet: true }),
+    ).resolves.toBe('copied');
+    expect(writeText).toHaveBeenCalledWith(target.url);
+  });
+
+  it('copies the result link when the browser has no share sheet', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+
+    await expect(
+      shareOrCopy(target, { canShare: false, useShareSheet: true }),
+    ).resolves.toBe('copied');
+    expect(writeText).toHaveBeenCalledWith(target.url);
+  });
+
+  it('reports failure when sharing is unavailable and copying fails', async () => {
+    vi.stubGlobal('navigator', {});
+    stubDocument(() => false);
+
+    await expect(
+      shareOrCopy(target, { canShare: false, useShareSheet: false }),
+    ).resolves.toBe('failed');
   });
 });

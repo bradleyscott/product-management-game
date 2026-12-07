@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { shareTitle, shareUrl } from '../engine/share';
 import type { GameState } from '../engine/types';
-import { copyText } from './clipboard';
+import { shareOrCopy } from './clipboard';
 import { useDialogFocus } from './useDialogFocus';
 import { playGrade } from './audio';
 
@@ -43,19 +43,16 @@ export function Ending({ state, onRestart }: Props) {
 
   const share = async () => {
     if (!url) return;
-    const title = shareTitle(outcome);
 
-    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-      try {
-        await navigator.share({ title, text: outcome.headline, url });
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError')
-          return;
-      }
-    }
-
-    setStatus((await copyText(url)) ? 'copied' : 'failed');
+    const result = await shareOrCopy(
+      { title: shareTitle(outcome), url },
+      {
+        canShare: typeof navigator.share === 'function',
+        useShareSheet: window.matchMedia('(pointer: coarse)').matches,
+      },
+    );
+    if (result === 'shared' || result === 'cancelled') return;
+    setStatus(result);
   };
 
   return (
