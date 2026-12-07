@@ -27,6 +27,12 @@ export interface SceneCallbacks {
   onPrompt: (text: string | null) => void;
 }
 
+interface WalkMotion {
+  target: THREE.Vector3;
+  speed: number;
+  walkPhase: number;
+}
+
 interface NpcView {
   actor: ActorId;
   group: THREE.Group;
@@ -37,6 +43,21 @@ interface NpcView {
   ring: THREE.Mesh;
   talkable: boolean;
   tone: 'lead' | 'later' | 'done' | 'none';
+  walk: WalkMotion | null;
+}
+
+/**
+ * The Cedar & Salt visitors on the arrival card have no office desks and no
+ * conversations. They exist only so the demo room looks like the room the
+ * card describes: they walk in, take a place at the table, and stay there.
+ */
+interface DemoGuest {
+  group: THREE.Group;
+  label: HTMLDivElement;
+  seat: THREE.Vector3;
+  speed: number;
+  phase: number;
+  walk: WalkMotion | null;
 }
 
 interface Obstacle {
@@ -583,6 +604,12 @@ export class OfficeScene {
   };
   private floor!: THREE.Mesh;
   private npcs = new Map<ActorId, NpcView>();
+  private demoGuests: DemoGuest[] = [];
+  private demoGather = false;
+  private demoGatherDone = false;
+  private readonly prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   private obstacles: Obstacle[] = [];
   private interactive: THREE.Mesh[] = [];
   private boardLabel!: HTMLDivElement;
@@ -2055,6 +2082,18 @@ export class OfficeScene {
     if (this.paused) this.renderOnce();
   }
 
+  /** Put the player at the demo table if a saved arrival is restored. */
+  private placePlayerForDemo() {
+    this.player.position.set(6.3, 0, 5.45);
+    this.player.rotation.y = Math.atan2(5.2 - 6.3, 4.1 - 5.45);
+    this.target = null;
+    this.pendingAction = null;
+    this.moving = false;
+    this.walkPhase = 0;
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
+  }
+
   /** Turn the player and the other person toward each other for a scene. */
   private faceEachOther(actor: ActorId) {
     const npc = this.npcs.get(actor);
@@ -2155,8 +2194,186 @@ export class OfficeScene {
         ring,
         talkable,
         tone: 'none',
+        walk: null,
       });
     }
+    this.buildDemoGuests();
+  }
+
+  /**
+   * The two Cedar & Salt visitors named on the arrival card. They are hidden
+   * until the demo begins and then walk in to the boardroom-style table.
+   */
+  private buildDemoGuests() {
+    const guests: {
+      look: CharacterLook;
+      name: string;
+      role: string;
+      from: [number, number];
+      seat: [number, number];
+    }[] = [
+      {
+        look: {
+          bodyColor: '#718a94',
+          skin: '#c08a66',
+          hair: '#3a2a22',
+          hairStyle: 'short',
+          build: 1.02,
+          glasses: true,
+          outfit: 'blazer',
+        },
+        name: 'OPS DIRECTOR',
+        role: 'CEDAR & SALT',
+        from: [2.2, 1.1],
+        seat: [2.92, 4.1],
+      },
+      {
+        look: {
+          bodyColor: '#b9744f',
+          skin: '#d2a17c',
+          hair: '#2b1d18',
+          hairStyle: 'bob',
+          build: 0.96,
+          skirt: true,
+          outfit: 'blazer',
+        },
+        name: 'FLAGSHIP GM',
+        role: 'THE WHARF',
+        from: [7.9, 2.8],
+        seat: [5.2, 2.72],
+      },
+    ];
+
+    for (const guest of guests) {
+      const group = makeCharacter(guest.look);
+      group.position.set(guest.from[0], 0, guest.from[1]);
+      group.visible = false;
+
+      const label = document.createElement('div');
+      label.className = 'npc-label demo-guest';
+      label.innerHTML = `<strong>${guest.name}</strong><span>${guest.role}</span>`;
+      label.style.display = 'none';
+      const labelObj = new CSS2DObject(label);
+      labelObj.position.set(0, 2.35, 0);
+      group.add(labelObj);
+
+      this.scene.add(group);
+      this.demoGuests.push({
+        group,
+        label,
+        seat: new THREE.Vector3(guest.seat[0], 0, guest.seat[1]),
+        speed: 4.2,
+        phase: Math.random() * Math.PI * 2,
+        walk: null,
+      });
+    }
+  }
+
+  /**
+   * Send the demo's people to the meeting table. Called as the player heads
+   * into the room, and again harmlessly if a saved arrival is restored.
+   */
+  gatherForDemo() {
+    if (this.demoGather) return;
+    this.demoGather = true;
+    this.demoGatherDone = false;
+    this.keys.clear();
+    this.target = null;
+    this.pendingAction = null;
+    this.moving = false;
+
+    const dana = this.npcs.get('dana');
+    const marcus = this.npcs.get('marcus');
+    if (dana) this.startNpcWalk(dana, 5.2, 5.5, 3.4);
+    if (marcus) this.startNpcWalk(marcus, 7.8, 4.3, 4.6);
+
+    for (const guest of this.demoGuests) {
+      guest.group.visible = true;
+      guest.label.style.display = '';
+      this.startGuestWalk(guest);
+    }
+
+    if (this.prefersReducedMotion) {
+      this.snapDemoGather();
+    } else {
+      this.renderer.shadowMap.needsUpdate = true;
+      this.startLoop();
+    }
+  }
+
+  private startNpcWalk(npc: NpcView, x: number, z: number, speed: number) {
+    npc.walk = {
+      target: new THREE.Vector3(x, 0, z),
+      speed,
+      walkPhase: 0,
+    };
+  }
+
+  private startGuestWalk(guest: DemoGuest) {
+    guest.walk = {
+      target: guest.seat.clone(),
+      speed: guest.speed,
+      walkPhase: 0,
+    };
+  }
+
+  /** No animation preference: put everyone in place before the card shows. */
+  private snapDemoGather() {
+    for (const [, npc] of this.npcs) {
+      if (!npc.walk) continue;
+      npc.group.position.set(npc.walk.target.x, 0, npc.walk.target.z);
+      npc.walk = null;
+      this.resetWalkLegs(npc.group);
+    }
+    for (const guest of this.demoGuests) {
+      if (!guest.walk) continue;
+      guest.group.position.set(guest.walk.target.x, 0, guest.walk.target.z);
+      guest.walk = null;
+      this.resetWalkLegs(guest.group);
+    }
+    this.demoGatherDone = true;
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  private advanceWalk(
+    group: THREE.Group,
+    walk: WalkMotion,
+    dt: number,
+  ): boolean {
+    const dx = walk.target.x - group.position.x;
+    const dz = walk.target.z - group.position.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.05) {
+      group.position.set(walk.target.x, 0, walk.target.z);
+      this.resetWalkLegs(group);
+      return true;
+    }
+    const step = Math.min(walk.speed * dt, dist);
+    group.position.x += (dx / dist) * step;
+    group.position.z += (dz / dist) * step;
+    walk.walkPhase += dt * 11;
+    group.position.y = Math.abs(Math.sin(walk.walkPhase)) * 0.045;
+    group.rotation.y = this.lerpAngle(
+      group.rotation.y,
+      Math.atan2(dx, dz),
+      0.25,
+    );
+    const swing = Math.sin(walk.walkPhase) * 0.7;
+    const legL = group.userData.legL as THREE.Group | undefined;
+    const legR = group.userData.legR as THREE.Group | undefined;
+    if (legL && legR) {
+      const ease = 1 - Math.pow(0.0001, dt);
+      legL.rotation.x += (swing - legL.rotation.x) * ease;
+      legR.rotation.x += (-swing - legR.rotation.x) * ease;
+    }
+    return false;
+  }
+
+  private resetWalkLegs(group: THREE.Group) {
+    const legL = group.userData.legL as THREE.Group | undefined;
+    const legR = group.userData.legR as THREE.Group | undefined;
+    if (legL) legL.rotation.x = 0;
+    if (legR) legR.rotation.x = 0;
   }
 
   private bindEvents() {
@@ -2602,8 +2819,14 @@ export class OfficeScene {
       legR.rotation.x += (-swing - legR.rotation.x) * ease;
     }
 
-    // NPC idle motion + facing.
+    // NPC movement: walk to a demo seat when asked, otherwise idle.
+    let demoGathering = false;
     for (const [, npc] of this.npcs) {
+      if (npc.walk) {
+        demoGathering = true;
+        if (this.advanceWalk(npc.group, npc.walk, dt)) npc.walk = null;
+      }
+      if (npc.walk) continue;
       npc.group.position.y =
         Math.sin(this.clock.elapsedTime * 1.8 + npc.phase) * 0.022;
       // Face the viewer/camera, not the avatar. The camera is the player's
@@ -2619,6 +2842,32 @@ export class OfficeScene {
         0.06,
       );
     }
+
+    // The Cedar & Salt guests only exist for the demo. Their approach uses the
+    // same walk cycle, then they settle into the idle bob with everyone else.
+    for (const guest of this.demoGuests) {
+      if (!guest.group.visible) continue;
+      if (guest.walk) {
+        demoGathering = true;
+        if (this.advanceWalk(guest.group, guest.walk, dt)) guest.walk = null;
+      }
+      if (guest.walk) continue;
+      guest.group.position.y =
+        Math.sin(this.clock.elapsedTime * 1.8 + guest.phase) * 0.022;
+      const cam = this.camera.position;
+      const dxC = cam.x - guest.group.position.x;
+      const dzC = cam.z - guest.group.position.z;
+      guest.group.rotation.y = this.lerpAngle(
+        guest.group.rotation.y,
+        Math.atan2(dxC, dzC),
+        0.06,
+      );
+    }
+    if (this.demoGather && !this.demoGatherDone && !demoGathering) {
+      this.demoGatherDone = true;
+      if (this.paused) this.stopLoop();
+    }
+    if (demoGathering) this.renderer.shadowMap.needsUpdate = true;
 
     (this.playerRing.material as THREE.MeshBasicMaterial).opacity =
       0.35 + Math.sin(this.clock.elapsedTime * 2.5) * 0.08;
@@ -2747,6 +2996,12 @@ export class OfficeScene {
     this.stateSnapshot = state;
     this.playerName = state.playerName || 'YOU';
     if (this.playerLabel) this.playerLabel.textContent = this.playerName;
+    // The Cedar & Salt demo is the one time the office becomes the meeting
+    // room. Gather the people the arrival card names around the table.
+    if (state.phase === 'arrival' || state.phase === 'demo') {
+      this.gatherForDemo();
+      this.placePlayerForDemo();
+    }
     // Each new day starts at the desk. The opening brief is a conversation
     // at the meeting nook, so the brief moves the player beside Dana.
     if (state.phase === 'character') {
@@ -2970,8 +3225,14 @@ export class OfficeScene {
         this.callbacks.onPrompt(null);
       }
       this.renderer.domElement.style.cursor = 'default';
-      this.stopLoop();
-      this.renderOnce();
+      if (this.demoGather && !this.demoGatherDone) {
+        // The arrival card pauses the player, but the room should still fill
+        // behind it: keep the loop alive until the demo party is seated.
+        this.startLoop();
+      } else {
+        this.stopLoop();
+        this.renderOnce();
+      }
     } else {
       this.startLoop();
     }

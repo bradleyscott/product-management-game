@@ -493,6 +493,16 @@ export default function App() {
     [reducedMotion],
   );
 
+  const enterDemoSequence = useCallback(
+    (after: () => void) => {
+      // The room fills while the player walks in: Dana, Marcus and the Cedar &
+      // Salt guests head for the meeting table before the arrival card lands.
+      officeRef.current?.gatherForDemo();
+      beginInterlude('meeting', 'Heading into the room…', after);
+    },
+    [beginInterlude],
+  );
+
   const talkNow = useCallback(
     (actor: ActorId) => {
       const s = stateRef.current;
@@ -617,13 +627,11 @@ export default function App() {
       return;
     }
     if (s.day === 3) {
-      beginInterlude('meeting', 'Heading into the room…', () =>
-        dispatch({ type: 'startDemo' }),
-      );
+      enterDemoSequence(() => dispatch({ type: 'startDemo' }));
       return;
     }
     dispatch({ type: 'goToWork' });
-  }, [beginInterlude, showToast]);
+  }, [enterDemoSequence, showToast]);
 
   const handleCoffee = useCallback(() => {
     playSfx('coffee');
@@ -645,10 +653,8 @@ export default function App() {
   }, [beginInterlude]);
 
   const goToDemo = useCallback(() => {
-    beginInterlude('meeting', 'Heading to the meeting…', () =>
-      dispatch({ type: 'startDemo' }),
-    );
-  }, [beginInterlude]);
+    enterDemoSequence(() => dispatch({ type: 'startDemo' }));
+  }, [enterDemoSequence]);
 
   const bookConversations = useCallback(
     (actors: ActorId[]) => {
@@ -670,10 +676,8 @@ export default function App() {
       dispatch({ type: 'continueAfterDebrief' });
       return;
     }
-    beginInterlude('meeting', 'Heading into the room…', () =>
-      dispatch({ type: 'continueAfterDebrief' }),
-    );
-  }, [beginInterlude]);
+    enterDemoSequence(() => dispatch({ type: 'continueAfterDebrief' }));
+  }, [enterDemoSequence]);
 
   const continueRecap = useCallback(() => {
     playSfx('sunrise');

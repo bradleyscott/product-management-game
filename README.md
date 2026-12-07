@@ -139,7 +139,8 @@ Tom, the designer, is deferred for this sprint.
 - **A demo runway** in the HUD: a progress meter toward the Wednesday Cedar &
   Salt demo, the current day, and the conversations left.
 - **A skippable arrival sequence** when the last Wednesday conversation ends:
-  the title card, the room filling, and then the demo-framing decision.
+  the title card, Dana, Marcus, the Cedar & Salt guests and the player gathering
+  at the meeting table, and then the demo-framing decision.
 - **A finite player avatar set and a chosen name**, used in dialogue and on the
   office name label.
 - **Synthesized character voices and UI sound effects**, with a master sound
