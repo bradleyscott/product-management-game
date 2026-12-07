@@ -241,6 +241,14 @@ button {
     0 5px 18px rgba(0, 0, 0, 0.4);
 }
 
+.npc-label.demo-guest {
+  border-color: rgba(255, 211, 110, 0.5);
+}
+
+.npc-label.demo-guest strong {
+  color: #ffd36e;
+}
+
 .npc-mood[data-actor='priya'][data-fresh='false'] {
   color: #8fa7c9;
 }
