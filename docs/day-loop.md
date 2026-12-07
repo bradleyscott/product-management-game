@@ -7,11 +7,11 @@ _Proposal for replacing the hour economy with a standup → day → sunset rhyth
 **Status:** the day loop is implemented in the slice, but the current build uses
 a **desk calendar** as the morning ritual instead of the standup described
 below. The shipped tuning is 2 conversations on Monday and Tuesday and 1 on
-Wednesday; the calendar offers one more request than the player has slots. An
-open question on the committed work becomes a guaranteed request the next time
-the calendar opens, so the question the board leaves open is the next day’s
-lead. The standup sections remain the design rationale for the day loop, not a
-description of the current screen.
+Wednesday; the calendar lists the whole team, and people who asked for time are
+marked. An open question on the committed work marks that person on the next
+calendar, so the question the board leaves open stays visible. The standup
+sections remain the design rationale for the day loop, not a description of the
+current screen.
 
 ---
 

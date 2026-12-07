@@ -470,7 +470,7 @@ const carriedTuesday = {
   danaBriefed: true,
 };
 check(
-  'open questions carry into tomorrow’s requests',
+  'open questions mark tomorrow’s calendar',
   getDayRequests(carriedTuesday).includes('priya'),
 );
 const resolvedTuesday = {
@@ -478,7 +478,7 @@ const resolvedTuesday = {
   facts: { ...carriedTuesday.facts, data_dependency: true },
 };
 check(
-  'answered questions do not add a request',
+  'answered questions do not mark tomorrow’s calendar',
   !getDayRequests(resolvedTuesday).includes('priya'),
 );
 

@@ -154,7 +154,7 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
             <p className="panel-sub">
               Fill the day: one full-day task, two half-day tasks, or one
               multi-day focus. Open questions name who can answer them;
-              unanswered ones become tomorrow’s first requests.
+              unanswered ones mark that person on tomorrow’s calendar.
             </p>
           </div>
         </header>
@@ -264,7 +264,7 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
                   </p>
                 ))}
                 <p className="confirm-carry">
-                  Unanswered questions become tomorrow’s first requests.
+                  Unanswered questions mark that person on tomorrow’s calendar.
                 </p>
               </section>
             )}

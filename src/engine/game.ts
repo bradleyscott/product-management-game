@@ -133,10 +133,19 @@ export function getOpenWorkQuestionsForActor(
 }
 
 /**
- * The people who asked for time on a given day. Day one is the opening
- * shortlist; later days prioritise people you have not met yet, then
- * follow-ups. The calendar always offers one more request than there are
- * conversation slots.
+ * Everyone in the office who can still hold a real conversation. The calendar
+ * lists the whole team rather than a shortlist, so the player is never funnelled
+ * into one answer.
+ */
+export function getBookableActors(s: GameState): ActorId[] {
+  if (!s.danaBriefed) return [];
+  return PERSON_ORDER.filter((actor) => !!getBeatForActor(s, actor));
+}
+
+/**
+ * The people who asked for time today. This is a hint on the calendar, not a
+ * gate: every bookable character can be chosen. Carried open questions are
+ * kept at the front of this list.
  */
 const DAY_REQUEST_ORDER: Record<number, ActorId[]> = {
   1: ['nadia', 'priya', 'marcus', 'iris', 'ruth'],
@@ -197,20 +206,6 @@ export function getPendingBooked(s: GameState): ActorId[] {
 
 export function getNextBooked(s: GameState): ActorId | null {
   return getPendingBooked(s)[0] ?? null;
-}
-
-export function getSuggestedPlan(s: GameState): ActorId[] {
-  const completed = getCompletedBooked(s);
-  return getDayRequests(s)
-    .filter((actor) => !completed.includes(actor))
-    .slice(0, Math.max(0, s.slotsTotal - completed.length));
-}
-
-export function getBusyActors(s: GameState): ActorId[] {
-  const requests = getDayRequests(s);
-  return PERSON_ORDER.filter(
-    (actor) => !requests.includes(actor) && actor !== 'dana',
-  );
 }
 
 export function isDanaIntro(s: GameState): boolean {
@@ -494,9 +489,8 @@ export function performAction(state: GameState, action: Action): GameState {
       ) {
         return s;
       }
-      const requests = getDayRequests(s);
       for (const actor of actors.slice(completed.length)) {
-        if (!requests.includes(actor) || !getBeatForActor(s, actor)) return s;
+        if (!getBeatForActor(s, actor)) return s;
       }
       s.booked = [...actors];
       addLog(

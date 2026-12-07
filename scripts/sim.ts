@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import {
   createGame,
-  getDayRequests,
+  getBookableActors,
   getNextBooked,
   getWorkOptions,
   performAction,
@@ -95,7 +95,7 @@ function chooseTalk(
   const next = getNextBooked(s);
   if (next) return { type: 'talk', actor: next };
 
-  const requests = getDayRequests(s);
+  const requests = getBookableActors(s);
   if (!requests.length) return { type: 'goToWork' };
   const order =
     policy === 'random'

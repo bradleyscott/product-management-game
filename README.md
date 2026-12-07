@@ -37,20 +37,22 @@ builds are invalid; the restaurant sprint uses a new save key.
 - **Monday:** you start at your desk. Dana wants to see you at the meeting
   nook; she is the only highlighted person until the brief is done. After the
   brief, your desk is the only highlighted thing in the office. Open the
-  calendar and book **2 of the 3 people** who asked for time. Only booked people
-  have a real conversation; everyone else is office chat. You also have **1 team
-  focus**. The AI predictor is the CEO’s thesis; the front desk is the reality.
+  calendar and book **2 of the 5 people** in the office. Everyone is available;
+  people who asked for time are marked, but the choice is yours. Only booked
+  people have a real conversation; everyone else is office chat. You also have
+  **1 team focus**. The AI predictor is the CEO’s thesis; the front desk is the
+  reality.
 - **Tuesday:** book **2 conversations** and choose **1 team focus**. Ruth flags
   the demo data: real guest names and phone numbers cannot be shown or texted.
   That interruption competes with the demo.
 - **Wednesday:** book **1 conversation**, then the demo. The room judges the
   story you chose, not the number of features you shipped.
 
-The desk calendar is the source of truth. It always offers one more request
-than you have slots, so the choice is real. Booked people are highlighted in
-the order you scheduled them. You can return to the desk and change the pending
-conversation at any time before you start it; the first conversation locks
-slot 1. Walking to the people is how you execute the plan, not how you find it.
+The desk calendar is the source of truth. It lists the whole team every day,
+so the choice is real. Booked people are highlighted in the order you scheduled
+them. You can return to the desk and change the pending conversation at any time
+before you start it; the first conversation locks slot 1. Walking to the people
+is how you execute the plan, not how you find it.
 
 Conversations reveal partial truths. Each person has a first conversation and a
 follow-up. The first talk gives you their surface view; the second gives you the
@@ -59,11 +61,11 @@ choice is real.
 
 Team focus is explicit. The board shows known effort, known risk and the open
 question behind each bet. The question names the person who can answer it, and
-the calendar shows the same question on that person’s request. If you commit
-with it still open, that person gets a guaranteed request on tomorrow’s
-calendar. You choose a focus that fills one full day — one full-day task, two
-half-day tasks, or one multi-day focus. The choice is confirmed, and you cannot
-switch later that day.
+the calendar shows the same question on that person’s card. If you commit
+with it still open, that person is flagged as having asked for time on
+tomorrow’s calendar. You choose a focus that fills one full day — one full-day
+task, two half-day tasks, or one multi-day focus. The choice is confirmed, and
+you cannot switch later that day.
 
 The demo is the end of the sprint, not a signed renewal. A good demo earns the
 pilot. The retro tells you what the room believed, what you left unresolved and
@@ -79,7 +81,7 @@ the source of truth; walking is how you execute the plan.
 | **W A S D / click**  | Walk the office                                 |
 | **E**                | Talk, say hi, or open the calendar at your desk |
 | Click / tap a person | Talk or say hi                                  |
-| **1–3**              | Add a request while the calendar is open        |
+| **1–5**              | Add someone while the calendar is open          |
 | **1–5**              | Choose a dialogue option or work card           |
 | **↑ / ↓**            | Move focus in a list                            |
 | **Enter**            | Open, book or confirm                           |
@@ -100,8 +102,8 @@ the office remains visible and walkable. The camera keeps the wide room for the
 hub, then pushes in on the person or the wall board.
 
 On mobile the plan becomes a peek bottom sheet, the calendar opens as a larger
-sheet, and the office stays full-screen behind it. Tap a request to book it, or
-tap the floor to walk. The auto-walk from a plan row is still available, so
+sheet, and the office stays full-screen behind it. Tap a person to book them,
+or tap the floor to walk. The auto-walk from a plan row is still available, so
 walking is never required.
 
 <img src="docs/screenshots/mobile.png" width="300" alt="The game on a phone" />
@@ -148,11 +150,11 @@ Tom, the designer, is deferred for this sprint.
   character answers in the same streaming style, and that answer is the lesson
   the debrief records.
 - **A walkable office** with five characters plus Dana in the meeting nook.
-  After Dana’s brief, the desk calendar books two conversations from three
-  requests. Booked characters are highlighted in scheduled order; everyone
-  else gives free office chat. The auto-walk from a plan row is still available,
+  After Dana’s brief, the desk calendar books two conversations from the whole
+  team. Booked characters are highlighted in scheduled order; everyone else
+  gives free office chat. The auto-walk from a plan row is still available,
   and the office can be explored with WASD, click or tap.
-- **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open question are shown. The question is the same one the calendar offers for that person; an unanswered question carries into tomorrow’s requests. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
+- **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open question are shown. The question is the same one the calendar offers for that person; an unanswered question flags that person on tomorrow’s calendar. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
 - **Synthetic demo data** and a **legal review** path; the AI predictor can be
   built as a demo-quality model or left as a roadmap item.
 - **Demo outcomes earned by choices**: the fix, the front desk story, the buyer’s real

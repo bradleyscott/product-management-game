@@ -29,8 +29,8 @@ export function Help({ onClose }: Props) {
             <dd>Talk, say hi, or open the calendar at your desk</dd>
           </div>
           <div>
-            <dt>1–3</dt>
-            <dd>Add a request while the calendar is open</dd>
+            <dt>1–5</dt>
+            <dd>Add someone while the calendar is open</dd>
           </div>
           <div>
             <dt>1–5</dt>

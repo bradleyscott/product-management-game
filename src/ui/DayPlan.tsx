@@ -1,6 +1,6 @@
 import {
+  getBookableActors,
   getCompletedBooked,
-  getDayRequests,
   getNextBooked,
   getPendingBooked,
   isDanaIntro,
@@ -37,9 +37,9 @@ export function DayPlan({
   const completed = getCompletedBooked(state);
   const pending = getPendingBooked(state);
   const next = getNextBooked(state);
-  const requests = getDayRequests(state);
+  const roster = getBookableActors(state);
   const booked = state.booked;
-  const unchosen = requests.filter((actor) => !booked.includes(actor));
+  const unchosen = roster.filter((actor) => !booked.includes(actor));
   const done = completed.length;
   const total = state.slotsTotal;
   const allDone = state.slotsLeft === 0;

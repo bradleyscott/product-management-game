@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   createGame,
+  getBookableActors,
   getDayRequests,
   getNextBooked,
   getOpenWorkQuestionsForActor,
-  getSuggestedPlan,
   getWorkOptions,
   performAction,
 } from '../src/engine/game';
+import { PERSON_ORDER } from '../src/engine/content';
 import { computeOutcome } from '../src/engine/score';
 import type { Action, ActorId, GameState } from '../src/engine/types';
 
@@ -108,10 +109,10 @@ describe('game flow', () => {
 });
 
 describe('conversation calendar', () => {
-  it('offers one more request than there are conversation slots', () => {
+  it('lists every character in the office, not just the people who asked', () => {
     const monday = base();
+    expect(getBookableActors(monday)).toEqual(PERSON_ORDER);
     expect(getDayRequests(monday)).toHaveLength(3);
-    expect(getSuggestedPlan(monday)).toHaveLength(2);
 
     const wednesday = {
       ...base(),
@@ -120,11 +121,23 @@ describe('conversation calendar', () => {
       slotsLeft: 1,
       booked: [],
     };
-    expect(getDayRequests(wednesday)).toHaveLength(2);
-    expect(getSuggestedPlan(wednesday)).toHaveLength(1);
+    expect(getBookableActors(wednesday)).toEqual(PERSON_ORDER);
   });
 
-  it('puts the unselected Monday request into Tuesday’s shortlist', () => {
+  it('lets the player book someone who did not ask for time', () => {
+    const monday = base();
+    const asked = getDayRequests(monday);
+    const outsider = PERSON_ORDER.find((actor) => !asked.includes(actor));
+    expect(outsider).toBeTruthy();
+
+    const s = performAction(monday, {
+      type: 'scheduleConversations',
+      actors: [outsider!, 'nadia'],
+    } as Action);
+    expect(s.booked).toEqual([outsider, 'nadia']);
+  });
+
+  it('keeps the unselected Monday request in Tuesday’s hint list', () => {
     const tuesday = {
       ...base(),
       day: 2,

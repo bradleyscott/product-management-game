@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FACT_INFO } from '../src/engine/content';
 import {
   createGame,
-  getDayRequests,
+  getBookableActors,
   getNextBooked,
   getWorkOptions,
   performAction,
@@ -54,7 +54,7 @@ function randomAction(s: GameState, rng: () => number): Action | null {
         if (rng() < 0.85) return { type: 'talk', actor: next };
         return { type: 'goToWork' };
       }
-      const requests = getDayRequests(s);
+      const requests = getBookableActors(s);
       const shuffled = [...requests].sort(() => rng() - 0.5);
       const actors = shuffled.slice(0, s.slotsTotal);
       if (actors.length < s.slotsTotal) return { type: 'goToWork' };

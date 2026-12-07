@@ -225,9 +225,9 @@ was true to an office and useless to a new player. The slice now uses a **desk
 calendar** as the choice surface:
 
 - after Dana's brief, the desk is the only highlighted thing in the office;
-- the calendar offers one more request than the player has conversation slots
-  (three requests for two slots, two for one slot);
-- booking two people lights exactly those people on the floor, in scheduled
+- the calendar lists the whole team every day, with the people who asked for
+  time marked but no one excluded;
+- booking people lights exactly those people on the floor, in scheduled
   order: `1` is gold, `2` is teal, and everyone else is office chat;
 - the desk stays editable until each pending conversation starts, so the first
   conversation can change the second;
@@ -235,8 +235,8 @@ calendar** as the choice surface:
   highlighted step;
 - the debrief after every conversation shows what changed and what is next.
 
-All of it is advice, not a lock. The player can ignore the suggested plan, book
-a different request, or return to the desk and change the pending conversation.
+All of it is advice, not a lock. The player can ignore the marks, book anyone
+in the office, or return to the desk and change the pending conversation.
 Walking is how the player executes the plan, not how they discover it.
 
 Two other pieces of respect for the player's time:

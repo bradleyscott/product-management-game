@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  getBusyActors,
+  getBookableActors,
   getCompletedBooked,
   getDayName,
   getDayRequests,
   getKnownForActor,
   getOpenQuestionForActor,
   getOpenWorkQuestionsForActor,
-  getSuggestedPlan,
 } from '../engine/game';
 import { ACTORS } from '../engine/content';
 import type { ActorId, GameState } from '../engine/types';
@@ -32,10 +31,9 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
   useDialogFocus(panel, true);
   const completed = getCompletedBooked(state);
   const pendingStart = completed.length;
-  const allRequests = getDayRequests(state);
-  const requests = allRequests.filter((actor) => !completed.includes(actor));
-  const suggested = getSuggestedPlan(state);
-  const suggestedSet = new Set(suggested);
+  const roster = getBookableActors(state);
+  const askedForTime = new Set(getDayRequests(state));
+  const options = roster.filter((actor) => !completed.includes(actor));
   const [draft, setDraft] = useState<(ActorId | null)[]>(() =>
     Array.from(
       { length: state.slotsTotal },
@@ -50,8 +48,7 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
   const filledPending = pendingIndices.filter((index) => draft[index]);
   const canBook = pendingIndices.every((index) => !!draft[index]);
   const slotsFree = pendingIndices.some((index) => !draft[index]);
-  const available = requests.filter((actor) => !draft.includes(actor));
-  const busy = getBusyActors(state);
+  const available = options.filter((actor) => !draft.includes(actor));
   const isEditing = completed.length > 0;
   const title = isEditing ? 'Update the schedule' : 'Today’s conversations';
 
@@ -73,23 +70,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
     setDraft((current) => {
       const next = [...current];
       next[index] = null;
-      return next;
-    });
-  };
-
-  const bookSuggested = () => {
-    playSfx('select');
-    setDraft((current) => {
-      const next = [...current];
-      const pool = suggested.filter((actor) => !next.includes(actor));
-      let cursor = 0;
-      for (const index of pendingIndices) {
-        if (next[index]) continue;
-        const actor = pool[cursor];
-        if (!actor) break;
-        next[index] = actor;
-        cursor += 1;
-      }
       return next;
     });
   };
@@ -156,7 +136,8 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
             <p className="panel-sub">
               You have {state.slotsTotal}{' '}
               {state.slotsTotal === 1 ? 'conversation' : 'conversations'}.{' '}
-              {allRequests.length} people asked for time.
+              {roster.length} {roster.length === 1 ? 'person is' : 'people are'}{' '}
+              around today — pick who gets your time.
             </p>
           </div>
           <button className="secondary-button calendar-close" onClick={onClose}>
@@ -214,7 +195,7 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                   ) : (
                     <span className="calendar-slot-empty">
                       <strong>Open slot</strong>
-                      <em>Add someone from the requests below.</em>
+                      <em>Add someone from the team below.</em>
                     </span>
                   )}
                 </div>
@@ -243,7 +224,7 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
         <section className="calendar-requests-wrap">
           <div className="calendar-section-head">
             <div>
-              <div className="eyebrow">ASKED FOR TIME</div>
+              <div className="eyebrow">THE TEAM</div>
               <h3>Who gets a slot?</h3>
             </div>
             <span className="calendar-counter">
@@ -259,12 +240,11 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                   ? ''
                   : getOpenQuestionForActor(state, actor);
               const followUp = (state.talked[actor] ?? 0) > 0;
+              const asked = askedForTime.has(actor);
               return (
                 <button
                   key={actor}
-                  className={`calendar-request ${
-                    suggestedSet.has(actor) ? 'is-suggested' : ''
-                  }`}
+                  className="calendar-request"
                   disabled={!slotsFree}
                   onClick={() => addRequest(actor)}
                   title={`${ACTORS[actor].name} — ${ACTORS[actor].focus}`}
@@ -305,8 +285,10 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                         Known: {known}
                       </span>
                     )}
-                    {suggestedSet.has(actor) && (
-                      <span className="calendar-suggested">Suggested</span>
+                    {asked && (
+                      <span className="calendar-request-asked">
+                        Asked for time
+                      </span>
                     )}
                   </span>
                 </button>
@@ -321,37 +303,11 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
           ) : (
             !slotsFree && (
               <p className="calendar-note">
-                Both slots are full. Remove a pending person to swap them out.
+                Your slots are full. Remove a pending person to swap them out.
               </p>
             )
           )}
         </section>
-
-        <div className="calendar-also">
-          <div className="calendar-also-head">
-            <span>Also in the office</span>
-            <em>Not on today’s calendar</em>
-          </div>
-          {busy.length > 0 ? (
-            <div className="calendar-also-people">
-              {busy.map((actor) => (
-                <div className="calendar-also-person" key={actor}>
-                  <span className="calendar-avatar">
-                    <Portrait actor={actor} />
-                  </span>
-                  <span>
-                    <strong>{ACTORS[actor].name}</strong>
-                    <em>{ACTORS[actor].role}</em>
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="calendar-also-empty">
-              The rest of the team is heads-down.
-            </p>
-          )}
-        </div>
 
         <footer className="calendar-actions">
           <span className="calendar-hint">
@@ -359,13 +315,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
             at your desk until you start it.
           </span>
           <div className="calendar-buttons">
-            <button
-              className="secondary-button"
-              onClick={bookSuggested}
-              disabled={suggested.length === 0 || !slotsFree}
-            >
-              Book suggested plan
-            </button>
             <button
               className="primary-button"
               onClick={book}

@@ -43,11 +43,11 @@ one week, one product story, one office. The point is to test whether the
 - **A post-conversation debrief** with trust/risk/energy deltas, new cards and
   notebook facts, plus a "next" suggestion.
 - **A desk calendar as the choice surface**: after Dana's brief, the desk is
-  the only highlighted thing in the office. The calendar offers three requests
-  for two conversation slots (two requests for Wednesday's one slot). Booking
-  lights the two people in scheduled order — `1` gold, `2` teal — while everyone
-  else gives free office chat. The desk remains editable until each pending
-  conversation starts.
+  the only highlighted thing in the office. The calendar lists the whole team
+  for the day's conversation slots; people who asked for time are marked, but
+  anyone can be booked. Booking lights the chosen people in scheduled order —
+  `1` gold, `2` teal — while everyone else gives free office chat. The desk
+  remains editable until each pending conversation starts.
 - **One next-step compass**: the next booked person is gold, the second is teal,
   and the board takes the gold marker when the daytime conversations are done.
   The wall board gets a pulsing amber halo and floor ring. On Wednesday the
