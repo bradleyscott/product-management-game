@@ -1,0 +1,14 @@
+{
+  "eventName": "issues",
+  "action": "opened",
+  "sender": { "login": "submitter", "type": "User" },
+  "repository": { "full_name": "o/r" },
+  "issue": {
+    "number": 7,
+    "title": "Mobile focus screen is confusing",
+    "body": "The confirm action is below the fold.",
+    "state": "open",
+    "labels": [],
+    "user": { "login": "submitter", "type": "User" }
+  }
+}

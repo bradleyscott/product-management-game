@@ -1,0 +1,17 @@
+{
+  "eventName": "issue_comment",
+  "action": "created",
+  "sender": { "login": "maintainer", "type": "User" },
+  "repository": { "full_name": "o/r" },
+  "issue": {
+    "number": 7,
+    "state": "open",
+    "labels": [{ "name": "contribution:ready-for-approval" }],
+    "user": { "login": "submitter", "type": "User" }
+  },
+  "comment": {
+    "id": 101,
+    "body": "/approve #issuecomment-100",
+    "user": { "login": "maintainer", "type": "User" }
+  }
+}

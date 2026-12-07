@@ -1,0 +1,48 @@
+name: OpenCode OIDC auth
+description: Exchange a GitHub Actions OIDC token for a short-lived OpenCode access token
+
+inputs:
+  client-id:
+    description: OpenCode OAuth client ID, supplied as a repository variable or secret
+    required: true
+  audience:
+    description: OIDC audience
+    required: false
+    default: https://opencode.ai/console
+
+runs:
+  using: composite
+  steps:
+    - name: Exchange OIDC token
+      shell: bash
+      env:
+        AUDIENCE: ${{ inputs.audience }}
+        OPENCODE_CLIENT_ID: ${{ inputs.client-id }}
+      run: |
+        set -euo pipefail
+
+        if [ -z "${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" ] || [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+          echo "::error title=OpenCode OIDC::This job needs 'id-token: write' permission."
+          exit 1
+        fi
+        if [ -z "${OPENCODE_CLIENT_ID:-}" ]; then
+          echo "::error title=OpenCode OIDC::OPENCODE_CLIENT_ID is not configured."
+          exit 1
+        fi
+
+        oidc=$(curl -sSf --oauth2-bearer "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
+
+        token=$(curl -sSf https://opencode.ai/console/auth/oauth/token \
+          -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
+          -d subject_token_type=urn:ietf:params:oauth:token-type:jwt \
+          -d client_id="$OPENCODE_CLIENT_ID" \
+          -d subject_token="$oidc" | jq -r .access_token)
+
+        if [ -z "$token" ] || [ "$token" = "null" ]; then
+          echo "::error title=OpenCode OIDC::No access token was returned."
+          exit 1
+        fi
+
+        echo "::add-mask::$token"
+        echo "OPENCODE_API_KEY=$token" >> "$GITHUB_ENV"

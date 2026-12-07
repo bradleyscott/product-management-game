@@ -28,6 +28,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "test:contribution": "vitest run tests/contribution",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run check:state && npm run build && npm run check:bundle",
     "audit": "npm audit --audit-level=high",
     "check:bundle": "node scripts/check-bundle.mjs"
@@ -39,7 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^22.10.1",
+    "@types/node": "^26.6.11",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/three": "^0.170.0",

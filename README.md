@@ -29,6 +29,13 @@ Open <http://localhost:5173>. Add `?seed=12345` to replay a specific week.
 Progress autosaves in this browser after every action. Saves from earlier
 builds are invalid; the restaurant sprint uses a new save key.
 
+After the demo, **Copy result link** copies a shareable result URL. Link
+previews use static pages generated at build time, so Slack and other
+unfurlers can show the grade, archetype and headline without running the game.
+The full score and recap load when the page is opened. Links are built from the
+current origin and path, so they work on GitHub Pages, a custom domain or a
+subpath deployment.
+
 ## The loop
 
 - **Before Monday:** choose your character, then read the Northlight company
@@ -176,7 +183,7 @@ npm run typecheck     # TypeScript
 npm test              # Vitest unit tests
 npm run test:coverage # unit tests + coverage
 npm run check:state   # dialogue/progress consistency checks
-npm run build         # type-check + production build
+npm run build         # type-check + production build + share preview pages
 npm run check:bundle  # JS/CSS raw and gzip budgets
 npm run sim           # seeded simulator -> sim-report.md
 npm run smoke         # browser smoke test (needs Playwright Chromium)
@@ -206,6 +213,19 @@ scripts/sim.ts          seeded policies and the balance report
 scripts/check-state.ts  dialogue/progress consistency checks
 scripts/screenshots.mjs fresh desktop and mobile screenshots
 ```
+
+## Contributing
+
+Contributions are issue-first. Direct commits are restricted, but anyone can
+open an issue. A clarification agent works with the submitter until the issue
+contains enough detail for another agent to implement it. A maintainer must then
+approve that exact brief before a separate implementation agent starts. PRs go
+through maintainer review and revision, and only a maintainer merges.
+
+The scaffold is dry-run by default and disabled until repository variables
+enable it. See [`CONTRIBUTING.md`](CONTRIBUTING.md),
+[`docs/contribution-workflow.md`](docs/contribution-workflow.md) and
+[`docs/agent-operations.md`](docs/agent-operations.md).
 
 ## CI and security
 

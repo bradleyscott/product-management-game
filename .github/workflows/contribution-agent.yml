@@ -1,0 +1,355 @@
+name: Contribution agent
+
+# Disabled by default. Set the repository variable CONTRIBUTION_ENABLED=true
+# only after the sandbox checks and the human approval test pass.
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited, deleted]
+  pull_request_review:
+    types: [submitted]
+  pull_request_review_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Operation to run
+        type: choice
+        required: true
+        default: clarify
+        options:
+          - clarify
+          - approve
+          - implement
+          - revise
+      issue_number:
+        description: Issue number
+        type: string
+        required: false
+      comment_id:
+        description: Approval comment ID for approve
+        type: string
+        required: false
+      approval_comment_id:
+        description: Recorded approval comment ID for implement
+        type: string
+        required: false
+      pr_number:
+        description: Pull request number for revise
+        type: string
+        required: false
+      review_id:
+        description: Review ID for revise
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contribution-${{ github.event.issue.number || github.event.pull_request.number || inputs.issue_number || inputs.pr_number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  clarify-and-approve:
+    name: Clarify or validate approval
+    if: |
+      vars.CONTRIBUTION_ENABLED == 'true' && (
+        github.event_name == 'issues' ||
+        (github.event_name == 'issue_comment' && github.event.issue && !github.event.issue.pull_request)
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The job token is read-only. The clarification App token below performs
+    # issue writes, so a compromised dependency cannot push or merge.
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      approved: ${{ steps.run_contribution.outputs.approved }}
+      approval_comment_id: ${{ steps.run_contribution.outputs.approval_comment_id }}
+      issue_number: ${{ steps.run_contribution.outputs.issue_number }}
+    steps:
+      - name: Checkout trusted branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Mint contribution App tokens
+        id: contribution-app
+        uses: ./.github/actions/contribution-tokens
+        with:
+          clarify-app-id: ${{ vars.CLARIFY_APP_ID }}
+          clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
+          implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
+          implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Install OpenCode CLI
+        run: npm install --global @opencode/cli
+
+      - name: Authenticate to OpenCode
+        if: vars.CONTRIBUTION_DRY_RUN == 'false'
+        uses: ./.github/actions/opencode-auth
+        with:
+          client-id: ${{ vars.OPENCODE_CLIENT_ID || secrets.OPENCODE_CLIENT_ID }}
+
+      - name: Run contribution event
+        id: run_contribution
+        env:
+          GITHUB_TOKEN: ${{ steps.contribution-app.outputs.clarify-token }}
+          GH_TOKEN: ${{ steps.contribution-app.outputs.clarify-token }}
+          CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
+          CONTRIBUTION_DRY_RUN: ${{ vars.CONTRIBUTION_DRY_RUN || 'true' }}
+          CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
+          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
+          CONTRIBUTION_MODEL_CLARIFY: ${{ vars.CONTRIBUTION_MODEL_CLARIFY }}
+          CONTRIBUTION_MAX_CLARIFY_ROUNDS: ${{ vars.CONTRIBUTION_MAX_CLARIFY_ROUNDS || '3' }}
+          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '20' }}
+        run: |
+          result="$(npx tsx scripts/contribution/cli.ts event)"
+          printf '%s\n' "$result"
+          echo "approved=$(printf '%s' "$result" | jq -r '.recordedNow == true')" >> "$GITHUB_OUTPUT"
+          echo "approval_comment_id=$(printf '%s' "$result" | jq -r '.approvalCommentId // ""')" >> "$GITHUB_OUTPUT"
+          echo "issue_number=$(printf '%s' "$result" | jq -r '.approval.issueNumber // ""')" >> "$GITHUB_OUTPUT"
+
+  implement-on-approval:
+    name: Implement approved issue automatically
+    needs: clarify-and-approve
+    if: |
+      vars.CONTRIBUTION_ENABLED == 'true' &&
+      vars.CONTRIBUTION_ALLOW_IMPLEMENTATION == 'true' &&
+      vars.CONTRIBUTION_DRY_RUN == 'false' &&
+      needs.clarify-and-approve.outputs.approved == 'true' &&
+      needs.clarify-and-approve.outputs.approval_comment_id != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # The job token is read-only. The implementation App token handles branch,
+    # issue and pull-request writes. Merge access stays with humans.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Mint contribution App tokens
+        id: contribution-app
+        uses: ./.github/actions/contribution-tokens
+        with:
+          clarify-app-id: ${{ vars.CLARIFY_APP_ID }}
+          clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
+          implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
+          implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
+
+      - name: Configure git for the implementation App
+        env:
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
+        run: |
+          git config --global user.name "$COMMITTER_NAME"
+          git config --global user.email "$COMMITTER_EMAIL"
+          gh auth setup-git
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Install OpenCode CLI
+        run: npm install --global @opencode/cli
+
+      - name: Authenticate to OpenCode
+        if: vars.CONTRIBUTION_DRY_RUN == 'false'
+        uses: ./.github/actions/opencode-auth
+        with:
+          client-id: ${{ vars.OPENCODE_CLIENT_ID || secrets.OPENCODE_CLIENT_ID }}
+
+      - name: Implement immediately after approval
+        env:
+          GITHUB_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
+          CONTRIBUTION_DRY_RUN: 'false'
+          CONTRIBUTION_ALLOW_IMPLEMENTATION: ${{ vars.CONTRIBUTION_ALLOW_IMPLEMENTATION }}
+          CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
+          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
+          CONTRIBUTION_MODEL_IMPLEMENT: ${{ vars.CONTRIBUTION_MODEL_IMPLEMENT }}
+          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '30' }}
+        run: |
+          npx tsx scripts/contribution/cli.ts implement \
+            --issue "${{ needs.clarify-and-approve.outputs.issue_number }}" \
+            --approval-comment-id "${{ needs.clarify-and-approve.outputs.approval_comment_id }}"
+
+  implement:
+    name: Implement approved issue (manual retry)
+    if: |
+      vars.CONTRIBUTION_ENABLED == 'true' &&
+      vars.CONTRIBUTION_ALLOW_IMPLEMENTATION == 'true' &&
+      vars.CONTRIBUTION_DRY_RUN == 'false' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.action == 'implement'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # The job token is read-only. The implementation App token handles branch,
+    # issue and pull-request writes. Merge access stays with humans.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Mint contribution App tokens
+        id: contribution-app
+        uses: ./.github/actions/contribution-tokens
+        with:
+          clarify-app-id: ${{ vars.CLARIFY_APP_ID }}
+          clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
+          implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
+          implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
+
+      - name: Configure git for the implementation App
+        env:
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
+        run: |
+          git config --global user.name "$COMMITTER_NAME"
+          git config --global user.email "$COMMITTER_EMAIL"
+          gh auth setup-git
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Install OpenCode CLI
+        run: npm install --global @opencode/cli
+
+      - name: Authenticate to OpenCode
+        if: vars.CONTRIBUTION_DRY_RUN == 'false'
+        uses: ./.github/actions/opencode-auth
+        with:
+          client-id: ${{ vars.OPENCODE_CLIENT_ID || secrets.OPENCODE_CLIENT_ID }}
+
+      - name: Implement
+        env:
+          GITHUB_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
+          CONTRIBUTION_DRY_RUN: 'false'
+          CONTRIBUTION_ALLOW_IMPLEMENTATION: ${{ vars.CONTRIBUTION_ALLOW_IMPLEMENTATION }}
+          CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
+          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
+          CONTRIBUTION_MODEL_IMPLEMENT: ${{ vars.CONTRIBUTION_MODEL_IMPLEMENT }}
+          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '30' }}
+        run: |
+          npx tsx scripts/contribution/cli.ts implement \
+            --issue "${{ inputs.issue_number }}" \
+            --approval-comment-id "${{ inputs.approval_comment_id }}"
+
+  revise:
+    name: Revise pull request after maintainer review
+    if: |
+      vars.CONTRIBUTION_ENABLED == 'true' &&
+      vars.CONTRIBUTION_ALLOW_REVISION == 'true' &&
+      vars.CONTRIBUTION_DRY_RUN == 'false' && (
+        github.event_name == 'pull_request_review' ||
+        github.event_name == 'pull_request_review_comment' ||
+        (github.event_name == 'workflow_dispatch' && inputs.action == 'revise')
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # The job token is read-only. The implementation App token handles branch,
+    # issue and pull-request writes. Merge access stays with humans.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Mint contribution App tokens
+        id: contribution-app
+        uses: ./.github/actions/contribution-tokens
+        with:
+          clarify-app-id: ${{ vars.CLARIFY_APP_ID }}
+          clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
+          implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
+          implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
+
+      - name: Configure git for the implementation App
+        env:
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
+        run: |
+          git config --global user.name "$COMMITTER_NAME"
+          git config --global user.email "$COMMITTER_EMAIL"
+          gh auth setup-git
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Install OpenCode CLI
+        run: npm install --global @opencode/cli
+
+      - name: Authenticate to OpenCode
+        if: vars.CONTRIBUTION_DRY_RUN == 'false'
+        uses: ./.github/actions/opencode-auth
+        with:
+          client-id: ${{ vars.OPENCODE_CLIENT_ID || secrets.OPENCODE_CLIENT_ID }}
+
+      - name: Revise
+        env:
+          GITHUB_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
+          CONTRIBUTION_DRY_RUN: 'false'
+          CONTRIBUTION_ALLOW_REVISION: ${{ vars.CONTRIBUTION_ALLOW_REVISION }}
+          CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
+          CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
+          CONTRIBUTION_MODEL_REVIEW: ${{ vars.CONTRIBUTION_MODEL_REVIEW }}
+          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '30' }}
+        run: |
+          npx tsx scripts/contribution/cli.ts revise \
+            --pr "${{ github.event.pull_request.number || inputs.pr_number }}" \
+            --actor "${{ github.actor }}" \
+            --review-id "${{ github.event.review.id || inputs.review_id }}"

@@ -219,8 +219,8 @@ check(
   ),
 );
 check(
-  'iris-2 group label after case',
-  /already in/.test(
+  'iris-2 case label puts slide in demo',
+  /Put the forty-location slide in the demo\./.test(
     labelsOf(s, 'iris', { portfolio_case: true }, { iris: 1 })[0] ?? '',
   ),
 );

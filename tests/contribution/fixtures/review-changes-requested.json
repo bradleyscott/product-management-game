@@ -1,0 +1,13 @@
+{
+  "eventName": "pull_request_review",
+  "action": "submitted",
+  "sender": { "login": "maintainer", "type": "User" },
+  "repository": { "full_name": "o/r" },
+  "pull_request": { "number": 12, "state": "open", "merged": false },
+  "review": {
+    "id": 303,
+    "state": "changes_requested",
+    "body": "Please handle the mobile viewport.",
+    "user": { "login": "maintainer", "type": "User" }
+  }
+}
