@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { shareText } from '../engine/score';
+import { shareTitle, shareUrl } from '../engine/share';
 import type { GameState } from '../engine/types';
+import { shareOrCopy } from './clipboard';
 import { useDialogFocus } from './useDialogFocus';
 import { playGrade } from './audio';
 
@@ -9,26 +10,49 @@ interface Props {
   onRestart: () => void;
 }
 
+type CopyStatus = 'idle' | 'copied' | 'failed';
+
 export function Ending({ state, onRestart }: Props) {
   const panel = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState(false);
+  const resetTimer = useRef<number | undefined>(undefined);
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle');
   useDialogFocus(panel, true);
   const outcome = state.outcome;
+  const url = shareUrl(state, window.location.href);
 
   useEffect(() => {
     if (outcome) playGrade(outcome.grade);
   }, [outcome?.grade]);
 
+  useEffect(
+    () => () => {
+      if (resetTimer.current !== undefined)
+        window.clearTimeout(resetTimer.current);
+    },
+    [],
+  );
+
   if (!outcome) return null;
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(shareText(state));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
+  const setStatus = (status: CopyStatus) => {
+    setCopyStatus(status);
+    if (resetTimer.current !== undefined)
+      window.clearTimeout(resetTimer.current);
+    resetTimer.current = window.setTimeout(() => setCopyStatus('idle'), 1600);
+  };
+
+  const share = async () => {
+    if (!url) return;
+
+    const result = await shareOrCopy(
+      { title: shareTitle(outcome), url },
+      {
+        canShare: typeof navigator.share === 'function',
+        useShareSheet: window.matchMedia('(pointer: coarse)').matches,
+      },
+    );
+    if (result === 'shared' || result === 'cancelled') return;
+    setStatus(result);
   };
 
   return (
@@ -79,8 +103,12 @@ export function Ending({ state, onRestart }: Props) {
           <button className="primary-button" data-autofocus onClick={onRestart}>
             Play again
           </button>
-          <button className="secondary-button" onClick={copy}>
-            {copied ? 'Copied' : 'Copy result'}
+          <button className="secondary-button" onClick={share}>
+            {copyStatus === 'copied'
+              ? 'Link copied'
+              : copyStatus === 'failed'
+                ? 'Copy failed'
+                : 'Copy result link'}
           </button>
           <span className="ending-seed">seed {state.seed}</span>
         </div>
