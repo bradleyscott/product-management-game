@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { shareTitle, shareUrl } from '../engine/share';
 import type { GameState } from '../engine/types';
+import { copyText } from './clipboard';
 import { useDialogFocus } from './useDialogFocus';
 import { playGrade } from './audio';
 
@@ -9,9 +10,12 @@ interface Props {
   onRestart: () => void;
 }
 
+type CopyStatus = 'idle' | 'copied' | 'failed';
+
 export function Ending({ state, onRestart }: Props) {
   const panel = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState(false);
+  const resetTimer = useRef<number | undefined>(undefined);
+  const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle');
   useDialogFocus(panel, true);
   const outcome = state.outcome;
   const url = shareUrl(state, window.location.href);
@@ -20,7 +24,22 @@ export function Ending({ state, onRestart }: Props) {
     if (outcome) playGrade(outcome.grade);
   }, [outcome?.grade]);
 
+  useEffect(
+    () => () => {
+      if (resetTimer.current !== undefined)
+        window.clearTimeout(resetTimer.current);
+    },
+    [],
+  );
+
   if (!outcome) return null;
+
+  const setStatus = (status: CopyStatus) => {
+    setCopyStatus(status);
+    if (resetTimer.current !== undefined)
+      window.clearTimeout(resetTimer.current);
+    resetTimer.current = window.setTimeout(() => setCopyStatus('idle'), 1600);
+  };
 
   const share = async () => {
     if (!url) return;
@@ -36,13 +55,7 @@ export function Ending({ state, onRestart }: Props) {
       }
     }
 
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
+    setStatus((await copyText(url)) ? 'copied' : 'failed');
   };
 
   return (
@@ -94,7 +107,11 @@ export function Ending({ state, onRestart }: Props) {
             Play again
           </button>
           <button className="secondary-button" onClick={share}>
-            {copied ? 'Link copied' : 'Copy result link'}
+            {copyStatus === 'copied'
+              ? 'Link copied'
+              : copyStatus === 'failed'
+                ? 'Copy failed'
+                : 'Copy result link'}
           </button>
           <span className="ending-seed">seed {state.seed}</span>
         </div>
