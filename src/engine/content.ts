@@ -431,7 +431,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           : "There you are, {name}. The flagship front desk is drowning. Double bookings, wrong wait quotes, regulars walking out. They don't care about an AI predictor.",
       options: [
         {
-          label: 'What happened Friday?',
+          label: 'What was the impact of the double-bookings?',
           effects: [
             { t: 'fact', id: 'host_pain' },
             {
@@ -444,8 +444,8 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         {
           label: (s) =>
             s.flags.waitlist_fixed
-              ? 'How many guests were affected?'
-              : 'How many guests are affected?',
+              ? 'How many tables a night did this hit?'
+              : 'How many tables a night?',
           effects: [
             { t: 'fact', id: 'host_pain' },
             {
@@ -480,7 +480,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           : "The front desk lead walked me through the patio again, {name}. With a true map, a walk-in party of four would be quoted fifteen and seated in twelve instead of forty. She said, 'I don't need a prediction. I need the map to be true.'",
       options: [
         {
-          label: 'Use that in the demo.',
+          label: 'Use the front desk lead’s story in the demo.',
           effects: [
             { t: 'fact', id: 'host_story' },
             { t: 'flag', key: 'host_story_ready' },
@@ -492,7 +492,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'What about the rest of the group?',
+          label: 'What about Cedar & Salt’s other restaurants?',
           effects: [
             { t: 'fact', id: 'host_story' },
             { t: 'flag', key: 'ask_portfolio' },
@@ -504,7 +504,10 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'Will the front desk adopt it?',
+          label: (s) =>
+            s.flags.waitlist_fixed
+              ? 'Will the front desk actually use the new map?'
+              : 'Would the front desk actually use a true map?',
           effects: [
             { t: 'fact', id: 'host_story' },
             {
@@ -689,8 +692,8 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         {
           label: (s) =>
             s.flags.portfolio_case
-              ? 'The group numbers are already in.'
-              : 'Use the group numbers.',
+              ? 'Put the forty-location slide in the demo.'
+              : 'Use the forty-location numbers in the demo.',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
             { t: 'flag', key: 'portfolio_case_hint' },
@@ -702,7 +705,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'Keep the numbers out of the demo.',
+          label: 'Keep the forty-location numbers out of the demo.',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
             {
@@ -713,7 +716,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'What would change your mind?',
+          label: 'What would prove the front desk trusts the fix?',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
             {
@@ -944,10 +947,7 @@ export const BEAT_RESPONSES: Record<
         : 'I can give you a number. It will be technically true and completely useless. If you want a number that changes a decision, give me a question.',
   ],
   'iris-2': [
-    (s) =>
-      s.flags.predictor_built
-        ? 'Flagship no-shows are eighteen percent. The group is six. Table turns are down eleven at the flagship. The fix is where the money is; the predictor demo is a demo model.'
-        : 'Flagship no-shows are eighteen percent. The group is six. Table turns are down eleven at the flagship. The fix is where the money is; the AI is a slide.',
+    'It turns this into a forty-location problem, not a flagship one. It also makes the flagship look like the outlier. The ops director will ask why.',
     'Then the renewal case is one flagship. The ops director will ask about the other thirty-nine locations, and you will not have an answer.',
     'A front desk using it twice without calling support. That is the only metric that proves trust.',
   ],
