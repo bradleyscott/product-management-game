@@ -130,6 +130,12 @@ branch and open a draft pull request as soon as the first change compiles,
 before the full check suite. An interrupted run can then be retried from real
 work instead of starting over.
 
+The implementation agent also has a tool-step budget in
+`.opencode/agents/implement.md` (120 steps). Steps and wall-clock time are
+separate limits; a run can stop on either. The step budget is deliberately well
+above the normal path so a run does not stop while still making progress, and
+the early draft PR keeps a step-limited run recoverable.
+
 ## Model configuration
 
 No model ID is hardcoded in the code. Set repository variables:

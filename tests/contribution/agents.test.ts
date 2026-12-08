@@ -68,8 +68,11 @@ describe('contribution prompts', () => {
     expect(prompt).toContain('Approved brief SHA-256');
     expect(prompt).toContain('Do not merge');
     expect(prompt).toContain('A maintainer must review and merge');
-    expect(prompt).toContain('draft pull request');
-    expect(prompt).toContain('agent/');
+    const flattened = prompt.replace(/\s+/g, ' ');
+    expect(flattened).toContain('draft pull request');
+    expect(flattened).toContain('agent/');
+    expect(flattened).toContain('Immediately after the first commit');
+    expect(flattened).toContain('already verified the approval record');
     expect(prompt).not.toContain('opencode/');
     expect(prompt).not.toContain('anthropic/');
   });
