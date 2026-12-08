@@ -218,6 +218,39 @@ describe('contribution orchestration', () => {
     ).rejects.toThrow(/not posted by a trusted automation bot/);
   });
 
+  it('posts partial output on an implementation timeout with secrets redacted', async () => {
+    const { client, recordComment } = setupRecordedApproval({
+      allowImplementation: true,
+    });
+    const config = dryRunConfig({
+      dryRun: false,
+      allowImplementation: true,
+      models: { implement: 'example/model' },
+      token: 'test-token',
+    });
+    const runner = {
+      run: async () => ({
+        ok: false,
+        output: 'progress\ntest-token',
+        exitCode: null,
+        error: 'agent timed out after 45 minutes (2700000ms)',
+      }),
+    };
+    const result = await implementIssue(
+      { client, config, runner },
+      1,
+      recordComment.id,
+    );
+    expect(result.ok).toBe(false);
+    const body = client.postedComments.at(-1)?.body ?? '';
+    expect(body).toContain('Implementation agent failed');
+    expect(body).toContain('timed out after 45 minutes');
+    expect(body).toContain('Partial agent output');
+    expect(body).toContain('[redacted]');
+    expect(body).not.toContain('test-token');
+    expect(body).toContain('draft pull request');
+  });
+
   it('dry-run implementation validates approval but creates no PR', async () => {
     const { client, recordComment, config } = setupRecordedApproval({
       allowImplementation: true,

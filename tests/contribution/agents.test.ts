@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { describe, expect, it } from 'vitest';
 import {
   buildClarificationPrompt,
@@ -6,8 +8,16 @@ import {
   DryRunAgentRunner,
   extractBriefMarkdown,
   fenceUntrusted,
+  OpenCodeAgentRunner,
 } from '../../scripts/contribution/agents';
 import { briefBody } from './helpers';
+
+class FakeChild extends EventEmitter {
+  pid: number | undefined = 4321;
+  stdout = new PassThrough();
+  stderr = new PassThrough();
+  kill = (): boolean => true;
+}
 
 const issue = {
   number: 1,
@@ -58,6 +68,8 @@ describe('contribution prompts', () => {
     expect(prompt).toContain('Approved brief SHA-256');
     expect(prompt).toContain('Do not merge');
     expect(prompt).toContain('A maintainer must review and merge');
+    expect(prompt).toContain('draft pull request');
+    expect(prompt).toContain('agent/');
     expect(prompt).not.toContain('opencode/');
     expect(prompt).not.toContain('anthropic/');
   });
@@ -120,5 +132,91 @@ describe('contribution prompts', () => {
     expect(result.ok).toBe(true);
     expect(result.dryRun).toBe(true);
     expect(result.output).toContain('[dry-run]');
+  });
+
+  it('runs the OpenCode CLI and captures its output', async () => {
+    const child = new FakeChild();
+    const calls: Array<{ command: string; args: string[] }> = [];
+    const runner = new OpenCodeAgentRunner({
+      spawnImpl: (command, args) => {
+        calls.push({ command, args });
+        return child;
+      },
+      streamOutput: false,
+    });
+    const pending = runner.run({
+      role: 'implement',
+      model: 'example/model',
+      prompt: 'prompt',
+      cwd: '/tmp',
+      env: {},
+      timeoutMs: 1000,
+    });
+    child.stdout.write('agent output');
+    child.emit('close', 0);
+    const result = await pending;
+    expect(result.ok).toBe(true);
+    expect(result.output).toBe('agent output');
+    expect(calls).toHaveLength(1);
+    expect(calls[0].command).toBe('opencode');
+    expect(calls[0].args).toEqual([
+      'run',
+      '--standalone',
+      '--archived',
+      '--agent',
+      'implement',
+      '--auto',
+      '--model',
+      'example/model',
+      'prompt',
+    ]);
+  });
+
+  it('terminates the process group and keeps partial output on timeout', async () => {
+    const child = new FakeChild();
+    const signals: NodeJS.Signals[] = [];
+    const runner = new OpenCodeAgentRunner({
+      spawnImpl: () => child,
+      streamOutput: false,
+      killGraceMs: 5,
+      killProcess: (_pid, signal) => {
+        signals.push(signal);
+      },
+    });
+    const pending = runner.run({
+      role: 'implement',
+      prompt: 'prompt',
+      cwd: '/tmp',
+      env: {},
+      timeoutMs: 10,
+    });
+    child.stdout.write('partial output');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(signals).toEqual(['SIGTERM', 'SIGKILL']);
+    child.emit('close', null, 'SIGKILL');
+    const result = await pending;
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe('agent timed out after 10ms');
+    expect(result.output).toBe('partial output');
+  });
+
+  it('reports stderr when the agent exits with a failure', async () => {
+    const child = new FakeChild();
+    const runner = new OpenCodeAgentRunner({
+      spawnImpl: () => child,
+      streamOutput: false,
+    });
+    const pending = runner.run({
+      role: 'review',
+      prompt: 'prompt',
+      cwd: '/tmp',
+      env: {},
+      timeoutMs: 1000,
+    });
+    child.stderr.write('model unavailable');
+    child.emit('close', 1);
+    const result = await pending;
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe('model unavailable');
   });
 });

@@ -132,7 +132,9 @@ jobs:
       needs.clarify-and-approve.outputs.approved == 'true' &&
       needs.clarify-and-approve.outputs.approval_comment_id != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Below the one-hour installation token lifetime, with room for setup,
+    # the agent budget and post-run cleanup.
+    timeout-minutes: 55
     # The job token is read-only. The implementation App token handles branch,
     # issue and pull-request writes. Merge access stays with humans.
     permissions:
@@ -193,7 +195,7 @@ jobs:
           CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
           CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
           CONTRIBUTION_MODEL_IMPLEMENT: ${{ vars.CONTRIBUTION_MODEL_IMPLEMENT }}
-          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '30' }}
+          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '45' }}
         run: |
           npx tsx scripts/contribution/cli.ts implement \
             --issue "${{ needs.clarify-and-approve.outputs.issue_number }}" \
@@ -208,7 +210,7 @@ jobs:
       github.event_name == 'workflow_dispatch' &&
       inputs.action == 'implement'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     # The job token is read-only. The implementation App token handles branch,
     # issue and pull-request writes. Merge access stays with humans.
     permissions:
@@ -269,7 +271,7 @@ jobs:
           CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
           CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
           CONTRIBUTION_MODEL_IMPLEMENT: ${{ vars.CONTRIBUTION_MODEL_IMPLEMENT }}
-          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '30' }}
+          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '45' }}
         run: |
           npx tsx scripts/contribution/cli.ts implement \
             --issue "${{ inputs.issue_number }}" \
@@ -286,7 +288,7 @@ jobs:
         (github.event_name == 'workflow_dispatch' && inputs.action == 'revise')
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     # The job token is read-only. The implementation App token handles branch,
     # issue and pull-request writes. Merge access stays with humans.
     permissions:
@@ -347,7 +349,7 @@ jobs:
           CONTRIBUTION_MAINTAINERS: ${{ vars.CONTRIBUTION_MAINTAINERS }}
           CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
           CONTRIBUTION_MODEL_REVIEW: ${{ vars.CONTRIBUTION_MODEL_REVIEW }}
-          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '30' }}
+          CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '45' }}
         run: |
           npx tsx scripts/contribution/cli.ts revise \
             --pr "${{ github.event.pull_request.number || inputs.pr_number }}" \

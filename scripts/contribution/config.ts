@@ -36,7 +36,7 @@ export function readConfig(
     limits: {
       maxClarifyRounds: integer(env.CONTRIBUTION_MAX_CLARIFY_ROUNDS, 3),
       maxRevisionRounds: integer(env.CONTRIBUTION_MAX_REVISION_ROUNDS, 3),
-      maxRuntimeMinutes: integer(env.CONTRIBUTION_MAX_RUNTIME_MINUTES, 30),
+      maxRuntimeMinutes: integer(env.CONTRIBUTION_MAX_RUNTIME_MINUTES, 45),
     },
     repo:
       env.GITHUB_REPOSITORY ??

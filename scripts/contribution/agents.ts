@@ -45,7 +45,71 @@ export class DryRunAgentRunner implements AgentRunner {
   }
 }
 
+export interface AgentProcess {
+  pid?: number;
+  stdout: NodeJS.ReadableStream | null;
+  stderr: NodeJS.ReadableStream | null;
+  on(event: 'error', listener: (error: Error) => void): this;
+  on(
+    event: 'close',
+    listener: (code: number | null, signal: NodeJS.Signals | null) => void,
+  ): this;
+  kill(signal?: NodeJS.Signals): boolean;
+}
+
+export type AgentSpawn = (
+  command: string,
+  args: string[],
+  options: {
+    cwd: string;
+    env: NodeJS.ProcessEnv;
+    stdio: ['ignore', 'pipe', 'pipe'];
+    detached: boolean;
+  },
+) => AgentProcess;
+
+export interface OpenCodeAgentRunnerOptions {
+  command?: string;
+  spawnImpl?: AgentSpawn;
+  streamOutput?: boolean;
+  killGraceMs?: number;
+  killProcess?: (pid: number, signal: NodeJS.Signals) => void;
+}
+
+const MAX_CAPTURED_OUTPUT = 200_000;
+const DEFAULT_KILL_GRACE_MS = 5_000;
+
+function killProcessGroup(pid: number, signal: NodeJS.Signals): void {
+  if (process.platform === 'win32') {
+    process.kill(pid, signal);
+    return;
+  }
+  // The agent is spawned detached on POSIX, so its pid is also the process
+  // group id. Kill the group to stop tool processes the agent started.
+  process.kill(-pid, signal);
+}
+
+function timeoutMessage(timeoutMs: number): string {
+  if (timeoutMs < 60_000) return `agent timed out after ${timeoutMs}ms`;
+  const minutes = Math.round((timeoutMs / 60_000) * 10) / 10;
+  return `agent timed out after ${minutes} minutes (${timeoutMs}ms)`;
+}
+
 export class OpenCodeAgentRunner implements AgentRunner {
+  private readonly command: string;
+  private readonly spawnImpl: AgentSpawn;
+  private readonly streamOutput: boolean;
+  private readonly killGraceMs: number;
+  private readonly killProcess: (pid: number, signal: NodeJS.Signals) => void;
+
+  constructor(options: OpenCodeAgentRunnerOptions = {}) {
+    this.command = options.command ?? 'opencode';
+    this.spawnImpl = options.spawnImpl ?? spawn;
+    this.streamOutput = options.streamOutput ?? true;
+    this.killGraceMs = options.killGraceMs ?? DEFAULT_KILL_GRACE_MS;
+    this.killProcess = options.killProcess ?? killProcessGroup;
+  }
+
   async run(request: AgentRequest): Promise<AgentResult> {
     const args = [
       'run',
@@ -59,42 +123,90 @@ export class OpenCodeAgentRunner implements AgentRunner {
     args.push(request.prompt);
 
     return await new Promise<AgentResult>((resolve) => {
-      const child = spawn('opencode', args, {
-        cwd: request.cwd,
-        env: request.env,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
       let stdout = '';
       let stderr = '';
       let timedOut = false;
-      const timer = setTimeout(() => {
-        timedOut = true;
-        child.kill('SIGTERM');
-      }, request.timeoutMs);
+      let settled = false;
+      let graceTimer: NodeJS.Timeout | undefined;
 
-      child.stdout.on('data', (chunk: Buffer) => {
-        stdout += chunk.toString();
-      });
-      child.stderr.on('data', (chunk: Buffer) => {
-        stderr += chunk.toString();
-      });
-      child.on('error', (error) => {
-        clearTimeout(timer);
+      const append = (current: string, chunk: Buffer | string): string => {
+        if (current.length >= MAX_CAPTURED_OUTPUT) return current;
+        return (
+          current +
+          chunk.toString().slice(0, MAX_CAPTURED_OUTPUT - current.length)
+        );
+      };
+
+      let child: AgentProcess;
+      try {
+        child = this.spawnImpl(this.command, args, {
+          cwd: request.cwd,
+          env: request.env,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          detached: process.platform !== 'win32',
+        });
+      } catch (error) {
         resolve({
           ok: false,
           output: '',
+          exitCode: null,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        return;
+      }
+
+      const kill = (signal: NodeJS.Signals): void => {
+        if (child.pid === undefined) return;
+        try {
+          this.killProcess(child.pid, signal);
+        } catch {
+          try {
+            child.kill(signal);
+          } catch {
+            // The process has already exited.
+          }
+        }
+      };
+
+      const timer = setTimeout(() => {
+        timedOut = true;
+        kill('SIGTERM');
+        graceTimer = setTimeout(() => kill('SIGKILL'), this.killGraceMs);
+      }, request.timeoutMs);
+
+      const settle = (result: AgentResult): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (graceTimer) clearTimeout(graceTimer);
+        resolve(result);
+      };
+
+      child.stdout?.on('data', (chunk: Buffer | string) => {
+        const text = chunk.toString();
+        if (this.streamOutput) process.stdout.write(text);
+        stdout = append(stdout, text);
+      });
+      child.stderr?.on('data', (chunk: Buffer | string) => {
+        const text = chunk.toString();
+        if (this.streamOutput) process.stderr.write(text);
+        stderr = append(stderr, text);
+      });
+      child.on('error', (error) => {
+        settle({
+          ok: false,
+          output: stdout.trim(),
           exitCode: null,
           error: error.message,
         });
       });
       child.on('close', (code) => {
-        clearTimeout(timer);
-        resolve({
+        settle({
           ok: code === 0 && !timedOut,
           output: stdout.trim(),
           exitCode: code,
           error: timedOut
-            ? `agent timed out after ${request.timeoutMs}ms`
+            ? timeoutMessage(request.timeoutMs)
             : code === 0
               ? undefined
               : stderr.trim() || `agent exited with code ${code}`,
@@ -190,9 +302,12 @@ export function buildImplementationPrompt(input: {
     'Do not modify CI, security, release, deployment, or secret configuration.',
     'Do not commit secrets. Do not run destructive git commands. Do not merge.',
     '',
-    'Create or update the agent branch and open a pull request. In the PR body,',
-    'include the issue link, acceptance-criteria checklist, tests run, risks, and',
-    'anything unresolved. A maintainer must review and merge.',
+    'Create the agent branch under agent/ and push an initial commit as soon as',
+    'the smallest change compiles. Open a draft pull request before running the',
+    'full check suite; a draft PR preserves work if the run is interrupted.',
+    'Update it as checks pass. In the PR body, include the issue link,',
+    'acceptance-criteria checklist, tests run, risks, and anything unresolved.',
+    'A maintainer must review and merge.',
   ].join('\n');
 }
 
