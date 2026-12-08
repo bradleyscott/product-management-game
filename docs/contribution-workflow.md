@@ -85,6 +85,9 @@ explicit unknown is better than a silent guess.
 - Create a branch from `main`; do not commit directly to `main`.
 - Implement the smallest change that satisfies the issue's acceptance criteria.
 - Add or update tests and player-facing documentation when behaviour changes.
+- Push the `agent/*` branch and open a draft pull request as soon as the first
+  change compiles, before the full check suite. Continue on the draft as checks
+  pass; this preserves work if the run reaches its time budget.
 - Run `npm run check`, and the browser smoke test when the flow changed.
 - Open a pull request that links the issue, the approval record, and the checks
   that ran.

@@ -24,6 +24,7 @@ import {
   buildRevisionPrompt,
   createNonce,
   extractBriefMarkdown,
+  type AgentResult,
   type AgentRunner,
 } from './agents';
 import type { GitHubClient } from './github';
@@ -129,6 +130,42 @@ function requireModel(
   return config.models[role];
 }
 
+const MAX_FAILURE_OUTPUT = 4_000;
+const SECRET_ENV_NAMES = ['GITHUB_TOKEN', 'GH_TOKEN', 'OPENCODE_API_KEY'];
+
+function redactSecrets(text: string, config: ContributionConfig): string {
+  const secrets = [
+    config.token,
+    ...SECRET_ENV_NAMES.map((name) => process.env[name]),
+  ].filter(
+    (value): value is string => typeof value === 'string' && value.length >= 8,
+  );
+  let redacted = text;
+  for (const secret of new Set(secrets)) {
+    redacted = redacted.split(secret).join('[redacted]');
+  }
+  return redacted;
+}
+
+function agentFailureComment(input: {
+  prefix: string;
+  result: AgentResult;
+  config: ContributionConfig;
+  note?: string;
+}): string {
+  const output = redactSecrets(input.result.output.trim(), input.config);
+  const tail =
+    output.length > MAX_FAILURE_OUTPUT
+      ? `…${output.slice(-MAX_FAILURE_OUTPUT)}`
+      : output;
+  const lines = [`${input.prefix}: ${input.result.error ?? 'unknown error'}`];
+  if (tail) {
+    lines.push('', 'Partial agent output:', '', '~~~text', tail, '~~~');
+  }
+  if (input.note) lines.push('', input.note);
+  return lines.join('\n');
+}
+
 export async function clarifyIssue(
   deps: OrchestratorDeps,
   issueNumber: number,
@@ -207,7 +244,12 @@ export async function clarifyIssue(
     await postIfChanged(
       client,
       issueNumber,
-      `Clarification agent failed: ${result.error ?? 'unknown error'}`,
+      agentFailureComment({
+        prefix: 'Clarification agent failed',
+        result,
+        config,
+        note: 'No brief was posted.',
+      }),
     );
     return {
       ok: false,
@@ -413,7 +455,14 @@ export async function implementIssue(
     await postIfChanged(
       client,
       issueNumber,
-      `Implementation agent failed: ${result.error ?? 'unknown error'}`,
+      agentFailureComment({
+        prefix: 'Implementation agent failed',
+        result,
+        config,
+        note:
+          'Any branch or draft pull request the agent opened before the timeout is preserved. ' +
+          'Check it before re-running the implementation job from the Actions tab.',
+      }),
     );
     return {
       ok: false,
@@ -520,7 +569,14 @@ export async function revisePullRequest(
     await postIfChanged(
       client,
       pullNumber,
-      `Revision agent failed: ${result.error ?? 'unknown error'}`,
+      agentFailureComment({
+        prefix: 'Revision agent failed',
+        result,
+        config,
+        note:
+          'Any commits pushed to the pull request branch before the timeout are preserved. ' +
+          'Check the branch before re-running the revision job.',
+      }),
     );
     return {
       ok: false,

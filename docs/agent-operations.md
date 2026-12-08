@@ -18,6 +18,8 @@ merge, or run live automation on its own.
 - Approval invalidation when a brief or approval-sensitive comment changes.
 - Separate clarification, implementation, and revision roles.
 - An OpenCode runner adapter and a dry-run runner.
+- Live agent log streaming, partial-output capture and process-group timeout
+  handling.
 - A GitHub REST client behind an interface, with a local mock client for event
   replay.
 - Event routing for issues, issue comments, pull-request reviews, review
@@ -115,6 +117,18 @@ boundaries restrict what each role can do. It is not a security boundary by
 itself. OpenCode permissions are also not an OS sandbox; production implementation
 should run in an isolated container with restricted egress and no unrelated
 secrets.
+
+Each run has a wall-clock budget (`CONTRIBUTION_MAX_RUNTIME_MINUTES`, 45 minutes
+for implementation and revision by default). The adapter streams the agent's
+stdout and stderr into the job log, keeps a bounded copy, and terminates the
+whole process group with `SIGTERM`, followed by `SIGKILL` if the agent does not
+exit. The failure comment includes the tail of the partial output with known
+tokens redacted.
+
+The implementation and revision prompts ask the agent to push an `agent/*`
+branch and open a draft pull request as soon as the first change compiles,
+before the full check suite. An interrupted run can then be retried from real
+work instead of starting over.
 
 ## Model configuration
 
@@ -341,8 +355,8 @@ against GitHub. When they are available:
   agent. Both require a maintainer to trigger or approve.
 - The automatic implementation job runs in the same workflow run as approval.
   It is not a separate cross-workflow dispatch.
-- The minted installation token lasts one hour. A run that approaches the
-  40-minute job timeout has little margin left for retries.
+- The minted installation token lasts one hour. The 55-minute job timeout leaves
+  little margin for retries before the token expires.
 - Approval verification calls the repository collaborator permission endpoint.
   If the clarification App's token is rejected, grant that App the documented
   metadata read access and retest before broadening its write permissions.

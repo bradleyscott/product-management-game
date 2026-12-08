@@ -41,7 +41,8 @@ OPENCODE_CLIENT_ID=replace-with-opencode-client-id
 
 CONTRIBUTION_MAX_CLARIFY_ROUNDS=3
 CONTRIBUTION_MAX_REVISION_ROUNDS=3
-CONTRIBUTION_MAX_RUNTIME_MINUTES=30
+# Implementation/revision agent budget in minutes. The job cap is 55 minutes.
+CONTRIBUTION_MAX_RUNTIME_MINUTES=45
 ```
 
 ## Repository secrets
