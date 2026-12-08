@@ -697,6 +697,8 @@ export class OfficeScene {
   private resizeObserver: ResizeObserver | null = null;
   private lastFrame = 0;
   private renderCount = 0;
+  private lastShadowCalls = 0;
+  private lastShadowTriangles = 0;
   private lastAnimateAt = 0;
   private readonly frameInterval = 1000 / 30;
   private playerVel = new THREE.Vector3();
@@ -756,13 +758,27 @@ export class OfficeScene {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 0.9;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = this.touch
-      ? THREE.PCFShadowMap
-      : THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     // The room is static most of the time. Only refresh shadows when the
     // player actually moves or the scene state changes.
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
+    if (import.meta.env.DEV) {
+      // three r187 counts the shadow pass in renderer.info. The smoke test's
+      // scene budget is about the main pass, so remember the shadow share and
+      // subtract it in debug().
+      const shadowRender = this.renderer.shadowMap.render.bind(
+        this.renderer.shadowMap,
+      );
+      this.renderer.shadowMap.render = (lights, scene, camera) => {
+        const info = this.renderer.info.render;
+        const calls = info.calls;
+        const triangles = info.triangles;
+        shadowRender(lights, scene, camera);
+        this.lastShadowCalls = info.calls - calls;
+        this.lastShadowTriangles = info.triangles - triangles;
+      };
+    }
     this.renderer.domElement.className = 'office-canvas';
     this.renderer.domElement.addEventListener(
       'webglcontextlost',
@@ -3252,8 +3268,10 @@ export class OfficeScene {
       lastFrame: this.lastFrame,
       lastAnimateAt: this.lastAnimateAt,
       renderCount: this.renderCount,
-      calls: this.renderer.info.render.calls,
-      triangles: this.renderer.info.render.triangles,
+      calls: this.renderer.info.render.calls - this.lastShadowCalls,
+      triangles: this.renderer.info.render.triangles - this.lastShadowTriangles,
+      totalCalls: this.renderer.info.render.calls,
+      totalTriangles: this.renderer.info.render.triangles,
       pixelRatio: this.renderer.getPixelRatio(),
       contextLost: this.renderer.getContext().isContextLost(),
       shadowMapSize: this.keyLight.shadow.mapSize.x,

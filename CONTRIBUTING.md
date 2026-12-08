@@ -40,6 +40,16 @@ npm run screenshots   # rebuild every image in docs/screenshots
 `npm run check` is the full local gate and mirrors the main CI job. Do not edit
 screenshots by hand; regenerate them so they match the current build.
 
+CI runs the checks that fit the changed paths. Documentation and workflow-only
+changes run the Prettier check and the secret scan; source changes run the
+quality gate; browser-facing changes also run the smoke test; package changes
+also run the dependency review, audit and SBOM. The filter is in
+`scripts/ci/classify-changes.mjs`. It is applied as job-level conditions inside
+each workflow, not as workflow-level path filters, so required checks still
+report success when a category is skipped. Workflows use the classifier from the
+base commit, so a pull request cannot choose to skip its own checks; if the base
+has no classifier yet, every category runs.
+
 For the browser test:
 
 ```bash

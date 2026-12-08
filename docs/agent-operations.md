@@ -171,7 +171,8 @@ Credentials:
 - `IMPLEMENT_APP_PRIVATE_KEY` — repository secret with the implementation App's
   private key.
 - `CLARIFY_APP_ID` and `IMPLEMENT_APP_ID` — repository variables with the App
-  IDs. App IDs are public configuration, not secrets.
+  IDs or client IDs. The token action receives them as its `client-id` input.
+  Both values are public configuration, not secrets.
 
 Repository variables:
 
