@@ -229,18 +229,33 @@ enable it. See [`CONTRIBUTING.md`](CONTRIBUTING.md),
 
 ## CI and security
 
-GitHub Actions runs:
+GitHub Actions filters jobs by the paths a change touches, so a docs-only pull
+request does not build the game or start a browser. Jobs that do not apply are
+skipped with job-level conditions rather than workflow-level path filters, so
+required checks still report success and never leave a pull request waiting for
+a status that will not arrive. The classification lives in
+[`scripts/ci/classify-changes.mjs`](scripts/ci/classify-changes.mjs); files it
+does not recognise run the full application gate. The workflows run the
+classifier from the base commit, so a pull request cannot choose to skip its own
+checks; until the classifier exists on the base branch, every category runs.
 
-- **CI / quality** — Prettier check, ESLint, TypeScript, Vitest and coverage,
-  state checks, production build, and a deterministic balance-report check.
-- **CI / security** — `npm audit --audit-level=high` and a TruffleHog secret scan.
+- **CI / quality** — Prettier check, ESLint, TypeScript, Vitest and coverage for
+  source, tests, scripts and tooling changes. State, build, bundle and
+  balance-report steps run only when the production output or their own tooling
+  changes.
+- **CI / documentation** — the Prettier check for documentation and
+  workflow-only changes, which otherwise skip the quality job.
+- **CI / security** — a TruffleHog secret scan for every change, plus
+  `npm audit --audit-level=high` and the SBOM when package files change.
 - **CI / dependency-review** — blocks high-severity dependency changes on pull
-  requests.
-- **CI / e2e** — installs Chromium and runs the full browser smoke test.
-- **CodeQL** — JavaScript/TypeScript security-and-quality analysis on pushes,
-  pull requests and a weekly schedule.
+  requests that change package files.
+- **CI / e2e** — installs Chromium and runs the full browser smoke test only when
+  browser-facing files change.
+- **CodeQL** — JavaScript/TypeScript security-and-quality analysis when code
+  changes, plus the weekly schedule.
 - **Dependabot** — weekly npm and GitHub Actions updates.
-- **Pages** — builds and deploys the static app to GitHub Pages from `main`.
+- **Pages** — builds and deploys the static app to GitHub Pages from `main` only
+  when the deployed files change.
 
 Game-specific checks include:
 

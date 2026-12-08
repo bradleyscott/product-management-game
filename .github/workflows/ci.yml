@@ -14,8 +14,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.changes.outputs.app }}
+      build: ${{ steps.changes.outputs.build }}
+      code: ${{ steps.changes.outputs.code }}
+      deps: ${{ steps.changes.outputs.deps }}
+      docs: ${{ steps.changes.outputs.docs }}
+      ci: ${{ steps.changes.outputs.ci }}
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Classify changed paths
+        id: changes
+        uses: ./.github/actions/changed-paths
+
   quality:
     name: Format, lint, types, tests and build
+    needs: changes
+    # Fall back to the full gate when change detection itself failed, so a
+    # broken detector cannot silently turn required checks into skips.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -46,29 +72,36 @@ jobs:
         run: npm run test:coverage
 
       - name: State consistency checks
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.build == 'true' }}
         run: npm run check:state
 
       - name: Production build
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.build == 'true' }}
         run: npm run build
 
       - name: Bundle budget
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.build == 'true' }}
         run: npm run check:bundle
 
       - name: Balance report
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.build == 'true' }}
         run: npm run sim
 
       - name: Verify generated report is current
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.build == 'true' }}
         run: git diff --exit-code -- sim-report.md
 
-  security:
-    name: Dependency and secret scan
+  docs:
+    name: Documentation and CI format check
+    needs: changes
+    # Code changes get the same format check in the quality job.
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.code != 'true' && (needs.changes.outputs.docs == 'true' || needs.changes.outputs.ci == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - name: Checkout full history
+      - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node
@@ -80,7 +113,35 @@ jobs:
       - name: Install
         run: npm ci --no-audit --no-fund
 
+      - name: Format check
+        run: npm run format:check
+
+  security:
+    name: Dependency and secret scan
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.deps == 'true' }}
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.deps == 'true' }}
+        run: npm ci --no-audit --no-fund
+
       - name: Dependency audit
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.deps == 'true' }}
         run: npm audit --audit-level=high
 
       - name: Secret scan
@@ -89,9 +150,11 @@ jobs:
           extra_args: --only-verified
 
       - name: Generate CycloneDX SBOM
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.deps == 'true' }}
         run: npm sbom --sbom-format cyclonedx > sbom.cdx.json
 
       - name: Upload SBOM
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.deps == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: sbom-cyclonedx
@@ -100,7 +163,8 @@ jobs:
 
   dependency-review:
     name: Dependency review
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (needs.changes.result != 'success' || needs.changes.outputs.deps == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -117,9 +181,10 @@ jobs:
 
   e2e:
     name: Browser smoke test
+    needs: [changes, quality]
+    if: ${{ !cancelled() && needs.quality.result == 'success' && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: quality
     steps:
       - name: Checkout
         uses: actions/checkout@v7
