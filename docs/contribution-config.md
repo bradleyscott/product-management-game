@@ -21,7 +21,9 @@ CONTRIBUTION_MAINTAINERS=maintainer-login
 # tokens, so normally leave this unset.
 # CONTRIBUTION_TRUSTED_BOTS=table-stakes-clarify[bot],table-stakes-implement[bot]
 
-# GitHub App IDs. App IDs are public configuration, not secrets.
+# GitHub App IDs. App IDs are public configuration, not secrets. The token
+# action receives them as its client-id input, which accepts the numeric App ID
+# or the App's Client ID.
 CLARIFY_APP_ID=replace-with-clarification-app-id
 IMPLEMENT_APP_ID=replace-with-implementation-app-id
 

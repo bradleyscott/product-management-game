@@ -5,13 +5,13 @@ description: Mint short-lived installation tokens for the clarification and impl
 # which expire after one hour and are revoked when the job finishes.
 inputs:
   clarify-app-id:
-    description: Clarification GitHub App ID (repository variable CLARIFY_APP_ID)
+    description: Clarification GitHub App ID or client ID (repository variable CLARIFY_APP_ID)
     required: true
   clarify-private-key:
     description: Clarification GitHub App private key (secret CLARIFY_APP_PRIVATE_KEY)
     required: true
   implement-app-id:
-    description: Implementation GitHub App ID (repository variable IMPLEMENT_APP_ID)
+    description: Implementation GitHub App ID or client ID (repository variable IMPLEMENT_APP_ID)
     required: true
   implement-private-key:
     description: Implementation GitHub App private key (secret IMPLEMENT_APP_PRIVATE_KEY)
@@ -41,7 +41,9 @@ runs:
       id: clarify
       uses: actions/create-github-app-token@v3
       with:
-        app-id: ${{ inputs.clarify-app-id }}
+        # create-github-app-token renamed app-id to client-id. The JWT issuer
+        # accepts either the numeric App ID or the App client ID.
+        client-id: ${{ inputs.clarify-app-id }}
         private-key: ${{ inputs.clarify-private-key }}
         permission-contents: read
         permission-issues: write
@@ -50,7 +52,7 @@ runs:
       id: implement
       uses: actions/create-github-app-token@v3
       with:
-        app-id: ${{ inputs.implement-app-id }}
+        client-id: ${{ inputs.implement-app-id }}
         private-key: ${{ inputs.implement-private-key }}
         permission-contents: write
         permission-issues: write
