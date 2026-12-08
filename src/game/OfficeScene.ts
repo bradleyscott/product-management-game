@@ -16,6 +16,14 @@ import {
   isDanaIntro,
 } from '../engine/game';
 import type { ActorId, GameState } from '../engine/types';
+import {
+  anchoredFocusAtNdc,
+  isPlainWheelZoom,
+  nextUserZoom,
+  resetUserZoomState,
+  stageCameraBasis,
+  USER_ZOOM_MIN,
+} from './zoom';
 
 export type Ambience = 'morning' | 'day' | 'sunset' | 'night' | 'sunrise';
 
@@ -711,6 +719,9 @@ export class OfficeScene {
   private stageMode = false;
   private stageFocus: { x: number; y: number; z: number } | null = null;
   private stageZoom = 1;
+  private userZoom = USER_ZOOM_MIN;
+  private userFocus: { x: number; z: number } | null = null;
+  private readonly cameraBasis = stageCameraBasis();
   private lastDay = 0;
   private readonly defaultView = 23.5;
   private contactTexture: THREE.CanvasTexture | null = null;
@@ -2456,6 +2467,7 @@ export class OfficeScene {
     const canvas = this.renderer.domElement;
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('wheel', this.onWheel, { passive: false });
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('resize', this.onResize);
@@ -2519,6 +2531,48 @@ export class OfficeScene {
       hits.length > 0 ? 'pointer' : 'default';
   };
 
+  /**
+   * Plain wheel over the framed office zooms the wide shot around the cursor.
+   * Ctrl+wheel (and trackpad pinch) is left alone so browser zoom still works,
+   * and wheel over the rest of the page is not attached here at all.
+   */
+  private onWheel = (ev: WheelEvent) => {
+    if (!this.stageMode || this.stageFocus) return;
+    if (!isPlainWheelZoom(ev)) return;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+
+    ev.preventDefault();
+    const next = nextUserZoom(this.userZoom, ev.deltaY, ev.deltaMode);
+    if (next === this.userZoom) return;
+
+    const aspect = rect.width / rect.height;
+    const ndc = {
+      x: ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+      y: -((ev.clientY - rect.top) / rect.height) * 2 + 1,
+    };
+    const focusBefore = {
+      x: this.userFocus?.x ?? 0,
+      y: 1.1,
+      z: this.userFocus?.z ?? 0,
+    };
+    const baseView = this.stageBaseView(aspect);
+    const anchored = anchoredFocusAtNdc(
+      focusBefore,
+      ndc,
+      baseView / this.userZoom,
+      baseView / next,
+      aspect,
+      this.cameraBasis,
+    );
+    this.userZoom = next;
+    this.userFocus =
+      next <= USER_ZOOM_MIN ? null : { x: anchored.x, z: anchored.z };
+    this.applyCamera();
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused || !this.running) this.renderOnce();
+  };
+
   private onKeyDown = (ev: KeyboardEvent) => {
     const key = ev.key.toLowerCase();
     if (
@@ -2560,8 +2614,8 @@ export class OfficeScene {
     // focus, widen the ortho view just enough to keep the whole office in
     // frame rather than cropping the edges of the room.
     const stageView = this.stageFocus
-      ? this.defaultView / this.stageZoom
-      : Math.max(this.defaultView, 22 / Math.max(aspect, 0.1));
+      ? this.stageBaseView(aspect)
+      : this.stageBaseView(aspect) / this.userZoom;
     const view = this.stageMode
       ? stageView
       : this.follow
@@ -2576,9 +2630,9 @@ export class OfficeScene {
 
     if (!this.player) return;
     if (this.stageMode) {
-      const x = this.stageFocus?.x ?? 0;
+      const x = this.stageFocus?.x ?? this.userFocus?.x ?? 0;
       const y = this.stageFocus?.y ?? 1.1;
-      const z = this.stageFocus?.z ?? 0;
+      const z = this.stageFocus?.z ?? this.userFocus?.z ?? 0;
       this.camera.position.set(x + 13.5, y + 10.4, z + 13.5);
       this.camera.lookAt(x, y, z);
     } else if (this.follow) {
@@ -2592,6 +2646,12 @@ export class OfficeScene {
       this.camera.position.set(13.5, 11.5, 13.5);
       this.camera.lookAt(0, 1.1, 0);
     }
+  }
+
+  private stageBaseView(aspect: number): number {
+    return this.stageFocus
+      ? this.defaultView / this.stageZoom
+      : Math.max(this.defaultView, 22 / Math.max(aspect, 0.1));
   }
 
   private onResize = () => {
@@ -2860,6 +2920,8 @@ export class OfficeScene {
     }
 
     if (this.moving) {
+      // Any player movement returns the office to the starting framing.
+      this.resetUserZoom();
       this.collide(p);
     }
 
@@ -3192,11 +3254,24 @@ export class OfficeScene {
     if (this.paused || !this.running) this.renderOnce();
   }
 
+  /** Return the office to the starting full-office framing. */
+  resetUserZoom() {
+    if (this.userZoom === USER_ZOOM_MIN && !this.userFocus) return;
+    const reset = resetUserZoomState();
+    this.userZoom = reset.zoom;
+    this.userFocus = reset.focus;
+    if (this.stageMode) this.applyCamera();
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused || !this.running) this.renderOnce();
+  }
+
   /**
    * Point the stage camera at a person or the board. `zoom` is a multiplier on
    * the default orthographic view; 1 is the wide shot.
    */
   setStageFocus(target: { x: number; z: number; y?: number } | null, zoom = 1) {
+    // A game-owned focus takes the camera back from the temporary user zoom.
+    this.resetUserZoom();
     const next = target
       ? { x: target.x, y: target.y ?? 1.05, z: target.z }
       : null;
@@ -3283,6 +3358,11 @@ export class OfficeScene {
       ),
       target: this.target ? { x: this.target.x, z: this.target.z } : null,
       nearby: this.nearby,
+      stageMode: this.stageMode,
+      stageFocus: this.stageFocus,
+      stageZoom: this.stageZoom,
+      userZoom: this.userZoom,
+      userFocus: this.userFocus,
       npcs: [...this.npcs.entries()].map(([actor, npc]) => ({
         actor,
         pos: { x: npc.group.position.x, z: npc.group.position.z },
@@ -3353,6 +3433,7 @@ export class OfficeScene {
     const canvas = this.renderer.domElement;
     canvas.removeEventListener('pointerdown', this.onPointerDown);
     canvas.removeEventListener('pointermove', this.onPointerMove);
+    canvas.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     this.resizeObserver?.disconnect();

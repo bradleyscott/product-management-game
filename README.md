@@ -86,6 +86,7 @@ the source of truth; walking is how you execute the plan.
 | Input                | Action                                          |
 | -------------------- | ----------------------------------------------- |
 | **W A S D / click**  | Walk the office                                 |
+| **Mouse wheel**      | Zoom the office scene (pointer over the office) |
 | **E**                | Talk, say hi, or open the calendar at your desk |
 | Click / tap a person | Talk or say hi                                  |
 | **1–5**              | Add someone while the calendar is open          |
@@ -102,6 +103,11 @@ Shortcuts are shown on desktop and hidden on touch. A physical keyboard on a
 tablet switches them on after the first keypress. Committing the team always
 takes a second confirmation, and the confirm focuses Cancel rather than Commit.
 Shortcuts never fire while typing.
+
+On desktop, scroll over the office to zoom the scene in or out around the
+cursor. Scrolling elsewhere keeps its normal page meaning, and Ctrl+wheel keeps
+browser zoom. The scene zoom is temporary: it returns to the wide shot when you
+move, choose an action, or the game moves the camera to a person or the board.
 
 On desktop, the office stays in a framed stage on the left. The compact plan
 sits on the right; opening the calendar or the board fills that column while

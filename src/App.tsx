@@ -15,6 +15,7 @@ import {
 import { loadGame, saveGame } from './engine/save';
 import type { Action, ActorId, GameState } from './engine/types';
 import { OfficeScene, type Ambience } from './game/OfficeScene';
+import { actionResetsUserZoom } from './game/zoom';
 import { ACTORS, getPlayerAvatar } from './engine/content';
 import { Briefing } from './ui/Briefing';
 import { CharacterSelect } from './ui/CharacterSelect';
@@ -133,7 +134,7 @@ function isStagePhase(phase: GameState['phase']): boolean {
 }
 
 export default function App() {
-  const [state, dispatch] = useReducer(reducer, undefined, initGame);
+  const [state, rawDispatch] = useReducer(reducer, undefined, initGame);
   const [interlude, setInterlude] = useState<InterludeState | null>(null);
   const [transition, setTransition] = useState<
     'sunset' | 'sunrise' | 'night' | null
@@ -186,6 +187,10 @@ export default function App() {
 
   const sceneHost = useRef<HTMLDivElement>(null);
   const officeRef = useRef<OfficeScene | null>(null);
+  const dispatch = useCallback((action: Action) => {
+    if (actionResetsUserZoom(action)) officeRef.current?.resetUserZoom();
+    rawDispatch(action);
+  }, []);
   const stateRef = useRef(state);
   stateRef.current = state;
   const prevPhase = useRef(state.phase);
