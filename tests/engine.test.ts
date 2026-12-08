@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, getWorkOptions, performAction } from '../src/engine/game';
+import {
+  createGame,
+  getBookableActors,
+  getDayRequests,
+  getNextBooked,
+  getOpenWorkQuestionsForActor,
+  getWorkOptions,
+  performAction,
+} from '../src/engine/game';
+import { PERSON_ORDER } from '../src/engine/content';
 import { computeOutcome } from '../src/engine/score';
 import type { Action, ActorId, GameState } from '../src/engine/types';
 
@@ -11,6 +20,7 @@ function base(): GameState {
     avatar: 'alex',
   } as Action);
   s = performAction(s, { type: 'continueCompany' } as Action);
+  s = performAction(s, { type: 'talk', actor: 'dana' } as Action);
   s = performAction(s, { type: 'start' } as Action);
   return s;
 }
@@ -20,11 +30,26 @@ function hub(s: GameState, patch: Partial<GameState> = {}): GameState {
     ...s,
     phase: 'hub',
     slotsLeft: 2,
+    danaBriefed: true,
+    booked: [],
     pending: null,
     response: null,
     debrief: null,
     ...patch,
   };
+}
+
+function scheduled(
+  s: GameState,
+  actor: ActorId,
+  patch: Partial<GameState> = {},
+): GameState {
+  return hub(s, {
+    slotsTotal: 1,
+    slotsLeft: 1,
+    booked: [actor],
+    ...patch,
+  });
 }
 
 function focus(
@@ -39,13 +64,16 @@ function focus(
 }
 
 function say(s: GameState, actor: ActorId, index = 0): GameState {
-  let next = performAction(hub(s), { type: 'talk', actor } as Action);
+  let next = performAction(scheduled(s, actor), {
+    type: 'talk',
+    actor,
+  } as Action);
   next = performAction(next, { type: 'option', index } as Action);
   return next;
 }
 
 describe('game flow', () => {
-  it('starts at character selection and reaches the brief', () => {
+  it('starts at the desk, then Dana, then the calendar', () => {
     let s = createGame(1);
     expect(s.phase).toBe('character');
     s = performAction(s, {
@@ -55,13 +83,19 @@ describe('game flow', () => {
     } as Action);
     expect(s.phase).toBe('company');
     s = performAction(s, { type: 'continueCompany' } as Action);
+    expect(s.phase).toBe('hub');
+    expect(s.danaBriefed).toBe(false);
+    s = performAction(s, { type: 'talk', actor: 'dana' } as Action);
     expect(s.phase).toBe('brief');
+    s = performAction(s, { type: 'start' } as Action);
+    expect(s.phase).toBe('hub');
+    expect(s.danaBriefed).toBe(true);
     expect(s.playerName).toBe('Tester');
     expect(s.playerAvatar).toBe('sam');
   });
 
   it('keeps the speaker on the debrief so the stage can frame them', () => {
-    let s = performAction(hub(base()), {
+    let s = performAction(scheduled(base(), 'nadia'), {
       type: 'talk',
       actor: 'nadia',
     } as Action);
@@ -71,6 +105,124 @@ describe('game flow', () => {
     }
     expect(s.phase).toBe('debrief');
     expect(s.debrief?.actor).toBe('nadia');
+  });
+});
+
+describe('conversation calendar', () => {
+  it('lists every character in the office, not just the people who asked', () => {
+    const monday = base();
+    expect(getBookableActors(monday)).toEqual(PERSON_ORDER);
+    expect(getDayRequests(monday)).toHaveLength(3);
+
+    const wednesday = {
+      ...base(),
+      day: 3,
+      slotsTotal: 1,
+      slotsLeft: 1,
+      booked: [],
+    };
+    expect(getBookableActors(wednesday)).toEqual(PERSON_ORDER);
+  });
+
+  it('lets the player book someone who did not ask for time', () => {
+    const monday = base();
+    const asked = getDayRequests(monday);
+    const outsider = PERSON_ORDER.find((actor) => !asked.includes(actor));
+    expect(outsider).toBeTruthy();
+
+    const s = performAction(monday, {
+      type: 'scheduleConversations',
+      actors: [outsider!, 'nadia'],
+    } as Action);
+    expect(s.booked).toEqual([outsider, 'nadia']);
+  });
+
+  it('keeps the unselected Monday request in Tuesday’s hint list', () => {
+    const tuesday = {
+      ...base(),
+      day: 2,
+      slotsTotal: 2,
+      slotsLeft: 2,
+      booked: [],
+      talked: { nadia: 1, priya: 1 },
+    };
+    expect(getDayRequests(tuesday)).toEqual(['ruth', 'iris', 'marcus']);
+  });
+
+  it('only starts the next booked conversation and lets the pending slot change', () => {
+    const requests = getDayRequests(base());
+    let s = performAction(base(), {
+      type: 'scheduleConversations',
+      actors: [requests[0], requests[1]],
+    } as Action);
+    expect(getNextBooked(s)).toBe(requests[0]);
+
+    const wrong = performAction(s, {
+      type: 'talk',
+      actor: requests[1],
+    } as Action);
+    expect(wrong.phase).toBe('hub');
+
+    s = performAction(s, { type: 'talk', actor: requests[0] } as Action);
+    expect(s.phase).toBe('dialogue');
+    s = performAction(s, { type: 'option', index: 0 } as Action);
+    if (s.phase === 'response') {
+      s = performAction(s, { type: 'finishResponse' } as Action);
+    }
+    s = performAction(s, { type: 'continueAfterDebrief' } as Action);
+    expect(s.phase).toBe('hub');
+    expect(getNextBooked(s)).toBe(requests[1]);
+
+    s = performAction(s, {
+      type: 'scheduleConversations',
+      actors: [requests[0], requests[2]],
+    } as Action);
+    expect(s.booked).toEqual([requests[0], requests[2]]);
+    expect(getNextBooked(s)).toBe(requests[2]);
+
+    const locked = performAction(s, {
+      type: 'scheduleConversations',
+      actors: [requests[1], requests[2]],
+    } as Action);
+    expect(locked.booked).toEqual([requests[0], requests[2]]);
+  });
+
+  it('returns to the office after the last daytime conversation', () => {
+    const finished = performAction(
+      {
+        ...scheduled(base(), 'nadia'),
+        phase: 'debrief',
+        slotsLeft: 0,
+      },
+      { type: 'continueAfterDebrief' } as Action,
+    );
+    expect(finished.phase).toBe('hub');
+
+    const wednesday = performAction(
+      {
+        ...scheduled(base(), 'nadia'),
+        day: 3,
+        phase: 'debrief',
+        slotsLeft: 0,
+      },
+      { type: 'continueAfterDebrief' } as Action,
+    );
+    expect(wednesday.phase).toBe('arrival');
+  });
+
+  it('rejects duplicate or incomplete schedules', () => {
+    const requests = getDayRequests(base());
+    const duplicate = performAction(base(), {
+      type: 'scheduleConversations',
+      actors: [requests[0], requests[0]],
+    } as Action);
+    expect(duplicate.booked).toEqual([]);
+
+    const incomplete = performAction(base(), {
+      type: 'scheduleConversations',
+      actors: [requests[0]],
+    } as Action);
+    expect(incomplete.booked).toEqual([]);
   });
 });
 
@@ -146,6 +298,90 @@ describe('unestimated work', () => {
     expect(s.phase).toBe('recap');
     expect(s.flags.waitlist_fixed).toBe(true);
     expect(s.workProgress['waitlist-fix']).toBe(1);
+  });
+});
+
+describe('open questions', () => {
+  it('uses Priya’s estimate as the waitlist card’s open question', () => {
+    const waitlist = getWorkOptions(base()).find(
+      (o) => o.id === 'waitlist-fix',
+    );
+    expect(waitlist?.unknown?.actor).toBe('priya');
+    expect(waitlist?.unknown?.fact).toBe('eng_estimates');
+    expect(waitlist?.unknown?.open).toBe(true);
+  });
+
+  it('shows the same work question on the board and the calendar', () => {
+    const s = {
+      ...base(),
+      facts: { eng_estimates: true },
+      talked: { priya: 1 },
+    };
+    const predictor = getWorkOptions(s).find((o) => o.id === 'predictor-build');
+    expect(predictor?.unknown?.open).toBe(true);
+    expect(getOpenWorkQuestionsForActor(s, 'priya')).toContain(
+      predictor?.unknown?.question,
+    );
+  });
+
+  it('carries an open question into the next day’s requests', () => {
+    const estimated = {
+      ...base(),
+      facts: { ...base().facts, eng_estimates: true },
+      talked: { ...base().talked, priya: 1 },
+    };
+    const s = focus({ ...estimated, day: 1 }, ['predictor-build']);
+    expect(s.lastWorkIds).toEqual(['predictor-build']);
+
+    const tuesday = {
+      ...s,
+      day: 2,
+      phase: 'hub' as const,
+      slotsTotal: 2,
+      slotsLeft: 2,
+      booked: [],
+      danaBriefed: true,
+    };
+    expect(getDayRequests(tuesday)).toEqual(['priya', 'ruth', 'iris']);
+  });
+
+  it('does not carry a question the committed work answered', () => {
+    const estimated = {
+      ...base(),
+      facts: {
+        ...base().facts,
+        eng_estimates: true,
+        data_dependency: true,
+      },
+      talked: { ...base().talked, priya: 1 },
+    };
+    const s = focus({ ...estimated, day: 1 }, ['predictor-build']);
+    const tuesday = {
+      ...s,
+      day: 2,
+      phase: 'hub' as const,
+      slotsTotal: 2,
+      slotsLeft: 2,
+      booked: [],
+      danaBriefed: true,
+    };
+    expect(getDayRequests(tuesday)).toEqual(['ruth', 'iris', 'marcus']);
+  });
+
+  it('makes the portfolio slide reflect whether Iris had the numbers', () => {
+    const withoutData = focus(base(), ['portfolio-case'], {
+      facts: { ...base().facts, portfolio_insight: true },
+    });
+    expect(withoutData.dayWorkResult).toContain('not the renewal case');
+
+    const withData = focus(base(), ['portfolio-case'], {
+      facts: {
+        ...base().facts,
+        portfolio_insight: true,
+        portfolio_data: true,
+      },
+    });
+    expect(withData.dayWorkResult).toContain('forty-location revenue problem');
   });
 });
 
