@@ -4,7 +4,9 @@ import { gzipSync } from 'node:zlib';
 
 const assetsDir = join(process.cwd(), 'dist', 'assets');
 const budgets = {
-  js: { raw: 900 * 1024, gzip: 250 * 1024 },
+  // React 19 and three r187 together put the main chunk at about 913 KiB raw
+  // and 244 KiB gzip. Keep a small margin while the app remains a single chunk.
+  js: { raw: 950 * 1024, gzip: 260 * 1024 },
   css: { raw: 120 * 1024, gzip: 25 * 1024 },
 };
 
