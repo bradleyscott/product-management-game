@@ -5,7 +5,7 @@ import { useEffect, type RefObject } from 'react';
  * the browser's own shortcuts alone. Used by every decision surface.
  */
 export function useDialogFocus<T extends HTMLElement>(
-  ref: RefObject<T>,
+  ref: RefObject<T | null>,
   active = true,
 ): void {
   useEffect(() => {
