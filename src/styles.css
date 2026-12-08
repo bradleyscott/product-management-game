@@ -6666,6 +6666,11 @@ button {
   position: absolute;
   top: 0;
   right: 0;
+  width: auto;
+  min-height: 0;
+  padding: 7px 12px;
+  font-size: calc(10.5px * var(--type-scale));
+  line-height: 1.2;
   flex: 0 0 auto;
 }
 
