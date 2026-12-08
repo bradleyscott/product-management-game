@@ -1,0 +1,93 @@
+name: Changed paths
+description: Collect and classify the files changed by the current event.
+
+outputs:
+  app:
+    description: Browser-facing or production build files changed.
+    value: ${{ steps.classify.outputs.app }}
+  build:
+    description: Files that need the build, state or balance checks changed.
+    value: ${{ steps.classify.outputs.build }}
+  code:
+    description: Source, tests, scripts or tooling configuration changed.
+    value: ${{ steps.classify.outputs.code }}
+  deps:
+    description: package.json or package-lock.json changed.
+    value: ${{ steps.classify.outputs.deps }}
+  docs:
+    description: Documentation or images changed.
+    value: ${{ steps.classify.outputs.docs }}
+  ci:
+    description: Workflow, action, agent or repository configuration changed.
+    value: ${{ steps.classify.outputs.ci }}
+
+runs:
+  using: composite
+  steps:
+    - name: Collect changed files
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        MERGE_SHA: ${{ github.sha }}
+        BEFORE_SHA: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+        files="$RUNNER_TEMP/changed-files.txt"
+
+        if [ "$EVENT_NAME" = "pull_request" ] &&
+          [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$files" ||
+            git ls-files > "$files"
+        elif [ "$EVENT_NAME" = "push" ] &&
+          [ -n "$BEFORE_SHA" ] &&
+          [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+          git diff --name-only "$BEFORE_SHA" "$MERGE_SHA" > "$files" ||
+            git ls-files > "$files"
+        else
+          git ls-files > "$files"
+        fi
+
+        # Never under-check because the diff or a force-push left no base.
+        if [ ! -s "$files" ]; then
+          git ls-files > "$files"
+        fi
+
+    - name: Classify changed files
+      id: classify
+      shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        BEFORE_SHA: ${{ github.event.before }}
+      run: |
+        set -euo pipefail
+        script="$RUNNER_TEMP/classify-changes.mjs"
+
+        # Use the classifier from the trusted base commit, not from the pull
+        # request: a change must not be able to choose which checks run on it.
+        # If there is no trusted copy (the first change that adds it, a new
+        # branch, a manual run), fall back to running every category.
+        if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$BASE_SHA" ]; then
+          git show "$BASE_SHA:scripts/ci/classify-changes.mjs" > "$script" ||
+            true
+        elif [ "$EVENT_NAME" = "push" ] &&
+          [ -n "$BEFORE_SHA" ] &&
+          [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+          git show "$BEFORE_SHA:scripts/ci/classify-changes.mjs" > "$script" ||
+            true
+        fi
+
+        if [ ! -s "$script" ]; then
+          printf '%s\n' \
+            app=true \
+            build=true \
+            code=true \
+            deps=true \
+            docs=true \
+            ci=true >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        node "$script" < "$RUNNER_TEMP/changed-files.txt" >> "$GITHUB_OUTPUT"
