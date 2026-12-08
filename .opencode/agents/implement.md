@@ -1,7 +1,7 @@
 ---
 description: Implements an explicitly approved issue brief and opens a pull request
 mode: primary
-steps: 40
+steps: 120
 permissions:
   - action: read
     resource: '*'
@@ -70,6 +70,8 @@ Before changing code, verify that the approved brief and its SHA-256 are present
 
 Map every acceptance criterion to a code change and a test. Inspect the smallest relevant set of files. Make the smallest change. Do not refactor unrelated code. Do not modify CI, security, release, deployment, or secret configuration. Do not commit secrets. Do not run destructive git commands. Do not merge.
 
-Create the agent branch under `agent/` and push an initial commit as soon as the smallest change compiles. Open a draft pull request before running the full check suite, then update it as checks pass. A draft PR preserves work if the run reaches its time budget.
+The harness has already verified the approval record and brief hash. Do not re-fetch or recompute them unless a file contradicts the approved brief.
+
+Create the agent branch under `agent/` and commit early. Immediately after the first commit, push the branch and open a draft pull request before doing any other work or running the full check suite. Then update it as checks pass. A draft PR preserves work if the run reaches its step or time budget.
 
 Run the repository checks, including `npm run check`, and the browser smoke test when the flow changed. Open or update one pull request for the issue. In the PR body, include the issue link, the acceptance-criteria checklist, tests run, risks, and anything unresolved. A maintainer must review and merge.
