@@ -20,10 +20,10 @@ one week, one product story, one office. The point is to test whether the
   Thursday is the morning after.
 - **Five hours per day** (four on Wednesday, then the demo; three on
   Thursday). A conversation or an hour of work costs one hour. Walking is free.
-- **Six walkable characters:** Nadia (Customer Success), Priya (Staff
-  Engineer), Tom (Product Designer), Iris (Data Scientist), Marcus (Sales),
-  Ruth (Privacy Counsel). Dana (VP Product) appears through Slack and the
-  demo.
+- **Five walkable characters plus Dana:** Nadia (Customer Success), Priya
+  (Staff Engineer), Iris (Data Lead), Marcus (Sales), Ruth (Legal Counsel), and
+  Dana (CEO) at the meeting nook. The player starts at the desk and walks the
+  office.
 - **A visually varied cast:** each character has their own skin tone, hair
   style and colour, build and clothing cues (curls, locs, long hair, a silver
   bob, a ginger beard, glasses, a skirt, a blazer, a hoodie).
@@ -42,15 +42,20 @@ one week, one product story, one office. The point is to test whether the
 - **Autosave/resume** in `localStorage`, including mid-conversation state.
 - **A post-conversation debrief** with trust/risk/energy deltas, new cards and
   notebook facts, plus a "next" suggestion.
-- **A one-lead-at-a-time hint system**: one `!` focus, `•` for other available
-  people, and a pulsing Board button when the next step is a card. The wall
-  board gets a pulsing amber halo, a floor ring at the approach point and a
-  `WORK HERE` label. The top briefing card has a direct **Open the board**
-  action, and the suggested card is highlighted on the board.
-- **A free greeting gate** before every real conversation: **Not now** is
-  free and keeps the beat available; **Hear them out** commits the hour
-  and reveals the real prompt/options. Leaving after committing does not refund
-  the hour.
+- **A desk calendar as the choice surface**: after Dana's brief, the desk is
+  the only highlighted thing in the office. The calendar lists the whole team
+  for the day's conversation slots; people who asked for time are marked, but
+  anyone can be booked. Booking lights the chosen people in scheduled order —
+  `1` gold, `2` teal — while everyone else gives free office chat. The desk
+  remains editable until each pending conversation starts.
+- **One next-step compass**: the next booked person is gold, the second is teal,
+  and the board takes the gold marker when the daytime conversations are done.
+  The wall board gets a pulsing amber halo and floor ring. On Wednesday the
+  demo transition takes over after the last conversation. The compact plan strip
+  names the next person and links to the desk calendar.
+- **Small talk, not hidden content**: anyone not on the calendar can still be
+  approached for a one-line, state-aware office chat. It never grants a fact or
+  spends a slot.
 - **A seeded engine** and a headless simulator with six policies.
 
 Run time: **18–25 minutes** for a first run, ~12–15 on replay. The first

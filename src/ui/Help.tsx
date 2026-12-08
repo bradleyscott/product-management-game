@@ -21,8 +21,20 @@ export function Help({ onClose }: Props) {
         <h2>Shortcuts</h2>
         <dl className="help-list">
           <div>
+            <dt>W A S D / click</dt>
+            <dd>Walk the office</dd>
+          </div>
+          <div>
+            <dt>E</dt>
+            <dd>Talk, say hi, or open the calendar at your desk</dd>
+          </div>
+          <div>
             <dt>1–5</dt>
-            <dd>Choose a person, option or work card</dd>
+            <dd>Add someone while the calendar is open</dd>
+          </div>
+          <div>
+            <dt>1–5</dt>
+            <dd>Choose a dialogue option or work card</dd>
           </div>
           <div>
             <dt>Up / Down</dt>
@@ -38,7 +50,7 @@ export function Help({ onClose }: Props) {
           </div>
           <div>
             <dt>Esc</dt>
-            <dd>Back, leave, or close a confirm</dd>
+            <dd>Close the calendar, go back, or leave</dd>
           </div>
           <div>
             <dt>C</dt>
@@ -54,8 +66,9 @@ export function Help({ onClose }: Props) {
           </div>
         </dl>
         <p className="help-note">
-          Shortcuts never fire while typing. Committing the team always takes a
-          second confirmation.
+          Your day has two conversation slots. Book them at your desk. Only
+          people on the calendar have a real conversation; everyone else is
+          office chat. Shortcuts never fire while typing.
         </p>
         <button className="primary-button" data-autofocus onClick={onClose}>
           Close

@@ -9,6 +9,7 @@ import {
   WEDNESDAY_BRIEF,
   WORK_OPTIONS,
   type WorkOptionDef,
+  type WorkUnknownDef,
 } from './content';
 import { computeOutcome } from './score';
 import type {
@@ -45,6 +46,8 @@ export function createGame(seed = Date.now() >>> 0): GameState {
     phase: 'character',
     slotsLeft: 2,
     slotsTotal: 2,
+    booked: [],
+    danaBriefed: false,
     facts: {},
     flags: {},
     talked: {},
@@ -54,6 +57,7 @@ export function createGame(seed = Date.now() >>> 0): GameState {
     recap: null,
     workProgress: {},
     workDone: [],
+    lastWorkIds: [],
     dayFacts: [],
     briefing: DANA_BRIEF,
     log: [],
@@ -83,14 +87,163 @@ export function hasNewBeat(s: GameState, actor: ActorId): boolean {
 }
 
 export function getOpenQuestions(s: GameState) {
-  return PERSON_ORDER.filter((actor) => {
+  return PERSON_ORDER.flatMap((actor) => {
+    const workQuestions = getOpenWorkQuestionsForActor(s, actor);
+    if (workQuestions.length > 0) {
+      return workQuestions.map((question) => ({
+        actor,
+        name: ACTORS[actor].name,
+        question,
+      }));
+    }
     const fact = ACTORS[actor].openFact;
-    return fact && !s.facts[fact];
-  }).map((actor) => ({
-    actor,
-    name: ACTORS[actor].name,
-    question: ACTORS[actor].openQuestion,
-  }));
+    if (!fact || s.facts[fact]) return [];
+    return [
+      {
+        actor,
+        name: ACTORS[actor].name,
+        question: ACTORS[actor].openQuestion,
+      },
+    ];
+  });
+}
+
+/**
+ * The exact open questions this person can answer. The board uses the same
+ * question strings, so the calendar and the work screen point at one another.
+ * A finished card keeps its question while the question is still carried.
+ */
+export function getOpenWorkQuestionsForActor(
+  s: GameState,
+  actor: ActorId,
+): string[] {
+  const carried = new Set(s.lastWorkIds ?? []);
+  return [
+    ...new Set(
+      getWorkOptions(s)
+        .filter(
+          (option) =>
+            option.unknown?.open &&
+            option.unknown.actor === actor &&
+            (option.available || carried.has(option.id)),
+        )
+        .map((option) => option.unknown!.question),
+    ),
+  ];
+}
+
+/**
+ * Everyone in the office who can still hold a real conversation. The calendar
+ * lists the whole team rather than a shortlist, so the player is never funnelled
+ * into one answer.
+ */
+export function getBookableActors(s: GameState): ActorId[] {
+  if (!s.danaBriefed) return [];
+  return PERSON_ORDER.filter((actor) => !!getBeatForActor(s, actor));
+}
+
+/**
+ * The people who asked for time today. This is a hint on the calendar, not a
+ * gate: every bookable character can be chosen. Carried open questions are
+ * kept at the front of this list.
+ */
+const DAY_REQUEST_ORDER: Record<number, ActorId[]> = {
+  1: ['nadia', 'priya', 'marcus', 'iris', 'ruth'],
+  2: ['ruth', 'iris', 'marcus', 'nadia', 'priya'],
+  3: ['priya', 'ruth', 'marcus', 'nadia', 'iris'],
+};
+
+export function getDayRequests(s: GameState): ActorId[] {
+  if (!s.danaBriefed) return [];
+  const count = Math.min(3, s.slotsTotal + 1);
+  const priority = DAY_REQUEST_ORDER[s.day] ?? PERSON_ORDER;
+  const hasBeat = (actor: ActorId) => !!getBeatForActor(s, actor);
+  const fresh = priority.filter(
+    (actor) => (s.talked[actor] ?? 0) === 0 && hasBeat(actor),
+  );
+  const followUps = priority.filter(
+    (actor) => (s.talked[actor] ?? 0) === 1 && hasBeat(actor),
+  );
+  const pool =
+    s.day === 1
+      ? priority
+      : s.day === 2
+        ? [...fresh, ...followUps]
+        : [...followUps, ...fresh];
+  // The open question on yesterday's committed work becomes a guaranteed
+  // request today. It keeps the one-more-than-slots rule: carried requests
+  // take the place of the lowest-priority names in the pool.
+  const carried =
+    s.day > 1
+      ? (s.lastWorkIds ?? [])
+          .map((id) => WORK_OPTIONS.find((option) => option.id === id))
+          .filter((option): option is WorkOptionDef => !!option?.unknown)
+          .filter((option) => !isUnknownResolved(option.unknown!, s))
+          .map((option) => option.unknown!.actor)
+          .filter(hasBeat)
+      : [];
+  const seen = new Set<ActorId>();
+  return [...carried, ...pool]
+    .filter((actor) => {
+      if (seen.has(actor) || !hasBeat(actor)) return false;
+      seen.add(actor);
+      return true;
+    })
+    .slice(0, count);
+}
+
+export function getCompletedBooked(s: GameState): ActorId[] {
+  const count = Math.max(
+    0,
+    Math.min(s.booked.length, s.slotsTotal - s.slotsLeft),
+  );
+  return s.booked.slice(0, count);
+}
+
+export function getPendingBooked(s: GameState): ActorId[] {
+  return s.booked.slice(getCompletedBooked(s).length);
+}
+
+export function getNextBooked(s: GameState): ActorId | null {
+  return getPendingBooked(s)[0] ?? null;
+}
+
+export function isDanaIntro(s: GameState): boolean {
+  return s.phase === 'hub' && s.day === 1 && !s.danaBriefed;
+}
+
+/**
+ * Free office chat. This deliberately never grants facts or spends a slot.
+ * It explains the calendar when the player approaches someone out of turn.
+ */
+export function getSmallTalkLine(s: GameState, actor: ActorId): string {
+  if (!s.danaBriefed) {
+    return actor === 'dana'
+      ? 'Dana is ready with the brief.'
+      : 'Dana is waiting for you at the meeting nook. Go on — I’ll be here.';
+  }
+  if (actor === 'dana') {
+    return 'You have my brief. Book your day at your desk.';
+  }
+  if (getCompletedBooked(s).includes(actor)) {
+    return 'Thanks for hearing me out.';
+  }
+  const pending = getPendingBooked(s);
+  const next = pending[0];
+  if (pending.includes(actor) && actor !== next) {
+    return next
+      ? `I’m after ${ACTORS[next].name}. You can reorder at your desk.`
+      : 'I’m later today. You can reorder at your desk.';
+  }
+  if (s.slotsLeft === 0) {
+    return s.day === 3
+      ? 'Cedar & Salt is waiting. Go on.'
+      : 'The board is waiting. I’ll catch you after.';
+  }
+  if (getDayRequests(s).includes(actor)) {
+    return 'I didn’t make the cut today. I’ll be around.';
+  }
+  return ACTORS[actor].greeting;
 }
 
 export function getDayName(day: number): string {
@@ -101,6 +254,25 @@ function plannedDays(option: WorkOptionDef, s: GameState): number {
   return !s.facts.eng_estimates && option.unestimatedDays !== undefined
     ? option.unestimatedDays
     : option.days;
+}
+
+function isUnknownResolved(unknown: WorkUnknownDef, s: GameState): boolean {
+  if (s.facts[unknown.fact]) return true;
+  return !!unknown.alsoResolvedBy?.some((fact) => s.facts[fact]);
+}
+
+function resolveUnknown(unknown: WorkUnknownDef | undefined, s: GameState) {
+  if (!unknown) return undefined;
+  const open = !isUnknownResolved(unknown, s);
+  return {
+    fact: unknown.fact,
+    actor: unknown.actor,
+    actorName: ACTORS[unknown.actor].name,
+    question: unknown.question,
+    known: unknown.known,
+    open,
+    consequence: open ? unknown.consequence?.(s) : undefined,
+  };
 }
 
 export function getWorkOptions(s: GameState) {
@@ -128,7 +300,7 @@ export function getWorkOptions(s: GameState) {
       uncertain: days !== option.days,
       effort: option.effort(s),
       risk: option.risk(s),
-      unknown: option.unknown(s),
+      unknown: resolveUnknown(option.unknown, s),
       available,
       lockedReason: available ? undefined : option.lockedReason?.(s),
       progress,
@@ -244,6 +416,8 @@ function beginDay(s: GameState, day: number): void {
   s.phase = 'hub';
   s.slotsTotal = day === 3 ? 1 : 2;
   s.slotsLeft = s.slotsTotal;
+  s.booked = [];
+  s.danaBriefed = day > 1;
   s.pending = null;
   s.debrief = null;
   s.recap = null;
@@ -287,20 +461,59 @@ export function performAction(state: GameState, action: Action): GameState {
     }
     case 'continueCompany': {
       if (s.phase !== 'company') return s;
-      s.phase = 'brief';
+      beginDay(s, 1);
       addLog(s, 'Monday. Dana is ready with the brief.', 'story');
       return s;
     }
     case 'start': {
       if (s.phase !== 'brief') return s;
-      beginDay(s, 1);
-      addLog(s, 'Monday. Two conversations and one team focus.', 'story');
+      s.danaBriefed = true;
+      s.phase = 'hub';
+      addLog(
+        s,
+        'Dana has set the day. Book two conversations at your desk.',
+        'story',
+      );
+      return s;
+    }
+    case 'scheduleConversations': {
+      if (s.phase !== 'hub' || !s.danaBriefed) return s;
+      const actors = action.actors;
+      if (actors.length !== s.slotsTotal) return s;
+      if (new Set(actors).size !== actors.length) return s;
+      const completed = getCompletedBooked(s);
+      if (
+        actors
+          .slice(0, completed.length)
+          .some((actor, index) => actor !== completed[index])
+      ) {
+        return s;
+      }
+      for (const actor of actors.slice(completed.length)) {
+        if (!getBeatForActor(s, actor)) return s;
+      }
+      s.booked = [...actors];
+      addLog(
+        s,
+        `Calendar booked: ${actors
+          .map((actor) => ACTORS[actor].name)
+          .join(', then ')}.`,
+        'story',
+      );
       return s;
     }
     case 'talk': {
-      if (s.phase !== 'hub' || s.slotsLeft <= 0) return s;
+      if (s.phase !== 'hub') return s;
+      if (!s.danaBriefed) {
+        if (action.actor !== 'dana') return s;
+        s.phase = 'brief';
+        addLog(s, 'Dana is ready with the brief.', 'story');
+        return s;
+      }
+      if (s.slotsLeft <= 0) return s;
       const actor = action.actor;
       if (actor === 'dana') return s;
+      if (getNextBooked(s) !== actor) return s;
       const beat = getBeatForActor(s, actor);
       if (!beat) return s;
       s.talked[actor] = (s.talked[actor] ?? 0) + 1;
@@ -392,12 +605,15 @@ export function performAction(state: GameState, action: Action): GameState {
       } else if (s.day === DEMO_DAY) {
         s.phase = 'arrival';
       } else {
-        s.phase = 'work';
+        // Keep the player in the office with the board highlighted. They can
+        // walk there (or use the plan strip) when they are ready.
+        s.phase = 'hub';
       }
       return s;
     }
     case 'goToWork': {
-      if (s.phase !== 'hub') return s;
+      if (s.phase !== 'hub' || !s.danaBriefed) return s;
+      if (s.slotsLeft > 0 && s.booked.length === 0) return s;
       if (s.slotsLeft > 0) {
         addLog(
           s,
@@ -438,6 +654,7 @@ export function performAction(state: GameState, action: Action): GameState {
         results.push(result.result);
       }
       syncLegalReview(s);
+      s.lastWorkIds = selected.map((option) => option.id);
       s.dayWorkTitle = titles.join(' + ');
       s.dayWorkResult = results.join(' ');
       s.recap = buildRecap(s);
@@ -457,7 +674,7 @@ export function performAction(state: GameState, action: Action): GameState {
       return s;
     }
     case 'startDemo': {
-      if (s.phase !== 'hub' || s.day !== DEMO_DAY) return s;
+      if (s.phase !== 'hub' || s.day !== DEMO_DAY || !s.danaBriefed) return s;
       s.slotsLeft = 0;
       s.phase = 'arrival';
       addLog(s, 'The room fills. Cedar & Salt is here.', 'story');
@@ -504,9 +721,10 @@ export function getKnownForActor(s: GameState, actor: ActorId): string | null {
 }
 
 export function getOpenQuestionForActor(s: GameState, actor: ActorId): string {
+  const workQuestions = getOpenWorkQuestionsForActor(s, actor);
+  if (workQuestions.length > 0) return workQuestions[0];
   const fact = ACTORS[actor].openFact;
-  if (!fact) return '';
-  if (s.facts[fact]) return '';
+  if (!fact || s.facts[fact]) return '';
   return ACTORS[actor].openQuestion;
 }
 
