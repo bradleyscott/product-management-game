@@ -1,4 +1,9 @@
-import { createGame, getWorkOptions, performAction } from '../src/engine/game';
+import {
+  createGame,
+  getDayRequests,
+  getWorkOptions,
+  performAction,
+} from '../src/engine/game';
 import type { ActorId, GameState } from '../src/engine/types';
 
 function base(): GameState {
@@ -9,6 +14,7 @@ function base(): GameState {
     avatar: 'alex',
   });
   s = performAction(s, { type: 'continueCompany' });
+  s = performAction(s, { type: 'talk', actor: 'dana' });
   s = performAction(s, { type: 'start' });
   return s;
 }
@@ -23,15 +29,35 @@ function hub(
     flags: { ...s.flags, ...flags },
     talked: { ...s.talked, ...talked },
     phase: 'hub',
+    slotsTotal: 2,
     slotsLeft: 2,
+    danaBriefed: true,
+    booked: [],
     pending: null,
     response: null,
     debrief: null,
   };
 }
 
+function scheduled(
+  s: GameState,
+  actor: ActorId,
+  flags: Record<string, boolean | number | string> = {},
+  talked: Partial<Record<ActorId, number>> = {},
+): GameState {
+  return {
+    ...hub(s, flags, talked),
+    slotsTotal: 1,
+    slotsLeft: 1,
+    booked: [actor],
+  };
+}
+
 function textOf(s: GameState, actor: ActorId, flags = {}, talked = {}): string {
-  const r = performAction(hub(s, flags, talked), { type: 'talk', actor });
+  const r = performAction(scheduled(s, actor, flags, talked), {
+    type: 'talk',
+    actor,
+  });
   return r.pending?.text ?? '';
 }
 
@@ -42,13 +68,19 @@ function responseOf(
   flags = {},
   talked = {},
 ): string {
-  const r = performAction(hub(s, flags, talked), { type: 'talk', actor });
+  const r = performAction(scheduled(s, actor, flags, talked), {
+    type: 'talk',
+    actor,
+  });
   const r2 = performAction(r, { type: 'option', index });
   return r2.response?.text ?? '';
 }
 
 function labelsOf(s: GameState, actor: ActorId, flags = {}, talked = {}) {
-  const r = performAction(hub(s, flags, talked), { type: 'talk', actor });
+  const r = performAction(scheduled(s, actor, flags, talked), {
+    type: 'talk',
+    actor,
+  });
   return r.pending?.options.map((o) => o.label) ?? [];
 }
 
@@ -187,8 +219,8 @@ check(
   ),
 );
 check(
-  'iris-2 group label after case',
-  /already in/.test(
+  'iris-2 case label puts slide in demo',
+  /Put the forty-location slide in the demo\./.test(
     labelsOf(s, 'iris', { portfolio_case: true }, { iris: 1 })[0] ?? '',
   ),
 );
@@ -379,7 +411,10 @@ function buildThenTalkRuth(day: number, ignored = false) {
     ...state,
     day,
     phase: 'hub',
-    slotsLeft: 2,
+    slotsTotal: 1,
+    slotsLeft: 1,
+    danaBriefed: true,
+    booked: ['ruth'],
     pending: null,
     response: null,
     debrief: null,
@@ -420,6 +455,32 @@ const spikeBuilt = getWorkOptions({
   flags: { ...base().flags, predictor_built: true },
 }).some((o) => o.id === 'predictor-spike');
 check('predictor spike card is hidden after a build', !spikeBuilt);
+
+const carriedState = performAction(
+  { ...base(), phase: 'work', day: 1, slotsLeft: 0 },
+  { type: 'chooseFocus', ids: ['predictor-build'] },
+);
+const carriedTuesday = {
+  ...carriedState,
+  day: 2,
+  phase: 'hub' as const,
+  slotsTotal: 2,
+  slotsLeft: 2,
+  booked: [],
+  danaBriefed: true,
+};
+check(
+  'open questions mark tomorrow’s calendar',
+  getDayRequests(carriedTuesday).includes('priya'),
+);
+const resolvedTuesday = {
+  ...carriedTuesday,
+  facts: { ...carriedTuesday.facts, data_dependency: true },
+};
+check(
+  'answered questions do not mark tomorrow’s calendar',
+  !getDayRequests(resolvedTuesday).includes('priya'),
+);
 
 // Work focus: one full day of capacity, or one multi-day focus.
 function focusState(
@@ -496,7 +557,10 @@ const lockedPortfolio = focus({}, {}, ['portfolio-case']);
 check('focus: locked portfolio rejected', lockedPortfolio.phase === 'work');
 
 // All resolved labels must be strings, not functions.
-const forLabels = performAction(hub(s), { type: 'talk', actor: 'ruth' });
+const forLabels = performAction(scheduled(s, 'ruth'), {
+  type: 'talk',
+  actor: 'ruth',
+});
 check(
   'labels resolved to strings',
   (forLabels.pending?.options ?? []).every((o) => typeof o.label === 'string'),

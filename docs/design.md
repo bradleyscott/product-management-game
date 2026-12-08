@@ -221,21 +221,23 @@ source of differentiation.
 ### Guidance without a railroad
 
 The first build gave every available character the same exclamation mark. That
-was true to an office and useless to a new player. The slice now gives the
-player **one lead at a time**:
+was true to an office and useless to a new player. The slice now uses a **desk
+calendar** as the choice surface:
 
-- the briefing card at the top names a suggested next step and the time left;
-- one character carries a yellow `!`; the others carry a dim `•` to show they
-  still have something to say;
-- the Board button pulses when the next step is a card, the briefing card has a
-  direct **Open the board** action, the wall board has a pulsing amber halo and
-  a floor ring at the approach point, and the suggested card is highlighted
-  once the board is open;
-- the debrief after every conversation shows the exact trust/risk/energy
-  deltas, any new cards or notebook facts, and the next suggestion.
+- after Dana's brief, the desk is the only highlighted thing in the office;
+- the calendar lists the whole team every day, with the people who asked for
+  time marked but no one excluded;
+- booking people lights exactly those people on the floor, in scheduled
+  order: `1` is gold, `2` is teal, and everyone else is office chat;
+- the desk stays editable until each pending conversation starts, so the first
+  conversation can change the second;
+- when the slots are done, the board (or the Wednesday demo) becomes the next
+  highlighted step;
+- the debrief after every conversation shows what changed and what is next.
 
-All of it is advice, not a lock. The player can ignore the lead, talk to the
-other dotted characters, or open the board and choose differently.
+All of it is advice, not a lock. The player can ignore the marks, book anyone
+in the office, or return to the desk and change the pending conversation.
+Walking is how the player executes the plan, not how they discover it.
 
 Two other pieces of respect for the player's time:
 

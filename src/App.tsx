@@ -2,8 +2,14 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import {
   createGame,
   getBeatForActor,
+  getCompletedBooked,
+  getDayRequests,
+  getNextBooked,
+  getPendingBooked,
+  getSmallTalkLine,
   getWorkOptions,
   hasNewBeat,
+  isDanaIntro,
   performAction,
 } from './engine/game';
 import { loadGame, saveGame } from './engine/save';
@@ -14,7 +20,8 @@ import { Briefing } from './ui/Briefing';
 import { CharacterSelect } from './ui/CharacterSelect';
 import { CompanyBrief } from './ui/CompanyBrief';
 import { Response } from './ui/Response';
-import { PeopleHub } from './ui/PeopleHub';
+import { DayCalendar } from './ui/DayCalendar';
+import { DayPlan } from './ui/DayPlan';
 import { Dialogue } from './ui/Dialogue';
 import { Debrief } from './ui/Debrief';
 import { WorkCommitment } from './ui/WorkCommitment';
@@ -26,6 +33,7 @@ import { Interlude } from './ui/Interlude';
 import { PhaseTransition } from './ui/PhaseTransition';
 import { Help } from './ui/Help';
 import { SoundProvider, SoundToggle } from './ui/Sound';
+import { ToastStack, type ToastItem } from './ui/ToastStack';
 import {
   playSfx,
   primeAudio,
@@ -56,7 +64,10 @@ function reducer(state: GameState, action: Action): GameState {
   return performAction(state, action);
 }
 
-type InterludeState = { target: ActorId | 'board' | 'meeting'; label: string };
+type InterludeState = {
+  target: ActorId | 'board' | 'meeting' | 'desk';
+  label: string;
+};
 
 interface StageFocus {
   target: { x: number; z: number; y?: number };
@@ -128,6 +139,10 @@ export default function App() {
     'sunset' | 'sunrise' | 'night' | null
   >(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [promptText, setPromptText] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const nextToastId = useRef(1);
   const [keyboardMode, setKeyboardMode] = useState(() =>
     typeof window !== 'undefined'
       ? !window.matchMedia('(pointer: coarse)').matches
@@ -176,6 +191,13 @@ export default function App() {
   const prevPhase = useRef(state.phase);
   const timers = useRef<number[]>([]);
   const afterInterlude = useRef<(() => void) | null>(null);
+  const sceneApi = useRef<{
+    onTalk: (actor: ActorId) => void;
+    onBoard: () => void;
+    onDesk: () => void;
+    onCoffee: () => void;
+    onPrompt: (text: string | null) => void;
+  } | null>(null);
 
   const showShortcuts = keyboardMode;
 
@@ -184,14 +206,27 @@ export default function App() {
     timers.current = [];
   };
 
+  const showToast = useCallback(
+    (text: string, tone: ToastItem['tone'] = 'info') => {
+      const id = nextToastId.current;
+      nextToastId.current += 1;
+      setToasts((current) => [...current.slice(-2), { id, text, tone }]);
+      const timer = window.setTimeout(() => {
+        setToasts((current) => current.filter((toast) => toast.id !== id));
+      }, 3600);
+      timers.current.push(timer);
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!sceneHost.current) return;
     const office = new OfficeScene(sceneHost.current, {
-      onTalk: () => {},
-      onBoard: () => {},
-      onNotebook: () => {},
-      onCoffee: () => {},
-      onPrompt: () => {},
+      onTalk: (actor) => sceneApi.current?.onTalk(actor),
+      onBoard: () => sceneApi.current?.onBoard(),
+      onNotebook: () => sceneApi.current?.onDesk(),
+      onCoffee: () => sceneApi.current?.onCoffee(),
+      onPrompt: (text) => sceneApi.current?.onPrompt(text),
     });
     officeRef.current = office;
     return () => {
@@ -219,11 +254,15 @@ export default function App() {
     });
   }, [state.playerAvatar]);
 
-  const scenePaused = state.phase !== 'hub' && !interlude;
+  const scenePaused = (state.phase !== 'hub' && !interlude) || calendarOpen;
 
   useEffect(() => {
     officeRef.current?.setPaused(scenePaused);
   }, [scenePaused]);
+
+  useEffect(() => {
+    if (state.phase !== 'hub') setCalendarOpen(false);
+  }, [state.phase]);
 
   useEffect(() => {
     const office = officeRef.current;
@@ -454,16 +493,158 @@ export default function App() {
     [reducedMotion],
   );
 
+  const enterDemoSequence = useCallback(
+    (after: () => void) => {
+      // The room fills while the player walks in: Dana, Marcus and the Cedar &
+      // Salt guests head for the meeting table before the arrival card lands.
+      officeRef.current?.gatherForDemo();
+      beginInterlude('meeting', 'Heading into the room…', after);
+    },
+    [beginInterlude],
+  );
+
+  const talkNow = useCallback(
+    (actor: ActorId) => {
+      const s = stateRef.current;
+      if (s.phase !== 'hub') return;
+      if (!s.danaBriefed) {
+        if (actor === 'dana') {
+          dispatch({ type: 'talk', actor });
+        } else {
+          showToast(getSmallTalkLine(s, actor), 'story');
+        }
+        return;
+      }
+      if (actor === 'dana') {
+        showToast(getSmallTalkLine(s, actor), 'story');
+        return;
+      }
+      if (s.slotsLeft <= 0) {
+        showToast('No conversations left today. The board is next.', 'story');
+        return;
+      }
+      if (getNextBooked(s) !== actor) {
+        showToast(getSmallTalkLine(s, actor), 'story');
+        return;
+      }
+      dispatch({ type: 'talk', actor });
+    },
+    [showToast],
+  );
+
   const talk = useCallback(
     (actor: ActorId) => {
+      const s = stateRef.current;
+      if (s.phase !== 'hub') return;
+      if (!s.danaBriefed && actor === 'dana') {
+        beginInterlude('meeting', 'Heading to Dana…', () =>
+          dispatch({ type: 'talk', actor: 'dana' }),
+        );
+        return;
+      }
+      if (!s.danaBriefed || actor === 'dana') {
+        showToast(getSmallTalkLine(s, actor), 'story');
+        return;
+      }
+      if (s.slotsLeft <= 0) {
+        showToast('No conversations left today. The board is next.', 'story');
+        return;
+      }
+      if (getNextBooked(s) !== actor) {
+        showToast(getSmallTalkLine(s, actor), 'story');
+        return;
+      }
       beginInterlude(
         actor,
         `Walking over to ${actor[0].toUpperCase()}${actor.slice(1)}…`,
         () => dispatch({ type: 'talk', actor }),
       );
     },
-    [beginInterlude],
+    [beginInterlude, showToast],
   );
+
+  const goToDana = useCallback(() => {
+    const s = stateRef.current;
+    if (s.phase !== 'hub') return;
+    if (s.danaBriefed) {
+      showToast(getSmallTalkLine(s, 'dana'), 'story');
+      return;
+    }
+    beginInterlude('meeting', 'Heading to Dana…', () =>
+      dispatch({ type: 'talk', actor: 'dana' }),
+    );
+  }, [beginInterlude, showToast]);
+
+  const openCalendar = useCallback(() => {
+    const s = stateRef.current;
+    if (s.phase !== 'hub') return;
+    if (!s.danaBriefed) {
+      showToast('Dana is waiting for you at the meeting nook.', 'story');
+      return;
+    }
+    if (s.slotsLeft <= 0) {
+      showToast(
+        s.day === 3
+          ? 'The conversations are done. Cedar & Salt is next.'
+          : 'The conversations are done. The board is next.',
+        'story',
+      );
+      return;
+    }
+    beginInterlude('desk', 'Heading to your desk…', () =>
+      setCalendarOpen(true),
+    );
+  }, [beginInterlude, showToast]);
+
+  const handleDesk = useCallback(() => {
+    const s = stateRef.current;
+    if (s.phase !== 'hub') return;
+    if (!s.danaBriefed) {
+      showToast('Dana is waiting for you at the meeting nook.', 'story');
+      return;
+    }
+    if (s.slotsLeft <= 0) {
+      showToast(
+        s.day === 3
+          ? 'The conversations are done. Cedar & Salt is next.'
+          : 'The conversations are done. The board is next.',
+        'story',
+      );
+      return;
+    }
+    setCalendarOpen(true);
+  }, [showToast]);
+
+  const handleBoard = useCallback(() => {
+    const s = stateRef.current;
+    if (s.phase !== 'hub') return;
+    if (!s.danaBriefed) {
+      showToast('Dana is waiting for you at the meeting nook.', 'story');
+      return;
+    }
+    if (s.slotsLeft > 0) {
+      showToast('The board opens after your scheduled conversations.', 'story');
+      return;
+    }
+    if (s.day === 3) {
+      enterDemoSequence(() => dispatch({ type: 'startDemo' }));
+      return;
+    }
+    dispatch({ type: 'goToWork' });
+  }, [enterDemoSequence, showToast]);
+
+  const handleCoffee = useCallback(() => {
+    playSfx('coffee');
+    showToast('You make a coffee. For a second, the office is quiet.', 'story');
+  }, [showToast]);
+
+  sceneApi.current = {
+    onTalk: talkNow,
+    onBoard: handleBoard,
+    onDesk: handleDesk,
+    onCoffee: handleCoffee,
+    onPrompt: setPromptText,
+  };
 
   const goToWork = useCallback(() => {
     beginInterlude('board', 'Heading to the board…', () =>
@@ -472,24 +653,31 @@ export default function App() {
   }, [beginInterlude]);
 
   const goToDemo = useCallback(() => {
-    beginInterlude('meeting', 'Heading to the meeting…', () =>
-      dispatch({ type: 'startDemo' }),
-    );
-  }, [beginInterlude]);
+    enterDemoSequence(() => dispatch({ type: 'startDemo' }));
+  }, [enterDemoSequence]);
+
+  const bookConversations = useCallback(
+    (actors: ActorId[]) => {
+      dispatch({ type: 'scheduleConversations', actors });
+      setCalendarOpen(false);
+      showToast(
+        'Calendar booked. The first conversation is marked on the floor.',
+        'good',
+      );
+    },
+    [showToast],
+  );
 
   const continueDebrief = useCallback(() => {
     const s = stateRef.current;
-    if (s.slotsLeft > 0) {
+    if (s.slotsLeft > 0 || s.day !== 3) {
+      // Back to the office. The next booked person, or the board, is already
+      // highlighted there.
       dispatch({ type: 'continueAfterDebrief' });
       return;
     }
-    const target = s.day === 3 ? 'meeting' : 'board';
-    const label =
-      s.day === 3 ? 'Heading into the room…' : 'Heading to the board…';
-    beginInterlude(target, label, () =>
-      dispatch({ type: 'continueAfterDebrief' }),
-    );
-  }, [beginInterlude]);
+    enterDemoSequence(() => dispatch({ type: 'continueAfterDebrief' }));
+  }, [enterDemoSequence]);
 
   const continueRecap = useCallback(() => {
     playSfx('sunrise');
@@ -528,7 +716,12 @@ export default function App() {
       dispatch,
       hasNewBeat,
       getBeatForActor,
+      getCompletedBooked,
+      getDayRequests,
+      getNextBooked,
+      getPendingBooked,
       getWorkOptions,
+      isDanaIntro,
       scene: () => officeRef.current?.debug(),
     };
   }, []);
@@ -542,7 +735,7 @@ export default function App() {
       <div
         className={`game-root phase-${state.phase} ${
           stageActive ? 'is-stage' : ''
-        }`}
+        } ${state.phase === 'hub' && !calendarOpen ? 'has-compact-plan' : ''}`}
       >
         <div ref={sceneHost} className="scene-host" />
 
@@ -577,12 +770,24 @@ export default function App() {
           />
         )}
 
-        {showOverlay && state.phase === 'hub' && (
-          <PeopleHub
+        {showOverlay && state.phase === 'hub' && calendarOpen && (
+          <DayCalendar
             state={state}
             showShortcuts={showShortcuts}
+            onBook={bookConversations}
+            onClose={() => setCalendarOpen(false)}
+          />
+        )}
+
+        {showOverlay && state.phase === 'hub' && !calendarOpen && (
+          <DayPlan
+            state={state}
+            showShortcuts={showShortcuts}
+            onGoToDana={goToDana}
+            onOpenCalendar={openCalendar}
             onTalk={talk}
-            onGoToWork={state.day === 3 ? goToDemo : goToWork}
+            onGoToWork={goToWork}
+            onGoToDemo={goToDemo}
           />
         )}
 
@@ -638,6 +843,13 @@ export default function App() {
         {showOverlay && state.phase === 'ended' && state.outcome && (
           <Ending state={state} onRestart={restart} />
         )}
+
+        {showOverlay &&
+          state.phase === 'hub' &&
+          !calendarOpen &&
+          promptText && <div className="interact-prompt">{promptText}</div>}
+
+        <ToastStack toasts={toasts} />
 
         {interlude && <Interlude label={interlude.label} />}
 

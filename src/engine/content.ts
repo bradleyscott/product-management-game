@@ -142,6 +142,7 @@ export function getPlayerAvatar(id: string): PlayerAvatar {
   return PLAYER_AVATARS.find((a) => a.id === id) ?? PLAYER_AVATARS[0];
 }
 
+/** Standing positions on open floor, clear of chairs, tables and desks. */
 export const ACTORS: Record<ActorId, ActorInfo> = {
   nadia: {
     name: 'Nadia',
@@ -176,7 +177,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     build: 0.94,
     glasses: true,
     outfit: 'blazer',
-    spawn: [-1.4, -3.0],
+    spawn: [-1.2, -2.0],
     home: 'Platform desk',
   },
   iris: {
@@ -192,7 +193,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     hair: '#1c1612',
     hairStyle: 'locs',
     build: 1.0,
-    spawn: [1.9, -3.0],
+    spawn: [1.2, -2.0],
     home: 'Data corner',
   },
   marcus: {
@@ -211,7 +212,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     build: 1.12,
     beard: true,
     outfit: 'blazer',
-    spawn: [5.7, -3.0],
+    spawn: [5.0, -2.0],
     home: 'Sales desk',
   },
   ruth: {
@@ -229,7 +230,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     build: 0.95,
     glasses: true,
     skirt: true,
-    spawn: [3.4, 3.9],
+    spawn: [2.6, 5.35],
     home: 'Meeting nook',
   },
   dana: {
@@ -246,7 +247,7 @@ export const ACTORS: Record<ActorId, ActorInfo> = {
     hairStyle: 'bun',
     build: 1.0,
     outfit: 'blazer',
-    spawn: [6.95, 3.5],
+    spawn: [5.5, 5.35],
     home: 'Meeting nook',
   },
 };
@@ -430,7 +431,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           : "There you are, {name}. The flagship front desk is drowning. Double bookings, wrong wait quotes, regulars walking out. They don't care about an AI predictor.",
       options: [
         {
-          label: 'What happened Friday?',
+          label: 'What was the impact of the double-bookings?',
           effects: [
             { t: 'fact', id: 'host_pain' },
             {
@@ -443,8 +444,8 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         {
           label: (s) =>
             s.flags.waitlist_fixed
-              ? 'How many guests were affected?'
-              : 'How many guests are affected?',
+              ? 'How many tables a night did this hit?'
+              : 'How many tables a night?',
           effects: [
             { t: 'fact', id: 'host_pain' },
             {
@@ -479,7 +480,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           : "The front desk lead walked me through the patio again, {name}. With a true map, a walk-in party of four would be quoted fifteen and seated in twelve instead of forty. She said, 'I don't need a prediction. I need the map to be true.'",
       options: [
         {
-          label: 'Use that in the demo.',
+          label: 'Use the front desk lead’s story in the demo.',
           effects: [
             { t: 'fact', id: 'host_story' },
             { t: 'flag', key: 'host_story_ready' },
@@ -491,7 +492,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'What about the rest of the group?',
+          label: 'What about Cedar & Salt’s other restaurants?',
           effects: [
             { t: 'fact', id: 'host_story' },
             { t: 'flag', key: 'ask_portfolio' },
@@ -503,7 +504,10 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'Will the front desk adopt it?',
+          label: (s) =>
+            s.flags.waitlist_fixed
+              ? 'Will the front desk actually use the new map?'
+              : 'Would the front desk actually use a true map?',
           effects: [
             { t: 'fact', id: 'host_story' },
             {
@@ -524,21 +528,22 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         const fixed = !!s.flags.waitlist_fixed;
         const predictor = !!s.flags.predictor_built;
         if (fixed && predictor) {
-          return 'The waitlist and quote fix is already in, {name}, and the table map now updates when the front desk seats a party. The predictor demo is built too: two days for a demo model, weeks for reliable. The branded app is out.';
+          return 'The waitlist and quote fix is already in, {name}, and the table map now updates when the front desk seats a party. The predictor demo is built too: two days for a demo model, weeks for reliable. Reliable needs the group’s turn-time history. The branded app is out.';
         }
         if (fixed) {
-          return 'The waitlist and quote fix is already in, {name}. The table map updates when the front desk seats a party, and the quote logic holds. The AI predictor is two days for a demo model, weeks for reliable. The branded app is out.';
+          return 'The waitlist and quote fix is already in, {name}. The table map updates when the front desk seats a party, and the quote logic holds. The AI predictor is two days for a demo model, weeks for reliable. Reliable needs the group’s turn-time history. The branded app is out.';
         }
         if (predictor) {
-          return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The predictor demo is built: two days for a demo model, weeks for reliable. The branded app is out.';
+          return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The predictor demo is built: two days for a demo model, weeks for reliable. Reliable needs the group’s turn-time history. The branded app is out.';
         }
-        return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The AI predictor is two days for a demo model, weeks for reliable. The branded app is out.';
+        return 'The waitlist and quote fix is a day, {name}. The table map does not update when the front desk seats a party; the quote logic is wrong. The AI predictor is two days for a demo model, weeks for reliable. Reliable needs the group’s turn-time history. The branded app is out.';
       },
       options: [
         {
           label: 'What can we actually ship by Wednesday?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
+            { t: 'fact', id: 'data_dependency' },
             {
               t: 'log',
               text: 'Priya writes two numbers on the whiteboard: 1 day, 2 days.',
@@ -550,6 +555,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What about the AI?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
+            { t: 'fact', id: 'data_dependency' },
             {
               t: 'log',
               text: '“Two days for a demo. Weeks for something reliable.”',
@@ -561,6 +567,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Can we do both?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
+            { t: 'fact', id: 'data_dependency' },
             {
               t: 'log',
               text: 'Priya laughs, once. “By Wednesday? No.”',
@@ -688,8 +695,8 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         {
           label: (s) =>
             s.flags.portfolio_case
-              ? 'The group numbers are already in.'
-              : 'Use the group numbers.',
+              ? 'Put the forty-location slide in the demo.'
+              : 'Use the forty-location numbers in the demo.',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
             { t: 'flag', key: 'portfolio_case_hint' },
@@ -701,7 +708,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'Keep the numbers out of the demo.',
+          label: 'Keep the forty-location numbers out of the demo.',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
             {
@@ -712,7 +719,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'What would change your mind?',
+          label: 'What would prove the front desk trusts the fix?',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
             {
@@ -943,10 +950,7 @@ export const BEAT_RESPONSES: Record<
         : 'I can give you a number. It will be technically true and completely useless. If you want a number that changes a decision, give me a question.',
   ],
   'iris-2': [
-    (s) =>
-      s.flags.predictor_built
-        ? 'Flagship no-shows are eighteen percent. The group is six. Table turns are down eleven at the flagship. The fix is where the money is; the predictor demo is a demo model.'
-        : 'Flagship no-shows are eighteen percent. The group is six. Table turns are down eleven at the flagship. The fix is where the money is; the AI is a slide.',
+    'It turns this into a forty-location problem, not a flagship one. It also makes the flagship look like the outlier. The ops director will ask why.',
     'Then the renewal case is one flagship. The ops director will ask about the other thirty-nine locations, and you will not have an answer.',
     'A front desk using it twice without calling support. That is the only metric that proves trust.',
   ],
@@ -1018,13 +1022,29 @@ export const COMPANY_INFO = {
 export const DANA_BRIEF =
   '{name}, Cedar & Salt is a forty-location restaurant group. They are our biggest renewal this quarter — if they leave, we lose the quarter. They are in on Wednesday at 2:30 to see a demo, and their ops director will be in the room.\n\n' +
   'I am not asking for a finished product. I am asking for a demo that earns the pilot and keeps this account. They are not here to see a feature list. They want to know we understand their floor.\n\n' +
-  'Sales is selling the AI predictor. The front desk says the map is wrong. I do not know which is true. Find out what is actually happening, choose the one thing we can change, and bring me something the room will believe.';
+  'Sales is selling the AI predictor. The front desk says the map is wrong. I do not know which is true. Find out what is actually happening, choose the one thing we can change, and bring me something the room will believe.\n\n' +
+  'After this, book two conversations at your desk. The whole team is in today, so anyone can get a slot. Only the people on your calendar will make time for you today.';
 
 export const TUESDAY_BRIEF =
   'Tuesday. Two conversations left. Ruth flagged the demo data: real guest names and phone numbers cannot be shown or texted. The group’s legal team will not approve by Wednesday. The flagship’s Friday night is still the proof point.';
 
 export const WEDNESDAY_BRIEF =
   'Wednesday. Demo day. One conversation left before the room fills.';
+
+export interface WorkUnknownDef {
+  /** The fact that answers the question. */
+  fact: string;
+  /** The person who can answer it. */
+  actor: ActorId;
+  /** The same question is shown on the board and on that person's calendar card. */
+  question: string;
+  /** Shown once the fact is known. */
+  known: string;
+  /** Other facts that also answer it (for example, doing the spike). */
+  alsoResolvedBy?: string[];
+  /** What leaving it open costs if this card is committed. */
+  consequence?: (s: GameState) => string;
+}
 
 export interface WorkOptionDef {
   id: string;
@@ -1039,7 +1059,7 @@ export interface WorkOptionDef {
   unestimatedDays?: number;
   effort: (s: GameState) => string;
   risk: (s: GameState) => string;
-  unknown: (s: GameState) => string;
+  unknown?: WorkUnknownDef;
   available: (s: GameState) => boolean;
   lockedReason?: (s: GameState) => string;
   resolve: (s: GameState) => {
@@ -1074,10 +1094,14 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     effort: () => '1 day',
     risk: () =>
       'No demo progress; reveals the real effort and data dependency.',
-    unknown: (s) =>
-      s.facts.data_dependency
-        ? 'Needs historical turn-time data.'
-        : 'Data dependency unknown — talk to Priya.',
+    unknown: {
+      fact: 'data_dependency',
+      actor: 'priya',
+      question: 'What data does the predictor need?',
+      known: 'It needs the group’s historical turn-time data.',
+      alsoResolvedBy: ['spike_finding'],
+      consequence: () => 'The work itself will also answer this.',
+    },
     available: (s) => !s.flags.predictor_spiked && !s.flags.predictor_built,
     resolve: () => ({
       title: 'Predictor feasibility spike',
@@ -1103,11 +1127,14 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
       s.facts.eng_estimates
         ? '1 day'
         : '1–2 days · reserves 2 until Priya estimates',
-    risk: () => 'One flagship, not forty locations. Needs safe demo data.',
-    unknown: (s) =>
-      s.facts.legal_safe_path
-        ? 'Use the synthetic demo set and Ruth’s sample-data label.'
-        : 'Demo data requirements unknown — talk to Ruth.',
+    risk: () =>
+      'One flagship, not forty locations. The demo still needs safe data.',
+    unknown: {
+      fact: 'eng_estimates',
+      actor: 'priya',
+      question: 'How long will the waitlist fix take?',
+      known: 'Priya has estimated it at one day.',
+    },
     available: (s) => !s.flags.waitlist_fixed,
     resolve: (s) => {
       const needed = s.facts.eng_estimates ? 1 : 2;
@@ -1145,10 +1172,16 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
         : '2+ days · Priya can narrow this down',
     risk: () =>
       'Doesn’t fix the front desk’s problem. On synthetic data it is even less reliable.',
-    unknown: (s) =>
-      s.facts.data_dependency
-        ? 'Needs historical turn-time data.'
-        : 'Data dependency unknown — talk to Priya.',
+    unknown: {
+      fact: 'data_dependency',
+      actor: 'priya',
+      question: 'What data does the predictor need?',
+      known:
+        'It needs historical turn-time data; the waitlist fix generates it.',
+      alsoResolvedBy: ['spike_finding'],
+      consequence: () =>
+        'The demo will be convincing, but you will not know what makes it reliable.',
+    },
     available: (s) => !s.flags.predictor_built,
     resolve: (s) => {
       const next = (s.workProgress['predictor-build'] ?? 0) + 1;
@@ -1178,10 +1211,14 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     days: 0.5,
     effort: () => 'Half a day',
     risk: () => 'Legal-safe; doesn’t fix the product.',
-    unknown: (s) =>
-      s.facts.legal_safe_path
-        ? 'Ruth can review it before the demo.'
-        : 'Legal requirements unknown — talk to Ruth.',
+    unknown: {
+      fact: 'legal_safe_path',
+      actor: 'ruth',
+      question: 'What does a safe demo dataset require?',
+      known:
+        'Fake guests and numbers, a visible sample-data label, and a test phone. Ruth can review it.',
+      consequence: () => 'Ruth has not reviewed the data.',
+    },
     available: (s) => !s.flags.demo_data_safe,
     resolve: (s) => ({
       title: 'Synthetic demo dataset',
@@ -1205,21 +1242,28 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     effort: () => 'Half a day',
     risk: () =>
       'No product change. It changes the size of the renewal conversation, not the product.',
-    unknown: (s) =>
-      s.facts.portfolio_data
-        ? 'Iris has the group numbers; build the slide.'
-        : 'Whether Iris can get all forty locations’ numbers is unknown.',
+    unknown: {
+      fact: 'portfolio_data',
+      actor: 'iris',
+      question: 'Can Iris get the numbers for all forty locations?',
+      known: 'Iris has the group numbers; build the slide.',
+      consequence: () =>
+        'The slide may stay a flagship story, not a forty-location case.',
+    },
     available: (s) => !!s.facts.portfolio_insight && !s.flags.portfolio_case,
     lockedReason: () => 'Talk to Iris first to unlock this work.',
-    resolve: () => ({
+    resolve: (s) => ({
       title: 'Forty-location no-show and table-turn slide',
-      result:
-        'Iris sends one slide: flagship no-shows are 18%, the group is 6%, and table turns are down 11% at the flagship. It frames the renewal as a forty-location revenue problem, not a flagship one.',
+      result: s.facts.portfolio_data
+        ? 'Iris sends one slide: flagship no-shows are 18%, the group is 6%, and table turns are down 11% at the flagship. It frames the renewal as a forty-location revenue problem, not a flagship one.'
+        : 'Iris sends a slide with the flagship story, but not the numbers for all forty locations. It is a strong single-location case, not the renewal case.',
       effects: [
         flag('portfolio_case'),
         log(
-          'The forty-location no-show and table-turn slide is ready.',
-          'good',
+          s.facts.portfolio_data
+            ? 'The forty-location no-show and table-turn slide is ready.'
+            : 'The portfolio slide is ready, but it is a flagship story without the group numbers.',
+          s.facts.portfolio_data ? 'good' : 'info',
         ),
       ],
     }),

@@ -84,7 +84,7 @@ export function Recap({ recap, onContinue }: Props) {
               </p>
             )}
             {recap.openQuestions.map((q) => (
-              <div key={q.actor} className="recap-open">
+              <div key={`${q.actor}-${q.question}`} className="recap-open">
                 <strong>{q.name}</strong>
                 <p>{q.question}</p>
               </div>
