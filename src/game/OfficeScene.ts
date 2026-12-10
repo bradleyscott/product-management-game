@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
   CSS2DObject,
   CSS2DRenderer,
@@ -122,6 +123,114 @@ function box(
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+function tint(color: string, lightness: number) {
+  const c = new THREE.Color(color);
+  c.offsetHSL(0, 0, lightness);
+  return `#${c.getHexString()}`;
+}
+
+/** A soft-edged block. Upholstery should not look like the office's boxes. */
+function upholstery(
+  w: number,
+  h: number,
+  d: number,
+  radius: number,
+  color: string,
+) {
+  const mesh = new THREE.Mesh(
+    new RoundedBoxGeometry(w, h, d, 2, Math.min(radius, w / 2, h / 2, d / 2)),
+    mat(color),
+  );
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/**
+ * A classic task chair: five-star base, gas lift, cushioned seat, padded back
+ * on a spine and loop arms. The chair faces the desk (-z), so the isometric
+ * camera sees the back and one arm.
+ */
+function makeTaskChair(color: string) {
+  const chair = new THREE.Group();
+  const dark = '#2b333b';
+  const steel = '#8f979c';
+
+  // Five-star base with casters. Spokes radiate just past the seat.
+  for (let i = 0; i < 5; i += 1) {
+    const angle = (i / 5) * Math.PI * 2 + Math.PI / 10;
+    const dx = Math.cos(angle);
+    const dz = -Math.sin(angle);
+    const spoke = upholstery(0.36, 0.04, 0.075, 0.018, dark);
+    spoke.position.set(dx * 0.18, 0.08, dz * 0.18);
+    spoke.rotation.y = angle;
+    chair.add(spoke);
+
+    const caster = new THREE.Mesh(
+      new THREE.SphereGeometry(0.035, 8, 6),
+      mat('#1f262b'),
+    );
+    caster.position.set(dx * 0.325, 0.04, dz * 0.325);
+    caster.castShadow = true;
+    chair.add(caster);
+    chair.add(box(0.045, 0.055, 0.03, dark, dx * 0.3, 0.07, dz * 0.3));
+  }
+  const hub = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.075, 0.085, 0.09, 10),
+    mat(dark),
+  );
+  hub.position.y = 0.1;
+  chair.add(hub);
+  const lift = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.034, 0.034, 0.3, 8),
+    mat(dark),
+  );
+  lift.position.y = 0.26;
+  chair.add(lift);
+  const piston = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.026, 0.026, 0.12, 8),
+    mat(steel, { metalness: 0.5, roughness: 0.4 }),
+  );
+  piston.position.y = 0.4;
+  chair.add(piston);
+
+  // Seat pan and cushion, with a lighter top pad so the silhouette reads.
+  const subframe = upholstery(0.44, 0.06, 0.42, 0.02, dark);
+  subframe.position.y = 0.45;
+  chair.add(subframe);
+  const seat = upholstery(0.62, 0.09, 0.56, 0.045, color);
+  seat.position.y = 0.51;
+  chair.add(seat);
+  const pad = upholstery(0.56, 0.04, 0.5, 0.03, tint(color, 0.05));
+  pad.position.y = 0.565;
+  chair.add(pad);
+
+  // Padded back, attached to the seat by a dark spine.
+  const back = new THREE.Group();
+  back.position.set(0, 0.86, 0.25);
+  back.rotation.x = 0.07;
+  chair.add(back);
+  back.add(upholstery(0.58, 0.56, 0.11, 0.05, color));
+  const inset = upholstery(0.45, 0.41, 0.02, 0.03, tint(color, -0.035));
+  inset.position.z = 0.062;
+  back.add(inset);
+  const spine = upholstery(0.09, 0.36, 0.05, 0.02, dark);
+  spine.position.set(0, -0.2, 0.02);
+  back.add(spine);
+
+  // Loop arms: a post from the seat pan and a small pad.
+  for (const side of [-1, 1]) {
+    const post = upholstery(0.05, 0.17, 0.06, 0.02, dark);
+    post.position.set(side * 0.3, 0.58, 0.01);
+    chair.add(post);
+    const armPad = upholstery(0.075, 0.04, 0.32, 0.02, dark);
+    armPad.position.set(side * 0.3, 0.675, -0.03);
+    chair.add(armPad);
+  }
+
+  return chair;
 }
 
 /**
@@ -1721,22 +1830,9 @@ export class OfficeScene {
 
     // A rust or teal task chair, so the row of desks has some life.
     const chairColor = x === 2 ? '#3f6f68' : x === 6 ? '#8a5b45' : '#4a5a63';
-    const seat = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.31, 0.3, 0.1, 16),
-      mat(chairColor),
-    );
-    seat.position.set(x, 0.48, -3.22);
-    this.scene.add(seat);
-    const chairBack = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.3, 0.3, 0.52, 16, 1, false, 0, Math.PI),
-      mat(chairColor),
-    );
-    chairBack.rotation.x = Math.PI / 2;
-    chairBack.rotation.z = Math.PI;
-    chairBack.position.set(x, 0.76, -2.99);
-    this.scene.add(chairBack);
-    this.scene.add(box(0.08, 0.36, 0.08, '#2b333b', x, 0.24, -3.22));
-    this.scene.add(box(0.48, 0.04, 0.48, '#2b333b', x, 0.04, -3.22));
+    const chair = makeTaskChair(chairColor);
+    chair.position.set(x, 0, -3.22);
+    this.scene.add(chair);
 
     // Desk clutter.
     const mug = new THREE.Mesh(
