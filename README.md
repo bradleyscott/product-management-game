@@ -94,6 +94,7 @@ the source of truth; walking is how you execute the plan.
 | -------------------- | ----------------------------------------------- |
 | **W A S D / click**  | Walk the office                                 |
 | **Mouse wheel**      | Zoom the office scene (pointer over the office) |
+| **Two-finger pinch** | Zoom the office scene (touch)                   |
 | **E**                | Talk, say hi, or open the calendar at your desk |
 | Click / tap a person | Talk or say hi                                  |
 | **1–5**              | Add someone while the calendar is open          |
@@ -115,6 +116,12 @@ On desktop, scroll over the office to zoom the scene in or out around the
 cursor. Scrolling elsewhere keeps its normal page meaning, and Ctrl+wheel keeps
 browser zoom. The scene zoom is temporary: it returns to the wide shot when you
 move, choose an action, or the game moves the camera to a person or the board.
+
+On a touch screen, pinch two fingers on the office to zoom in or out around the
+midpoint between them. It uses the same zoom range and reset rules as the
+desktop wheel. The office captures the pinch, so the browser's page pinch zoom
+does not run over the scene; the HUD and the sheets keep their normal browser
+behaviour. A single finger still taps to walk and does not pan the zoomed view.
 
 On desktop, the office stays in a framed stage on the left. The compact plan
 sits on the right; opening the calendar or the board fills that column while
