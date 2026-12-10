@@ -17,8 +17,7 @@ You start by choosing an avatar and a name; characters use that name in dialogue
 
 ## Play it
 
-Play the latest build at
-<https://bradleyscott.github.io/product-management-game/>, or run it locally:
+Play the latest build at <https://play.dley.online/>, or run it locally:
 
 ```bash
 npm ci
@@ -28,6 +27,14 @@ npm run dev
 Open <http://localhost:5173>. Add `?seed=12345` to replay a specific week.
 Progress autosaves in this browser after every action. Saves from earlier
 builds are invalid; the restaurant sprint uses a new save key.
+
+### Install it
+
+Table Stakes is a progressive web app. On Android, open it in Chrome or Edge
+and choose **Install app** from the menu. On iPhone or iPad, open it in Safari
+and choose **Share → Add to Home Screen**. It launches without browser chrome
+and keeps playing offline after the first visit. New builds appear as a reload
+prompt, so an update never swaps the game out mid-run.
 
 After the demo, **Copy result link** copies a shareable result URL. Link
 previews use static pages generated at build time, so Slack and other
@@ -175,6 +182,9 @@ Tom, the designer, is deferred for this sprint.
   need, Iris’s forty-location numbers slide, the safe data and the framing all matter.
 - **Autosave/resume**, desktop keyboard shortcuts, mobile tap flows, reduced
   motion, and a focus trap in the decision dialogs.
+- **An installable PWA**: a web app manifest, generated service worker,
+  offline app shell and icons. Result share pages stay online-only and are
+  excluded from the app-shell navigation fallback.
 - **A pure headless engine** and a restaurant-sprint simulator.
 
 ## Development
@@ -193,6 +203,7 @@ npm run build         # type-check + production build + share preview pages
 npm run check:bundle  # JS/CSS raw and gzip budgets
 npm run sim           # seeded simulator -> sim-report.md
 npm run smoke         # browser smoke test (needs Playwright Chromium)
+npm run smoke:pwa     # manifest, service worker and offline shell (preview)
 npm run screenshots   # rebuild docs/screenshots from the current build
 ```
 
@@ -202,6 +213,21 @@ For the browser smoke test:
 npx playwright install chromium
 npm run dev -- --host 127.0.0.1 --port 5173
 SMOKE_URL=http://127.0.0.1:5173 npm run smoke
+```
+
+For the PWA smoke test, run it against a production preview: service workers
+are disabled in dev.
+
+```bash
+npm run build
+npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
+SMOKE_URL=http://127.0.0.1:4173 npm run smoke:pwa
+```
+
+Regenerate the PWA icons after changing `public/favicon.svg`:
+
+```bash
+node scripts/pwa-icons.mjs
 ```
 
 To test from another device, copy `vite.config.local.example.mjs` to

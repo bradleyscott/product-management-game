@@ -210,3 +210,14 @@ jobs:
           trap 'kill $SERVER_PID' EXIT
           npx wait-on http://127.0.0.1:5173
           SMOKE_URL=http://127.0.0.1:5173 npm run smoke
+
+      - name: Build for PWA smoke test
+        run: npm run build
+
+      - name: PWA smoke test
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID' EXIT
+          npx wait-on http://127.0.0.1:4173
+          SMOKE_URL=http://127.0.0.1:4173 npm run smoke:pwa
