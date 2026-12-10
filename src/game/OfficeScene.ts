@@ -3395,6 +3395,7 @@ export class OfficeScene {
         id: guest.id,
         visible: guest.group.visible,
         labelVisible: guest.label.style.display !== 'none',
+        walking: guest.walk !== null,
         pos: { x: guest.group.position.x, z: guest.group.position.z },
       })),
       demoGather: this.demoGather,
