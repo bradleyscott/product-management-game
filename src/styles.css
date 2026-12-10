@@ -669,6 +669,102 @@ button {
   border-left-color: var(--amber);
 }
 
+/* Service-worker update prompt. Sits above the mobile plan peek and the fixed
+   sound toggle, and never blocks play until the player acts. */
+.pwa-update {
+  position: fixed;
+  left: 50%;
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 130;
+  width: min(440px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px 11px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+  border-radius: 12px;
+  background: rgba(10, 20, 26, 0.98);
+  color: var(--text);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
+  font-size: calc(12px * var(--type-scale));
+  line-height: 1.35;
+}
+
+.pwa-update-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.pwa-update-copy strong {
+  font-family: 'Fredoka', sans-serif;
+  font-size: calc(12.5px * var(--type-scale));
+  font-weight: 600;
+}
+
+.pwa-update-copy span {
+  color: var(--muted);
+}
+
+.pwa-update-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pwa-update button {
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: calc(11px * var(--type-scale));
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.pwa-update-later {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+}
+
+.pwa-update-later:hover,
+.pwa-update-later:focus-visible {
+  border-color: var(--teal);
+  color: var(--text);
+}
+
+.pwa-update-reload {
+  border: 1px solid var(--teal);
+  background: var(--teal);
+  color: #10201f;
+}
+
+.pwa-update-reload:hover,
+.pwa-update-reload:focus-visible {
+  border-color: var(--teal-deep);
+  background: var(--teal-deep);
+}
+
+@media (max-width: 420px) {
+  .pwa-update {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .pwa-update-actions {
+    justify-content: flex-end;
+  }
+}
+
 @keyframes toastIn {
   from {
     opacity: 0;

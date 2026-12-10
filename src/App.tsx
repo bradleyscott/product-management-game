@@ -35,6 +35,7 @@ import { PhaseTransition } from './ui/PhaseTransition';
 import { Help } from './ui/Help';
 import { SoundProvider, SoundToggle } from './ui/Sound';
 import { ToastStack, type ToastItem } from './ui/ToastStack';
+import { PwaUpdate } from './ui/PwaUpdate';
 import {
   playSfx,
   primeAudio,
@@ -856,6 +857,8 @@ export default function App() {
           promptText && <div className="interact-prompt">{promptText}</div>}
 
         <ToastStack toasts={toasts} />
+
+        <PwaUpdate />
 
         {interlude && <Interlude label={interlude.label} />}
 

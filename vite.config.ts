@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { defineConfig, mergeConfig, type Plugin, type UserConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 import { findShareEntry, renderSharePage } from './scripts/share-pages';
 
 // Vite blocks unknown Host headers (DNS-rebinding protection). Machine-specific
@@ -48,7 +49,68 @@ function sharePreviewPages(): Plugin {
 export default defineConfig(async () => {
   const base: UserConfig = {
     base: './',
-    plugins: [react(), sharePreviewPages()],
+    plugins: [
+      react(),
+      // Installable and offline-capable build. The service worker is generated
+      // only for production builds; the dev stub is a no-op. Updates are
+      // offered in the UI instead of reloading under the player.
+      VitePWA({
+        registerType: 'prompt',
+        injectRegister: false,
+        devOptions: { enabled: false },
+        // `.json` is served reliably by static hosts; some hosts send
+        // `.webmanifest` as an opaque type.
+        manifestFilename: 'manifest.json',
+        manifest: {
+          name: 'Table Stakes',
+          short_name: 'Table Stakes',
+          description:
+            'A small game about the impossible job of product management.',
+          lang: 'en',
+          dir: 'ltr',
+          display: 'standalone',
+          orientation: 'any',
+          theme_color: '#101a22',
+          background_color: '#101a22',
+          categories: ['games', 'entertainment'],
+          // Relative so the same build works at a domain root and under a
+          // GitHub Pages subpath.
+          start_url: './',
+          scope: './',
+          icons: [
+            {
+              src: 'icons/icon-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: 'icons/icon-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: 'icons/icon-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,svg,png,woff2,json,webmanifest}'],
+          globIgnores: ['**/fonts/*.txt', '**/fonts/README.md'],
+          navigateFallback: 'index.html',
+          // Share pages are separate generated documents, not app routes.
+          navigateFallbackDenylist: [/\/share\//],
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: false,
+        },
+      }),
+      sharePreviewPages(),
+    ],
     server: {
       host: '0.0.0.0',
       port: 5173,
