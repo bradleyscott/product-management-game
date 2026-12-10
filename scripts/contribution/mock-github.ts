@@ -163,7 +163,9 @@ export class MockGitHubClient implements GitHubClient {
       : undefined;
     const client = new MockGitHubClient(issue);
     client.setPermission('maintainer', 'write');
-    if (event.sender) client.setPermission(event.sender.login, 'read');
+    if (event.sender && !client.permissions.has(event.sender.login)) {
+      client.setPermission(event.sender.login, 'read');
+    }
     if (event.comment) {
       client.addComment({
         id: event.comment.id,

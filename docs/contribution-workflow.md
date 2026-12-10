@@ -28,6 +28,9 @@ pull request, and only a maintainer merges.
 - Read the issue and restate the request to check that it has understood it.
 - Ask focused questions, one round at a time, instead of asking for a full
   specification up front.
+- Respect the guest round limit, but let maintainer replies continue the thread
+  after it. Maintainer-triggered rounds have a separate safety cap of 20 by
+  default; a manual clarification dispatch bypasses both caps.
 - Help the submitter turn a vague suggestion into something testable: expected
   behaviour, scope, boundaries, and how a reviewer will know it is done.
 - Distinguish a bug from a design change, and a requirement from a preference.

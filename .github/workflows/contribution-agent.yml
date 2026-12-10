@@ -114,6 +114,7 @@ jobs:
           CONTRIBUTION_TRUSTED_BOTS: ${{ vars.CONTRIBUTION_TRUSTED_BOTS || steps.contribution-app.outputs.trusted-bots }}
           CONTRIBUTION_MODEL_CLARIFY: ${{ vars.CONTRIBUTION_MODEL_CLARIFY }}
           CONTRIBUTION_MAX_CLARIFY_ROUNDS: ${{ vars.CONTRIBUTION_MAX_CLARIFY_ROUNDS || '3' }}
+          CONTRIBUTION_MAX_MAINTAINER_CLARIFY_ROUNDS: ${{ vars.CONTRIBUTION_MAX_MAINTAINER_CLARIFY_ROUNDS || '20' }}
           CONTRIBUTION_MAX_RUNTIME_MINUTES: ${{ vars.CONTRIBUTION_MAX_RUNTIME_MINUTES || '20' }}
         run: |
           result="$(npx tsx scripts/contribution/cli.ts event)"

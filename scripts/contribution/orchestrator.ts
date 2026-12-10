@@ -36,6 +36,11 @@ export interface OrchestratorDeps {
   cwd?: string;
 }
 
+export interface ClarifyTrigger {
+  login?: string;
+  manual?: boolean;
+}
+
 export interface OperationResult {
   ok: boolean;
   action: string;
@@ -45,6 +50,76 @@ export interface OperationResult {
   recordedNow?: boolean;
   briefCommentId?: number;
   prNumber?: number;
+}
+
+function isTrustedBotComment(
+  comment: GitHubComment,
+  config: ContributionConfig,
+): boolean {
+  return (
+    comment.user.type === 'Bot' &&
+    config.trustedBots.includes(comment.user.login.toLowerCase())
+  );
+}
+
+function isApprovalRecordComment(comment: GitHubComment): boolean {
+  return comment.body.includes('<!-- contribution-approval:v1 -->');
+}
+
+async function isMaintainerCommenter(
+  client: GitHubClient,
+  config: ContributionConfig,
+  login: string,
+  cache: Map<string, boolean>,
+): Promise<boolean> {
+  const key = login.toLowerCase();
+  const cached = cache.get(key);
+  if (cached !== undefined) return cached;
+  const permission = await client.getCollaboratorPermission(login);
+  const value = isMaintainerActor(login, permission, config.maintainers);
+  cache.set(key, value);
+  return value;
+}
+
+/**
+ * Attribute each clarification reply to the human turn that prompted it. A
+ * maintainer reply and the bot's answer do not consume the guest budget, and
+ * vice versa. Consecutive bot comments are treated as one reply.
+ */
+async function countClarificationRounds(
+  client: GitHubClient,
+  config: ContributionConfig,
+  issueAuthor: string,
+  comments: GitHubComment[],
+  cache = new Map<string, boolean>(),
+): Promise<{ guest: number; maintainer: number }> {
+  let guest = 0;
+  let maintainer = 0;
+  let awaitingReply: 'guest' | 'maintainer' | null =
+    (await isMaintainerCommenter(client, config, issueAuthor, cache))
+      ? 'maintainer'
+      : 'guest';
+
+  for (const comment of [...comments].sort((a, b) => a.id - b.id)) {
+    if (comment.user.type === 'Bot') {
+      if (awaitingReply && !isApprovalRecordComment(comment)) {
+        if (awaitingReply === 'guest') guest += 1;
+        else maintainer += 1;
+      }
+      awaitingReply = null;
+      continue;
+    }
+    awaitingReply = (await isMaintainerCommenter(
+      client,
+      config,
+      comment.user.login,
+      cache,
+    ))
+      ? 'maintainer'
+      : 'guest';
+  }
+
+  return { guest, maintainer };
 }
 
 function latestBrief(comments: GitHubComment[]): GitHubComment | undefined {
@@ -147,6 +222,11 @@ function redactSecrets(text: string, config: ContributionConfig): string {
   return redacted;
 }
 
+const CLARIFY_LIMIT_NOTICE =
+  'Clarification limit reached. A maintainer can continue this thread with a follow-up comment.';
+const MAINTAINER_CLARIFY_LIMIT_NOTICE =
+  'Maintainer clarification limit reached. Use a manual clarification dispatch to continue.';
+
 function agentFailureComment(input: {
   prefix: string;
   result: AgentResult;
@@ -169,6 +249,7 @@ function agentFailureComment(input: {
 export async function clarifyIssue(
   deps: OrchestratorDeps,
   issueNumber: number,
+  trigger: ClarifyTrigger = {},
 ): Promise<OperationResult> {
   const { client, config, runner } = deps;
   const issue = await client.getIssue(issueNumber);
@@ -193,13 +274,58 @@ export async function clarifyIssue(
       briefCommentId: brief.id,
     };
   }
-  const botComments = comments.filter((comment) => comment.user.type === 'Bot');
-  if (botComments.length >= config.limits.maxClarifyRounds * 2) {
-    await postIfChanged(
-      client,
-      issueNumber,
-      'Clarification limit reached. A maintainer needs to review the latest brief or ask a focused follow-up.',
-    );
+  const maintainerCache = new Map<string, boolean>();
+  const triggerIsMaintainer =
+    trigger.manual === true ||
+    (trigger.login !== undefined &&
+      (await isMaintainerCommenter(
+        client,
+        config,
+        trigger.login,
+        maintainerCache,
+      )));
+  if (issue.labels.includes(LABELS.blocked) && !triggerIsMaintainer) {
+    return {
+      ok: false,
+      action: 'clarify',
+      message: 'Issue is blocked and needs a maintainer.',
+    };
+  }
+
+  const rounds = await countClarificationRounds(
+    client,
+    config,
+    issue.user.login,
+    comments,
+    maintainerCache,
+  );
+  if (
+    trigger.manual !== true &&
+    rounds.maintainer >= config.limits.maxMaintainerClarifyRounds
+  ) {
+    if (
+      !comments.some(
+        (comment) =>
+          isTrustedBotComment(comment, config) &&
+          comment.body.startsWith(MAINTAINER_CLARIFY_LIMIT_NOTICE),
+      )
+    ) {
+      await postIfChanged(
+        client,
+        issueNumber,
+        `${MAINTAINER_CLARIFY_LIMIT_NOTICE} The limit is ${config.limits.maxMaintainerClarifyRounds} maintainer-triggered rounds.`,
+      );
+    }
+    await applyPhaseLabel(client, issueNumber, 'blocked');
+    return {
+      ok: false,
+      action: 'clarify',
+      message: 'Maintainer clarification round limit reached.',
+    };
+  }
+  if (!triggerIsMaintainer && rounds.guest >= config.limits.maxClarifyRounds) {
+    await postIfChanged(client, issueNumber, CLARIFY_LIMIT_NOTICE);
+    await applyPhaseLabel(client, issueNumber, 'blocked');
     return {
       ok: false,
       action: 'clarify',
@@ -635,7 +761,13 @@ export async function runEvent(
           message: 'Missing issue number.',
         };
       }
-      return await clarifyIssue(deps, route.issueNumber);
+      return await clarifyIssue(deps, route.issueNumber, {
+        login:
+          event.sender?.login ??
+          event.comment?.user.login ??
+          event.issue?.user?.login,
+        manual: event.eventName === 'workflow_dispatch',
+      });
     case 'approve':
       if (!route.issueNumber || !route.commentId) {
         return {
