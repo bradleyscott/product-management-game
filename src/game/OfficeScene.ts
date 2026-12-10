@@ -17,6 +17,11 @@ import {
 } from '../engine/game';
 import type { ActorId, GameState } from '../engine/types';
 import {
+  DEMO_GUESTS,
+  resetDemoGuestPlacements,
+  staffSpawnPlacements,
+} from './runReset';
+import {
   anchoredFocusAtNdc,
   isPlainWheelZoom,
   nextUserZoom,
@@ -60,6 +65,7 @@ interface NpcView {
  * card describes: they walk in, take a place at the table, and stay there.
  */
 interface DemoGuest {
+  id: string;
   group: THREE.Group;
   label: HTMLDivElement;
   seat: THREE.Vector3;
@@ -2292,46 +2298,7 @@ export class OfficeScene {
    * until the demo begins and then walk in to the boardroom-style table.
    */
   private buildDemoGuests() {
-    const guests: {
-      look: CharacterLook;
-      name: string;
-      role: string;
-      from: [number, number];
-      seat: [number, number];
-    }[] = [
-      {
-        look: {
-          bodyColor: '#718a94',
-          skin: '#c08a66',
-          hair: '#3a2a22',
-          hairStyle: 'short',
-          build: 1.02,
-          glasses: true,
-          outfit: 'blazer',
-        },
-        name: 'OPS DIRECTOR',
-        role: 'CEDAR & SALT',
-        from: [2.2, 1.1],
-        seat: [2.92, 4.1],
-      },
-      {
-        look: {
-          bodyColor: '#b9744f',
-          skin: '#d2a17c',
-          hair: '#2b1d18',
-          hairStyle: 'bob',
-          build: 0.96,
-          skirt: true,
-          outfit: 'blazer',
-        },
-        name: 'FLAGSHIP GM',
-        role: 'THE WHARF',
-        from: [7.9, 2.8],
-        seat: [5.2, 2.72],
-      },
-    ];
-
-    for (const guest of guests) {
+    for (const guest of DEMO_GUESTS) {
       const group = makeCharacter(guest.look);
       group.position.set(guest.from[0], 0, guest.from[1]);
       group.visible = false;
@@ -2346,10 +2313,11 @@ export class OfficeScene {
 
       this.scene.add(group);
       this.demoGuests.push({
+        id: guest.id,
         group,
         label,
         seat: new THREE.Vector3(guest.seat[0], 0, guest.seat[1]),
-        speed: 4.2,
+        speed: guest.speed,
         phase: Math.random() * Math.PI * 2,
         walk: null,
       });
@@ -3130,6 +3098,60 @@ export class OfficeScene {
     callback?.();
   }
 
+  /**
+   * Return the office to its fresh-run state. "Play again" replaces the game
+   * state, but the scene keeps its objects, so the demo party and the staff
+   * who walked to the meeting table must be cleared explicitly.
+   */
+  resetRun() {
+    this.demoGather = false;
+    this.demoGatherDone = false;
+    this.focusActor = null;
+    this.nearby = null;
+    this.lastPrompt = null;
+    this.callbacks.onPrompt(null);
+    this.target = null;
+    this.pendingAction = null;
+    this.moving = false;
+    this.stuckTime = 0;
+    this.walkPhase = 0;
+    this.keys.clear();
+    this.playerVel.set(0, 0, 0);
+    this.lastDay = 0;
+
+    for (const placement of staffSpawnPlacements()) {
+      const npc = this.npcs.get(placement.actor);
+      if (!npc) continue;
+      npc.walk = null;
+      npc.group.position.set(placement.x, 0, placement.z);
+      npc.group.rotation.z = 0;
+      this.resetWalkLegs(npc.group);
+    }
+
+    const guestPlacements = resetDemoGuestPlacements();
+    for (const guest of this.demoGuests) {
+      const placement = guestPlacements.find((entry) => entry.id === guest.id);
+      if (!placement) continue;
+      guest.walk = null;
+      guest.group.visible = placement.visible;
+      guest.label.style.display = placement.labelVisible ? '' : 'none';
+      guest.group.position.set(placement.x, 0, placement.z);
+      guest.group.rotation.z = 0;
+      this.resetWalkLegs(guest.group);
+    }
+
+    this.resetUserZoom();
+    this.placePlayerAtDesk();
+    this.applyCamera();
+    const cam = this.camera.position;
+    for (const [, npc] of this.npcs) {
+      const p = npc.group.position;
+      npc.group.rotation.y = Math.atan2(cam.x - p.x, cam.z - p.z);
+    }
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused) this.renderOnce();
+  }
+
   setState(state: GameState) {
     this.stateSnapshot = state;
     this.playerName = state.playerName || 'YOU';
@@ -3369,6 +3391,13 @@ export class OfficeScene {
         screen: project(npc.group.position.x, 0.9, npc.group.position.z),
         labelScreen: project(npc.group.position.x, 2.0, npc.group.position.z),
       })),
+      guests: this.demoGuests.map((guest) => ({
+        id: guest.id,
+        visible: guest.group.visible,
+        labelVisible: guest.label.style.display !== 'none',
+        pos: { x: guest.group.position.x, z: guest.group.position.z },
+      })),
+      demoGather: this.demoGather,
     };
   }
 
