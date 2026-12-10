@@ -1,5 +1,5 @@
 import { ACTORS, type HairStyle, type Outfit } from '../engine/content';
-import type { ActorId } from '../engine/types';
+import type { ActorId, GameState } from '../engine/types';
 
 export interface DemoGuestLook {
   bodyColor: string;
@@ -107,4 +107,9 @@ export function resetDemoGuestPlacements(): DemoGuestReset[] {
 /** The demo visitor arrival order for a fresh run. */
 export function freshRunGuestOrder(): string[] {
   return DEMO_GUESTS.map((guest) => guest.id);
+}
+
+/** Visitors belong in the room only for the arrival card and the demo itself. */
+export function demoGuestsVisibleInPhase(phase: GameState['phase']): boolean {
+  return phase === 'arrival' || phase === 'demo';
 }

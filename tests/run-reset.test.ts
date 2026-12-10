@@ -4,6 +4,7 @@ import { createGame, performAction } from '../src/engine/game';
 import type { GameState } from '../src/engine/types';
 import {
   DEMO_GUESTS,
+  demoGuestsVisibleInPhase,
   freshRunGuestOrder,
   resetDemoGuestPlacements,
   staffSpawnPlacements,
@@ -73,6 +74,28 @@ describe('Play again reset', () => {
         z: guest.from[1],
       });
     }
+  });
+
+  it('shows the visitors only for their scheduled arrival and demo', () => {
+    const phases: GameState['phase'][] = [
+      'character',
+      'company',
+      'brief',
+      'hub',
+      'dialogue',
+      'response',
+      'debrief',
+      'work',
+      'recap',
+      'arrival',
+      'demo',
+      'ended',
+    ];
+
+    expect(phases.filter(demoGuestsVisibleInPhase)).toEqual([
+      'arrival',
+      'demo',
+    ]);
   });
 
   it('keeps the post-reset visit order identical to a fresh run for a fixed seed', () => {

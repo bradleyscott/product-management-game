@@ -18,6 +18,7 @@ import {
 import type { ActorId, GameState } from '../engine/types';
 import {
   DEMO_GUESTS,
+  demoGuestsVisibleInPhase,
   resetDemoGuestPlacements,
   staffSpawnPlacements,
 } from './runReset';
@@ -3158,7 +3159,7 @@ export class OfficeScene {
     if (this.playerLabel) this.playerLabel.textContent = this.playerName;
     // The Cedar & Salt demo is the one time the office becomes the meeting
     // room. Gather the people the arrival card names around the table.
-    if (state.phase === 'arrival' || state.phase === 'demo') {
+    if (demoGuestsVisibleInPhase(state.phase)) {
       this.gatherForDemo();
       this.placePlayerForDemo();
     }
