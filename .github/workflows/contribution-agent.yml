@@ -160,6 +160,7 @@ jobs:
             registry.npmjs.org:443
             nodejs.org:443
             opencode.ai:443
+            console.opencode.ai:443
             api.opencode.ai:443
             models.dev:443
 
@@ -251,6 +252,7 @@ jobs:
             registry.npmjs.org:443
             nodejs.org:443
             opencode.ai:443
+            console.opencode.ai:443
             api.opencode.ai:443
             models.dev:443
 
