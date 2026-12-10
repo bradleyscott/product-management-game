@@ -52,6 +52,8 @@ const DENIED_PATHS: Array<{ pattern: RegExp; reason: string }> = [
   { pattern: /^\.github\//, reason: 'CI and workflow files' },
   { pattern: /^\.opencode\//, reason: 'agent permission files' },
   { pattern: /^scripts\/contribution\//, reason: 'contribution automation' },
+  { pattern: /^\.npmrc$/, reason: 'npm registry configuration' },
+  { pattern: /^\.gitmodules$/, reason: 'submodule configuration' },
   { pattern: /(^|\/)\.env(\.|$)/, reason: 'environment files' },
   { pattern: /\.pem$/, reason: 'private keys' },
   { pattern: /\.key$/, reason: 'private keys' },

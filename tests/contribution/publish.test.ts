@@ -27,6 +27,8 @@ describe('implementation workspace', () => {
     expect(
       deniedPathReason('scripts/contribution/orchestrator.ts'),
     ).toBeTruthy();
+    expect(deniedPathReason('.npmrc')).toBeTruthy();
+    expect(deniedPathReason('.gitmodules')).toBeTruthy();
     expect(deniedPathReason('.env')).toBeTruthy();
     expect(deniedPathReason('config/.env.local')).toBeTruthy();
     expect(deniedPathReason('certs/key.pem')).toBeTruthy();
