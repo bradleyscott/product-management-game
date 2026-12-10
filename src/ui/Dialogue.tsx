@@ -156,12 +156,11 @@ export function Dialogue({
             </div>
           ) : null}
 
-          <div className="dialogue-foot">
-            <span>{pending.foot ?? 'This conversation spends one slot.'}</span>
-            {showShortcuts && done && (
+          {done && showShortcuts && (
+            <div className="dialogue-foot dialogue-foot-shortcuts">
               <span className="dialogue-slots">1–5 choose · Esc leave</span>
-            )}
-          </div>
+            </div>
+          )}
 
           {confirmLeave && (
             <div

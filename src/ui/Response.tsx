@@ -113,9 +113,6 @@ export function Response({ data, reducedMotion, onContinue }: Props) {
               </button>
             </div>
           ) : null}
-          <div className="dialogue-foot">
-            <span>The conversation continues.</span>
-          </div>
         </div>
       </div>
     </div>

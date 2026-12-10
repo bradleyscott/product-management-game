@@ -860,6 +860,10 @@ button {
   letter-spacing: 0.03em;
 }
 
+.dialogue-foot-shortcuts {
+  justify-content: flex-end;
+}
+
 .leave-button {
   flex: 0 0 auto;
   padding: 7px 11px;
@@ -4391,33 +4395,6 @@ button {
   white-space: pre-line;
 }
 
-.briefing-rules {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.briefing-rules > div {
-  padding: 9px 10px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: rgba(10, 20, 26, 0.6);
-}
-
-.briefing-rules strong {
-  display: block;
-  font-family: 'Fredoka', sans-serif;
-  font-size: calc(22px * var(--type-scale));
-  line-height: 1;
-  color: var(--amber);
-}
-
-.briefing-rules span {
-  font-size: calc(9px * var(--type-scale));
-  color: var(--muted-2);
-}
-
 .briefing-actions {
   display: flex;
   justify-content: space-between;
@@ -4998,19 +4975,6 @@ button {
 
   .work-selected {
     min-width: 0;
-  }
-
-  .briefing-rules {
-    grid-template-columns: 1fr;
-  }
-
-  .briefing-dialogue .briefing-rules {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 6px;
-  }
-
-  .briefing-dialogue .briefing-rules > div {
-    padding: 8px;
   }
 
   .briefing-copy {

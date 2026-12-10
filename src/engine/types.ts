@@ -47,7 +47,6 @@ export interface Pending {
   role: string;
   text: string;
   options: ResolvedOption[];
-  foot?: string;
 }
 
 export interface DebriefData {
