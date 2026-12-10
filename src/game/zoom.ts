@@ -1,8 +1,8 @@
 /**
- * Desktop scene zoom maths. The scene is an orthographic, isometric camera, so
- * the zoom and cursor-anchor calculations are pure geometry and can be tested
- * without WebGL or a DOM. OfficeScene applies the results to its three.js
- * camera.
+ * Scene zoom maths for the desktop wheel and the touch pinch. The scene is an
+ * orthographic, isometric camera, so the zoom and anchor calculations are pure
+ * geometry and can be tested without WebGL or a DOM. OfficeScene applies the
+ * results to its three.js camera.
  */
 
 import type { Action } from '../engine/types';
@@ -98,6 +98,10 @@ export interface StageCameraBasis {
 }
 
 export const STAGE_CAMERA_OFFSET: Vec3 = { x: 13.5, y: 10.4, z: 13.5 };
+/** The mobile follow camera sits at this offset from its look-at target. */
+export const FOLLOW_CAMERA_OFFSET: Vec3 = { x: 8, y: 9.5, z: 8 };
+/** Orthographic view height of the follow camera before user zoom. */
+export const FOLLOW_VIEW = 20;
 
 function normalize(v: Vec3): Vec3 {
   const length = Math.hypot(v.x, v.y, v.z) || 1;
@@ -116,7 +120,7 @@ function cross(a: Vec3, b: Vec3): Vec3 {
   };
 }
 
-/** The stage camera always sits at this offset from its look-at target. */
+/** The isometric camera sits at this offset from its look-at target. */
 export function stageCameraBasis(
   offset: Vec3 = STAGE_CAMERA_OFFSET,
 ): StageCameraBasis {
@@ -134,10 +138,108 @@ export interface NdcPoint {
   y: number;
 }
 
+export interface Point2 {
+  x: number;
+  y: number;
+}
+
+export interface ClientRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface PinchContact {
+  distance: number;
+  midpoint: Point2;
+}
+
+export function touchDistance(a: Point2, b: Point2): number {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
 /**
- * Project a world point into the stage camera's normalised device coordinates.
- * The focus is the camera lookup target and `view` is the orthographic view
- * height.
+ * Convert a client-space point into the canvas's normalised device
+ * coordinates. Returns null while the canvas has no layout size.
+ */
+export function clientToNdc(point: Point2, rect: ClientRect): NdcPoint | null {
+  if (rect.width <= 0 || rect.height <= 0) return null;
+  return {
+    x: ((point.x - rect.left) / rect.width) * 2 - 1,
+    y: -((point.y - rect.top) / rect.height) * 2 + 1,
+  };
+}
+
+/**
+ * Scale the current zoom by the change in finger separation. Pinching apart
+ * zooms in and pinching together zooms out, with the same range clamp as the
+ * wheel. A zero or invalid distance leaves the zoom unchanged.
+ */
+export function pinchUserZoom(
+  current: number,
+  previousDistance: number,
+  nextDistance: number,
+): number {
+  if (
+    !Number.isFinite(previousDistance) ||
+    previousDistance <= 0 ||
+    !Number.isFinite(nextDistance) ||
+    nextDistance <= 0
+  ) {
+    return clampUserZoom(current);
+  }
+  return clampUserZoom(current * (nextDistance / previousDistance));
+}
+
+/**
+ * Track the first two touch pointers. A single pointer is a tap or a drag and
+ * never produces a pinch contact, so it cannot change the zoom or pan state.
+ */
+export class TouchPinchTracker {
+  private readonly points = new Map<number, Point2>();
+
+  add(id: number, point: Point2): PinchContact | null {
+    this.points.set(id, point);
+    return this.current();
+  }
+
+  move(id: number, point: Point2): PinchContact | null {
+    if (!this.points.has(id)) return null;
+    this.points.set(id, point);
+    return this.current();
+  }
+
+  remove(id: number): void {
+    this.points.delete(id);
+  }
+
+  clear(): void {
+    this.points.clear();
+  }
+
+  get count(): number {
+    return this.points.size;
+  }
+
+  get active(): boolean {
+    return this.points.size >= 2;
+  }
+
+  current(): PinchContact | null {
+    if (!this.active) return null;
+    const [a, b] = [...this.points.values()];
+    return {
+      distance: touchDistance(a, b),
+      midpoint: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    };
+  }
+}
+
+/**
+ * Project a world point into the isometric camera's normalised device
+ * coordinates. The focus is the camera lookup target and `view` is the
+ * orthographic view height.
  */
 export function projectToNdc(
   point: Vec3,
@@ -158,8 +260,8 @@ export function projectToNdc(
 }
 
 /**
- * The point on the office floor (y = 0) under a cursor position. This is the
- * point the wheel zoom anchors on.
+ * The point on the office floor (y = 0) under an anchor position. The wheel
+ * cursor and the pinch midpoint both anchor on this point.
  */
 export function groundPointAtNdc(
   ndc: NdcPoint,

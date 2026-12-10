@@ -25,11 +25,17 @@ import {
 } from './runReset';
 import {
   anchoredFocusAtNdc,
+  clientToNdc,
+  FOLLOW_CAMERA_OFFSET,
+  FOLLOW_VIEW,
   isPlainWheelZoom,
   nextUserZoom,
+  pinchUserZoom,
   resetUserZoomState,
   stageCameraBasis,
+  TouchPinchTracker,
   USER_ZOOM_MIN,
+  type PinchContact,
 } from './zoom';
 
 export type Ambience = 'morning' | 'day' | 'sunset' | 'night' | 'sunrise';
@@ -838,6 +844,10 @@ export class OfficeScene {
   private userZoom = USER_ZOOM_MIN;
   private userFocus: { x: number; z: number } | null = null;
   private readonly cameraBasis = stageCameraBasis();
+  private readonly followBasis = stageCameraBasis(FOLLOW_CAMERA_OFFSET);
+  private readonly pinch = new TouchPinchTracker();
+  private pinching = false;
+  private pinchDistance = 0;
   private lastDay = 0;
   private readonly defaultView = 23.5;
   private contactTexture: THREE.CanvasTexture | null = null;
@@ -860,7 +870,7 @@ export class OfficeScene {
     const aspect = container.clientWidth / Math.max(container.clientHeight, 1);
     this.touch = window.matchMedia('(pointer: coarse)').matches;
     this.follow = this.touch || aspect < 1.05;
-    const view = this.follow ? 20 : 23.5;
+    const view = this.follow ? FOLLOW_VIEW : 23.5;
     this.camera = new THREE.OrthographicCamera(
       (-view * aspect) / 2,
       (+view * aspect) / 2,
@@ -2532,7 +2542,16 @@ export class OfficeScene {
     const canvas = this.renderer.domElement;
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointermove', this.onPointerMove);
+    canvas.addEventListener('pointerup', this.onPointerEnd);
+    canvas.addEventListener('pointercancel', this.onPointerEnd);
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    // Safari's own pinch gesture would zoom the page instead of the office.
+    canvas.addEventListener('gesturestart', this.onGestureStart, {
+      passive: false,
+    });
+    canvas.addEventListener('gesturechange', this.onGestureStart, {
+      passive: false,
+    });
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('resize', this.onResize);
@@ -2541,8 +2560,32 @@ export class OfficeScene {
     window.addEventListener('focus', this.onWindowFocus);
   }
 
+  private onGestureStart = (ev: Event) => {
+    ev.preventDefault();
+  };
+
   private onPointerDown = (ev: PointerEvent) => {
-    if (this.paused || ev.button !== 0) return;
+    if (ev.pointerType === 'touch') {
+      const wasPinching = this.pinch.active;
+      const contact = this.pinch.add(ev.pointerId, {
+        x: ev.clientX,
+        y: ev.clientY,
+      });
+      this.pinching = this.pinch.active;
+      if (this.pinching) {
+        // The first finger may already have started a tap-to-walk. A pinch
+        // takes over the gesture and must not send the player anywhere.
+        if (!wasPinching) {
+          this.cancelWalk();
+          this.pinchDistance = contact?.distance ?? 0;
+        }
+        return;
+      }
+      if (this.paused) return;
+    } else if (this.paused || ev.button !== 0) {
+      return;
+    }
+
     const rect = this.renderer.domElement.getBoundingClientRect();
     this.pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
     this.pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
@@ -2583,6 +2626,15 @@ export class OfficeScene {
   };
 
   private onPointerMove = (ev: PointerEvent) => {
+    if (ev.pointerType === 'touch') {
+      const contact = this.pinch.move(ev.pointerId, {
+        x: ev.clientX,
+        y: ev.clientY,
+      });
+      this.pinching = this.pinch.active;
+      if (this.pinching && contact) this.updatePinch(contact);
+      return;
+    }
     if (this.paused) {
       this.renderer.domElement.style.cursor = 'default';
       return;
@@ -2595,6 +2647,93 @@ export class OfficeScene {
     this.renderer.domElement.style.cursor =
       hits.length > 0 ? 'pointer' : 'default';
   };
+
+  private onPointerEnd = (ev: PointerEvent) => {
+    if (ev.pointerType !== 'touch') return;
+    this.pinch.remove(ev.pointerId);
+    this.pinching = this.pinch.active;
+    // A third finger can leave two different contacts behind. Rebase the
+    // distance so the next move does not jump.
+    this.pinchDistance = this.pinching
+      ? (this.pinch.current()?.distance ?? 0)
+      : 0;
+  };
+
+  private resetPinch() {
+    this.pinch.clear();
+    this.pinching = false;
+    this.pinchDistance = 0;
+  }
+
+  private cancelWalk() {
+    this.target = null;
+    this.pendingAction = null;
+    this.moving = false;
+    this.stuckTime = 0;
+  }
+
+  private updatePinch(contact: PinchContact) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = clientToNdc(contact.midpoint, rect);
+    if (!ndc) return;
+
+    const previous = this.pinchDistance;
+    this.pinchDistance = contact.distance;
+    if (previous <= 0) return;
+
+    // A game-owned focus takes precedence, and touch zoom only exists on the
+    // stage or follow camera.
+    if (this.stageMode && this.stageFocus) return;
+    if (!this.stageMode && !this.follow) return;
+
+    const next = pinchUserZoom(this.userZoom, previous, contact.distance);
+    if (next === this.userZoom) return;
+    this.applyUserZoom(
+      next,
+      ndc,
+      rect.width / rect.height,
+      !this.stageMode && this.follow,
+    );
+  }
+
+  private applyUserZoom(
+    next: number,
+    ndc: { x: number; y: number },
+    aspect: number,
+    follow: boolean,
+  ) {
+    const baseView = follow ? FOLLOW_VIEW : this.stageBaseView(aspect);
+    const focus = follow
+      ? {
+          x: this.player.position.x + (this.userFocus?.x ?? 0),
+          y: 1.0,
+          z: this.player.position.z + (this.userFocus?.z ?? 0),
+        }
+      : { x: this.userFocus?.x ?? 0, y: 1.1, z: this.userFocus?.z ?? 0 };
+    const basis = follow ? this.followBasis : this.cameraBasis;
+    const anchored = anchoredFocusAtNdc(
+      focus,
+      ndc,
+      baseView / this.userZoom,
+      baseView / next,
+      aspect,
+      basis,
+    );
+    this.userZoom = next;
+    if (next <= USER_ZOOM_MIN) {
+      this.userFocus = null;
+    } else if (follow) {
+      this.userFocus = {
+        x: anchored.x - this.player.position.x,
+        z: anchored.z - this.player.position.z,
+      };
+    } else {
+      this.userFocus = { x: anchored.x, z: anchored.z };
+    }
+    this.applyCamera();
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused || !this.running) this.renderOnce();
+  }
 
   /**
    * Plain wheel over the framed office zooms the wide shot around the cursor.
@@ -2610,32 +2749,9 @@ export class OfficeScene {
     ev.preventDefault();
     const next = nextUserZoom(this.userZoom, ev.deltaY, ev.deltaMode);
     if (next === this.userZoom) return;
-
-    const aspect = rect.width / rect.height;
-    const ndc = {
-      x: ((ev.clientX - rect.left) / rect.width) * 2 - 1,
-      y: -((ev.clientY - rect.top) / rect.height) * 2 + 1,
-    };
-    const focusBefore = {
-      x: this.userFocus?.x ?? 0,
-      y: 1.1,
-      z: this.userFocus?.z ?? 0,
-    };
-    const baseView = this.stageBaseView(aspect);
-    const anchored = anchoredFocusAtNdc(
-      focusBefore,
-      ndc,
-      baseView / this.userZoom,
-      baseView / next,
-      aspect,
-      this.cameraBasis,
-    );
-    this.userZoom = next;
-    this.userFocus =
-      next <= USER_ZOOM_MIN ? null : { x: anchored.x, z: anchored.z };
-    this.applyCamera();
-    this.renderer.shadowMap.needsUpdate = true;
-    if (this.paused || !this.running) this.renderOnce();
+    const ndc = clientToNdc({ x: ev.clientX, y: ev.clientY }, rect);
+    if (!ndc) return;
+    this.applyUserZoom(next, ndc, rect.width / rect.height, false);
   };
 
   private onKeyDown = (ev: KeyboardEvent) => {
@@ -2684,7 +2800,7 @@ export class OfficeScene {
     const view = this.stageMode
       ? stageView
       : this.follow
-        ? 20
+        ? FOLLOW_VIEW / this.userZoom
         : this.defaultView;
 
     this.camera.left = (-view * aspect) / 2;
@@ -2701,12 +2817,14 @@ export class OfficeScene {
       this.camera.position.set(x + 13.5, y + 10.4, z + 13.5);
       this.camera.lookAt(x, y, z);
     } else if (this.follow) {
+      const focusX = this.player.position.x + (this.userFocus?.x ?? 0);
+      const focusZ = this.player.position.z + (this.userFocus?.z ?? 0);
       this.camera.position.set(
-        this.player.position.x + 8,
-        10.5,
-        this.player.position.z + 8,
+        focusX + FOLLOW_CAMERA_OFFSET.x,
+        1.0 + FOLLOW_CAMERA_OFFSET.y,
+        focusZ + FOLLOW_CAMERA_OFFSET.z,
       );
-      this.camera.lookAt(this.player.position.x, 1.0, this.player.position.z);
+      this.camera.lookAt(focusX, 1.0, focusZ);
     } else {
       this.camera.position.set(13.5, 11.5, 13.5);
       this.camera.lookAt(0, 1.1, 0);
@@ -2731,6 +2849,7 @@ export class OfficeScene {
 
   private onVisibilityChange = () => {
     if (document.visibilityState === 'hidden') {
+      this.resetPinch();
       this.stopLoop();
       return;
     }
@@ -2738,6 +2857,7 @@ export class OfficeScene {
   };
 
   private onWindowBlur = () => {
+    this.resetPinch();
     this.stopLoop();
   };
 
@@ -3106,12 +3226,14 @@ export class OfficeScene {
       this.camera.position.z += (desiredZ - this.camera.position.z) * k;
       this.camera.lookAt(p.x, 1.0, p.z);
     } else if (this.follow) {
-      const desiredX = p.x + 8;
-      const desiredZ = p.z + 8;
+      const focusX = p.x + (this.userFocus?.x ?? 0);
+      const focusZ = p.z + (this.userFocus?.z ?? 0);
+      const desiredX = focusX + FOLLOW_CAMERA_OFFSET.x;
+      const desiredZ = focusZ + FOLLOW_CAMERA_OFFSET.z;
       const k = 1 - Math.pow(0.0001, dt);
       this.camera.position.x += (desiredX - this.camera.position.x) * k;
       this.camera.position.z += (desiredZ - this.camera.position.z) * k;
-      this.camera.lookAt(p.x, 1.0, p.z);
+      this.camera.lookAt(focusX, 1.0, focusZ);
     }
 
     if (this.moving || this.interlude) {
@@ -3379,7 +3501,7 @@ export class OfficeScene {
     const reset = resetUserZoomState();
     this.userZoom = reset.zoom;
     this.userFocus = reset.focus;
-    if (this.stageMode) this.applyCamera();
+    this.applyCamera();
     this.renderer.shadowMap.needsUpdate = true;
     if (this.paused || !this.running) this.renderOnce();
   }
@@ -3482,6 +3604,8 @@ export class OfficeScene {
       stageZoom: this.stageZoom,
       userZoom: this.userZoom,
       userFocus: this.userFocus,
+      pinching: this.pinching,
+      follow: this.follow,
       npcs: [...this.npcs.entries()].map(([actor, npc]) => ({
         actor,
         pos: { x: npc.group.position.x, z: npc.group.position.z },
@@ -3503,6 +3627,7 @@ export class OfficeScene {
     this.paused = paused;
     if (paused) {
       this.keys.clear();
+      this.resetPinch();
       this.target = null;
       this.pendingAction = null;
       if (this.lastPrompt !== null) {
@@ -3560,7 +3685,11 @@ export class OfficeScene {
     const canvas = this.renderer.domElement;
     canvas.removeEventListener('pointerdown', this.onPointerDown);
     canvas.removeEventListener('pointermove', this.onPointerMove);
+    canvas.removeEventListener('pointerup', this.onPointerEnd);
+    canvas.removeEventListener('pointercancel', this.onPointerEnd);
     canvas.removeEventListener('wheel', this.onWheel);
+    canvas.removeEventListener('gesturestart', this.onGestureStart);
+    canvas.removeEventListener('gesturechange', this.onGestureStart);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     this.resizeObserver?.disconnect();
