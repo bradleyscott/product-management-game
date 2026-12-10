@@ -286,6 +286,7 @@ export function buildImplementationPrompt(input: {
   brief: BriefSnapshot;
   approval: ApprovalRecord;
   baseSha: string;
+  branch: string;
   nonce: string;
 }): string {
   return [
@@ -297,6 +298,7 @@ export function buildImplementationPrompt(input: {
     `approved by @${input.approval.approvedBy} at ${input.approval.approvedAt}.`,
     `Approved brief SHA-256: ${input.approval.briefSha256}.`,
     `Base commit: ${input.baseSha}.`,
+    `Agent branch: ${input.branch} (already checked out).`,
     '',
     '<approved_brief>',
     input.brief.body,
@@ -320,12 +322,13 @@ export function buildImplementationPrompt(input: {
     'Do not modify CI, security, release, deployment, or secret configuration.',
     'Do not commit secrets. Do not run destructive git commands. Do not merge.',
     '',
-    'Create the agent branch under agent/ and commit early. Immediately after the',
-    'first commit, push the branch and open a draft pull request before doing any',
-    'other work or running the full check suite. A draft PR preserves work if the',
-    'run reaches its step or time budget. Update it as checks pass. In the PR',
-    'body, include the issue link, acceptance-criteria checklist, tests run,',
-    'risks, and anything unresolved. A maintainer must review and merge.',
+    'Work on the branch that is already checked out. Commit early and commit',
+    'often so partial work is preserved. Do not push, do not open a pull request,',
+    'and do not run gh. The trusted harness inspects your commits, pushes the',
+    'branch, and opens a draft pull request after you finish. Do not install system',
+    'packages; the repository CI runs the browser smoke test with its own',
+    'permissions. If a check needs a dependency the workspace does not have,',
+    'report it instead of changing CI. A maintainer must review and merge.',
   ].join('\n');
 }
 

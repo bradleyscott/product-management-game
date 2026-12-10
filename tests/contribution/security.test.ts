@@ -62,6 +62,7 @@ describe('contribution security boundaries', () => {
         approvalCommentId: 20,
       },
       baseSha: 'base',
+      branch: 'agent/1-x',
       nonce: 'n',
     });
     expect(prompt).not.toMatch(/opencode\/|anthropic\/|openai\//);

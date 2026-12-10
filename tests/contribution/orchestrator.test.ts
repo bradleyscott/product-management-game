@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FakeGitHubClient } from './fakes';
+import { FakeGitHubClient, FakeWorkspace } from './fakes';
 import {
   approveIssue,
   clarifyIssue,
@@ -238,7 +238,7 @@ describe('contribution orchestration', () => {
       }),
     };
     const result = await implementIssue(
-      { client, config, runner },
+      { client, config, runner, workspace: new FakeWorkspace() },
       1,
       recordComment.id,
     );
@@ -250,6 +250,113 @@ describe('contribution orchestration', () => {
     expect(body).toContain('[redacted]');
     expect(body).not.toContain('test-token');
     expect(body).toContain('draft pull request');
+    expect(client.createdPulls).toHaveLength(1);
+    expect(client.createdPulls[0].draft).toBe(true);
+  });
+
+  it('publishes agent commits from the harness without a write token in the agent environment', async () => {
+    const { client, recordComment } = setupRecordedApproval({
+      allowImplementation: true,
+    });
+    const config = dryRunConfig({
+      dryRun: false,
+      allowImplementation: true,
+      models: { implement: 'example/model' },
+      token: 'implement-token',
+    });
+    const workspace = new FakeWorkspace();
+    let seenEnv: NodeJS.ProcessEnv | undefined;
+    let seenPrompt = '';
+    const runner = {
+      run: async (request: { prompt: string; env: NodeJS.ProcessEnv }) => {
+        seenEnv = request.env;
+        seenPrompt = request.prompt;
+        return { ok: true, output: 'Implemented and tested.', exitCode: 0 };
+      },
+    };
+    process.env.GITHUB_TOKEN = 'should-not-leak';
+    try {
+      const result = await implementIssue(
+        { client, config, runner, workspace },
+        1,
+        recordComment.id,
+      );
+      expect(result.ok).toBe(true);
+      expect(result.prNumber).toBe(1);
+    } finally {
+      delete process.env.GITHUB_TOKEN;
+    }
+    expect(seenEnv?.GITHUB_TOKEN).toBeUndefined();
+    expect(seenEnv?.GH_TOKEN).toBeUndefined();
+    expect(seenPrompt).toContain('Do not push');
+    expect(workspace.prepared).toBe(true);
+    expect(workspace.prepareInput?.baseSha).toBe('base-sha');
+    expect(workspace.published).toBe(true);
+    expect(workspace.publishInput?.token).toBe('implement-token');
+    expect(client.createdPulls).toHaveLength(1);
+    expect(client.createdPulls[0]).toMatchObject({
+      head: 'agent/1-mobile-focus',
+      base: 'main',
+      draft: true,
+    });
+    expect(client.labels.get(1)).toContain('contribution:review-ready');
+    expect(client.postedComments.at(-1)?.body).toContain('pull/1');
+  });
+
+  it('does not start the agent when the workspace cannot be prepared', async () => {
+    const { client, recordComment } = setupRecordedApproval({
+      allowImplementation: true,
+    });
+    const config = dryRunConfig({
+      dryRun: false,
+      allowImplementation: true,
+      models: { implement: 'example/model' },
+    });
+    const workspace = new FakeWorkspace();
+    workspace.prepareError = new Error('base commit not found');
+    let called = false;
+    const runner = {
+      run: async () => {
+        called = true;
+        return { ok: true, output: '', exitCode: 0 };
+      },
+    };
+    const result = await implementIssue(
+      { client, config, runner, workspace },
+      1,
+      recordComment.id,
+    );
+    expect(result.ok).toBe(false);
+    expect(called).toBe(false);
+    expect(client.createdPulls).toHaveLength(0);
+    expect(client.postedComments.at(-1)?.body).toContain(
+      'Implementation did not start',
+    );
+  });
+
+  it('does not open a pull request when harness verification fails', async () => {
+    const { client, recordComment } = setupRecordedApproval({
+      allowImplementation: true,
+    });
+    const config = dryRunConfig({
+      dryRun: false,
+      allowImplementation: true,
+      models: { implement: 'example/model' },
+    });
+    const workspace = new FakeWorkspace();
+    workspace.verifyError = new Error('protected paths');
+    const runner = {
+      run: async () => ({ ok: true, output: 'done', exitCode: 0 }),
+    };
+    const result = await implementIssue(
+      { client, config, runner, workspace },
+      1,
+      recordComment.id,
+    );
+    expect(result.ok).toBe(false);
+    expect(client.createdPulls).toHaveLength(0);
+    expect(client.postedComments.at(-1)?.body).toContain('could not publish');
+    expect(workspace.published).toBe(false);
   });
 
   it('dry-run implementation validates approval but creates no PR', async () => {

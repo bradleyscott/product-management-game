@@ -6,6 +6,67 @@ import type {
   ReviewComment,
 } from '../../scripts/contribution/types';
 import type { GitHubClient } from '../../scripts/contribution/github';
+import type {
+  ImplementationWorkspace,
+  WorkspaceVerification,
+} from '../../scripts/contribution/publish';
+
+export class FakeWorkspace implements ImplementationWorkspace {
+  prepared = false;
+  published = false;
+  prepareInput:
+    | {
+        baseSha: string;
+        branch: string;
+        committerName: string;
+        committerEmail: string;
+      }
+    | undefined;
+  publishInput: { branch: string; repo: string; token: string } | undefined;
+  prepareError: Error | undefined;
+  verifyError: Error | undefined;
+  publishError: Error | undefined;
+  verification: WorkspaceVerification = {
+    branch: 'agent/1-issue',
+    baseSha: 'base-sha',
+    headSha: 'head-sha',
+    commitCount: 1,
+    changedFiles: ['src/example.ts'],
+  };
+
+  async prepare(input: {
+    baseSha: string;
+    branch: string;
+    committerName: string;
+    committerEmail: string;
+  }): Promise<void> {
+    if (this.prepareError) throw this.prepareError;
+    this.prepared = true;
+    this.prepareInput = input;
+  }
+
+  async verify(input: {
+    baseSha: string;
+    branch: string;
+  }): Promise<WorkspaceVerification> {
+    if (this.verifyError) throw this.verifyError;
+    return {
+      ...this.verification,
+      branch: input.branch,
+      baseSha: input.baseSha,
+    };
+  }
+
+  async publish(input: {
+    branch: string;
+    repo: string;
+    token: string;
+  }): Promise<void> {
+    if (this.publishError) throw this.publishError;
+    this.published = true;
+    this.publishInput = input;
+  }
+}
 
 export class FakeGitHubClient implements GitHubClient {
   issues = new Map<number, GitHubIssue>();
@@ -16,6 +77,7 @@ export class FakeGitHubClient implements GitHubClient {
   reviews = new Map<number, ReviewComment[]>();
   labels = new Map<number, string[]>();
   defaultSha = 'base-sha';
+  defaultBranch = 'main';
   nextCommentId = 1000;
   postedComments: Array<{ issueNumber: number; body: string }> = [];
   createdPulls: Array<Record<string, unknown>> = [];
@@ -115,6 +177,10 @@ export class FakeGitHubClient implements GitHubClient {
 
   async getCollaboratorPermission(login: string): Promise<Permission> {
     return this.permissions.get(login) ?? 'read';
+  }
+
+  async getDefaultBranch(): Promise<string> {
+    return this.defaultBranch;
   }
 
   async getDefaultBranchSha(): Promise<string> {

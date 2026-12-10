@@ -4,7 +4,7 @@ name: Contribution agent
 # only after the sandbox checks and the human approval test pass.
 on:
   issues:
-    types: [opened, edited, labeled]
+    types: [opened, edited]
   issue_comment:
     types: [created, edited, deleted]
   pull_request_review:
@@ -57,20 +57,8 @@ jobs:
     if: |
       vars.CONTRIBUTION_ENABLED == 'true' &&
       github.event.sender.type != 'Bot' && (
-        (
-          github.event_name == 'issues' &&
-          (github.event.action != 'labeled' || github.event.label.name == 'contribution:clarify') && (
-            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR","CONTRIBUTOR"]'), github.event.issue.author_association) ||
-            contains(github.event.issue.labels.*.name, 'contribution:clarify')
-          )
-        ) ||
-        (
-          github.event_name == 'issue_comment' &&
-          github.event.issue && !github.event.issue.pull_request && (
-            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR","CONTRIBUTOR"]'), github.event.comment.author_association) ||
-            contains(github.event.issue.labels.*.name, 'contribution:clarify')
-          )
-        )
+        github.event_name == 'issues' ||
+        (github.event_name == 'issue_comment' && github.event.issue && !github.event.issue.pull_request)
       )
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -154,11 +142,32 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: Restrict egress
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          disable-sudo-and-containers: true
+          allowed-endpoints: |
+            github.com:443
+            api.github.com:443
+            codeload.github.com:443
+            raw.githubusercontent.com:443
+            objects.githubusercontent.com:443
+            actions.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            pipelines.actions.githubusercontent.com:443
+            registry.npmjs.org:443
+            nodejs.org:443
+            opencode.ai:443
+            api.opencode.ai:443
+            models.dev:443
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Mint contribution App tokens
         id: contribution-app
@@ -168,16 +177,6 @@ jobs:
           clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
           implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
           implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
-
-      - name: Configure git for the implementation App
-        env:
-          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
-          COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
-          COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
-        run: |
-          git config --global user.name "$COMMITTER_NAME"
-          git config --global user.email "$COMMITTER_EMAIL"
-          gh auth setup-git
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -202,6 +201,10 @@ jobs:
           GITHUB_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
           GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
           GITHUB_ACTOR: ${{ github.actor }}
+          GIT_AUTHOR_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          GIT_AUTHOR_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
+          GIT_COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          GIT_COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
           CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
           CONTRIBUTION_DRY_RUN: 'false'
           CONTRIBUTION_ALLOW_IMPLEMENTATION: ${{ vars.CONTRIBUTION_ALLOW_IMPLEMENTATION }}
@@ -230,11 +233,32 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - name: Restrict egress
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          disable-sudo-and-containers: true
+          allowed-endpoints: |
+            github.com:443
+            api.github.com:443
+            codeload.github.com:443
+            raw.githubusercontent.com:443
+            objects.githubusercontent.com:443
+            actions.githubusercontent.com:443
+            results-receiver.actions.githubusercontent.com:443
+            pipelines.actions.githubusercontent.com:443
+            registry.npmjs.org:443
+            nodejs.org:443
+            opencode.ai:443
+            api.opencode.ai:443
+            models.dev:443
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Mint contribution App tokens
         id: contribution-app
@@ -244,16 +268,6 @@ jobs:
           clarify-private-key: ${{ secrets.CLARIFY_APP_PRIVATE_KEY }}
           implement-app-id: ${{ vars.IMPLEMENT_APP_ID }}
           implement-private-key: ${{ secrets.IMPLEMENT_APP_PRIVATE_KEY }}
-
-      - name: Configure git for the implementation App
-        env:
-          GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
-          COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
-          COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
-        run: |
-          git config --global user.name "$COMMITTER_NAME"
-          git config --global user.email "$COMMITTER_EMAIL"
-          gh auth setup-git
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -278,6 +292,10 @@ jobs:
           GITHUB_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
           GH_TOKEN: ${{ steps.contribution-app.outputs.implement-token }}
           GITHUB_ACTOR: ${{ github.actor }}
+          GIT_AUTHOR_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          GIT_AUTHOR_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
+          GIT_COMMITTER_NAME: ${{ steps.contribution-app.outputs.committer-name }}
+          GIT_COMMITTER_EMAIL: ${{ steps.contribution-app.outputs.committer-email }}
           CONTRIBUTION_ENABLED: ${{ vars.CONTRIBUTION_ENABLED }}
           CONTRIBUTION_DRY_RUN: 'false'
           CONTRIBUTION_ALLOW_IMPLEMENTATION: ${{ vars.CONTRIBUTION_ALLOW_IMPLEMENTATION }}

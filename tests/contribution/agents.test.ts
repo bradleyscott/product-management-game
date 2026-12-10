@@ -93,6 +93,7 @@ describe('contribution prompts', () => {
       brief,
       approval,
       baseSha: 'base-sha',
+      branch: 'agent/1-mobile-focus-screen',
       nonce: 'n1',
     });
     expect(prompt).toContain('<approved_brief>');
@@ -101,8 +102,9 @@ describe('contribution prompts', () => {
     expect(prompt).toContain('A maintainer must review and merge');
     const flattened = prompt.replace(/\s+/g, ' ');
     expect(flattened).toContain('draft pull request');
-    expect(flattened).toContain('agent/');
-    expect(flattened).toContain('Immediately after the first commit');
+    expect(flattened).toContain('agent/1-mobile-focus-screen');
+    expect(flattened).toContain('Do not push');
+    expect(flattened).not.toContain('Immediately after the first commit');
     expect(flattened).toContain('already verified the approval record');
     expect(prompt).not.toContain('opencode/');
     expect(prompt).not.toContain('anthropic/');

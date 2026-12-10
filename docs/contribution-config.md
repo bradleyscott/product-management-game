@@ -45,18 +45,10 @@ CONTRIBUTION_MAX_REVISION_ROUNDS=3
 CONTRIBUTION_MAX_RUNTIME_MINUTES=45
 ```
 
-Create these labels in the repository:
-
-- `contribution:clarify` — admission for an external issue. A maintainer applies
-  it to start the clarification bot.
-- `contribution:blocked` — automation stopped and needs a maintainer.
-- The phase labels used by the state machine, for example
-  `contribution:clarifying`, `contribution:ready-for-approval` and
-  `contribution:approved`.
-
-The `.github/workflows/issue-triage.yml` workflow mentions
-`CONTRIBUTION_MAINTAINERS` when an external issue is opened. If the variable is
-empty it mentions the repository owner.
+Create the `contribution:blocked` label in the repository. The phase labels used
+by the state machine (`contribution:clarifying`,
+`contribution:ready-for-approval`, `contribution:approved` and so on) are also
+required.
 
 ## Repository secrets
 

@@ -88,6 +88,10 @@ export class MockGitHubClient implements GitHubClient {
     return this.permissions.get(login) ?? 'read';
   }
 
+  async getDefaultBranch(): Promise<string> {
+    return 'main';
+  }
+
   async getDefaultBranchSha(): Promise<string> {
     return 'mock-base-sha';
   }

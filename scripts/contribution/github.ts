@@ -16,6 +16,7 @@ export interface GitHubClient {
   addLabels(issueNumber: number, labels: string[]): Promise<void>;
   removeLabel(issueNumber: number, label: string): Promise<void>;
   getCollaboratorPermission(login: string): Promise<Permission>;
+  getDefaultBranch(): Promise<string>;
   getDefaultBranchSha(): Promise<string>;
   createPullRequest(input: {
     title: string;
@@ -208,12 +209,16 @@ export class RestGitHubClient implements GitHubClient {
     return 'none';
   }
 
-  async getDefaultBranchSha(): Promise<string> {
+  async getDefaultBranch(): Promise<string> {
     const repo = await this.request<Record<string, unknown>>(
       'GET',
       this.repoPath(),
     );
-    const branch = String(repo.default_branch ?? 'main');
+    return String(repo.default_branch ?? 'main');
+  }
+
+  async getDefaultBranchSha(): Promise<string> {
+    const branch = await this.getDefaultBranch();
     const ref = await this.request<Record<string, unknown>>(
       'GET',
       `${this.repoPath()}/git/ref/heads/${encodeURIComponent(branch)}`,

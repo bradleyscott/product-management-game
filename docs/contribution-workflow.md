@@ -16,9 +16,6 @@ pull request, and only a maintainer merges.
 
 - Open an issue with the bug or feature template.
 - Describe the problem in your own words. An incomplete first draft is fine.
-- A maintainer starts the clarification bot. Known contributors start it
-  automatically; for a first-time or unknown author, a maintainer applies the
-  `contribution:clarify` label after a quick triage.
 - Answer the clarification agent's questions. If you do not know something, say
   so.
 - Add evidence when you have it: steps to reproduce, browser and device, seed,
@@ -85,15 +82,16 @@ explicit unknown is better than a silent guess.
 - Read the issue and its final summary before changing code. Read
   [`README.md`](../README.md), the relevant part of [`docs/`](README.md), and
   [`AGENTS.md`](../AGENTS.md).
-- Create a branch from `main`; do not commit directly to `main`.
+- The harness checks out the approved base commit on an `agent/<issue>-<slug>`
+  branch; do not commit directly to `main`.
 - Implement the smallest change that satisfies the issue's acceptance criteria.
 - Add or update tests and player-facing documentation when behaviour changes.
-- Push the `agent/*` branch and open a draft pull request as soon as the first
-  change compiles, before the full check suite. Continue on the draft as checks
-  pass; this preserves work if the run reaches its time budget.
-- Run `npm run check`, and the browser smoke test when the flow changed.
-- Open a pull request that links the issue, the approval record, and the checks
-  that ran.
+- Commit to the checked-out branch. The agent has no GitHub write token and does
+  not push or open the pull request. The trusted harness verifies the commits,
+  rejects protected paths, pushes the branch, and opens a draft pull request.
+  This preserves committed work if the run reaches its time budget.
+- Run `npm run check` without a GitHub token. The repository CI on the draft pull
+  request is the authoritative check run, including the browser smoke test.
 - If implementation reveals a missing requirement, ask in the issue instead of
   inventing one. Do not silently expand the approved brief.
 

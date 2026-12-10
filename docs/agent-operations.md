@@ -57,27 +57,20 @@ worktree. They require credentials and a sandbox repository.
 | `merged`            | `contribution:merged`             | A human merged the PR                                 |
 | `blocked`           | `contribution:blocked`            | Automation stopped and needs a human                  |
 
-There is also an admission label, `contribution:clarify`. It is not a phase.
-Trusted associations start clarification automatically. Other authors need a
-maintainer to apply this label, which stays on the issue while the bot works.
-The `Issue triage notice` workflow mentions a maintainer when an external issue
-is opened so the label can be applied.
+There is also a `contribution:blocked` label. When the clarification round limit is
+reached the bot applies it and stops posting further limit notices. A maintainer
+removes it to re-open the thread.
 
 Readiness and approval are separate. The clarification agent sets `ready`; only
 a maintainer can move the issue to `approved`.
 
 ## Who can start clarification
 
-Anyone can open an issue, but not every issue starts a paid clarification run.
-The workflow treats `OWNER`, `MEMBER`, `COLLABORATOR` and `CONTRIBUTOR` as
-trusted associations and starts them automatically. For `NONE`, `FIRST_TIMER`
-and `FIRST_TIME_CONTRIBUTOR`, a maintainer applies the `contribution:clarify`
-label first. The `.github/workflows/issue-triage.yml` workflow mentions the
-configured maintainers when an external issue is opened, so the label can be
-applied without watching every new issue manually.
-
-The label is not a phase label, so `applyPhaseLabel` leaves it in place. Remove
-it, or apply the `contribution:blocked` label, to stop a thread.
+Anyone can open an issue and the clarification bot responds. The job ignores
+comments authored by bots so it does not loop on its own output, and the
+per-issue round limit stops a thread that keeps going. The GitHub Actions and
+OpenCode budgets are the backstop against unsolicited volume; monitor them while
+the repository accepts external issues.
 
 ## Clarify agent scope
 
@@ -88,6 +81,44 @@ receive `GITHUB_TOKEN` or `GH_TOKEN`. The bot posts only validated output, with
 known secrets redacted and a size cap. Contribution control markers are removed
 from issue and comment text before prompting so a user cannot make the model
 echo a brief or approval marker.
+
+## Implementation publishing
+
+The implementation agent keeps the raw issue body as context, but it has no
+GitHub write token. The harness checks out the approved base commit, creates the
+`agent/<issue>-<slug>` branch, and gives that environment to the agent. The agent
+commits locally; it does not push and cannot open a pull request. Its prompt says
+so and the agent file denies `git push` and `gh pr create`.
+
+After the agent exits, the trusted orchestrator:
+
+- rejects uncommitted changes, a different branch, merge commits, an empty series;
+- rejects changes to CI, agent permission files, contribution automation, env
+  files, keys and secret paths;
+- pushes the branch with the implementation App token in the trusted process
+  only, using an HTTP authorization header passed through the child environment;
+- opens a draft pull request with the issue link, brief and approval references,
+  base and head commits, and the agent summary.
+
+Partial work from a failed or timed-out run is still verified and published as a
+draft when it passes the same checks, so a run does not lose committed work.
+
+The implementation job blocks egress with `step-security/harden-runner` and
+allows only GitHub, npm, the OpenCode endpoints and `models.dev`. It also
+disables sudo and containers, so the agent cannot change the egress policy.
+The allowed endpoint list lives in `.github/workflows/contribution-agent.yml`;
+add a host there if a live run needs one.
+
+Repository checks run without the GitHub token, because the agent environment is
+sanitized. The required CI checks on the draft pull request are the authoritative
+result; the implementation job does not need a write token to run them.
+
+The write token stays in the trusted orchestrator process. The agent is a child
+process with the token removed from its environment. On GitHub-hosted Linux
+runners the default Yama `ptrace_scope=1` prevents a child from reading its
+parent's environment, and the egress allowlist limits where anything could be
+sent. If you move this workflow to a self-hosted runner, confirm the same
+process-isolation and egress controls hold before enabling implementation.
 
 ## Approval command
 
@@ -157,16 +188,16 @@ whole process group with `SIGTERM`, followed by `SIGKILL` if the agent does not
 exit. The failure comment includes the tail of the partial output with known
 tokens redacted.
 
-The implementation and revision prompts ask the agent to push an `agent/*`
-branch and open a draft pull request as soon as the first change compiles,
-before the full check suite. An interrupted run can then be retried from real
-work instead of starting over.
+The implementation prompt asks the agent to commit to the branch the harness
+checked out, and not to push or open a pull request. The harness publishes after
+the agent exits. An interrupted run can then be retried from committed work
+instead of starting over.
 
 The implementation agent also has a tool-step budget in
 `.opencode/agents/implement.md` (120 steps). Steps and wall-clock time are
 separate limits; a run can stop on either. The step budget is deliberately well
 above the normal path so a run does not stop while still making progress, and
-the early draft PR keeps a step-limited run recoverable.
+the harness publishes committed work from a step-limited run as a draft.
 
 ## Model configuration
 
@@ -387,8 +418,15 @@ against GitHub. When they are available:
   stdout as text and assumes the agent emits a brief or review text.
 - The live GitHub API client is type-checked and mock-tested but not exercised
   against GitHub in this worktree.
-- The implementation job trusts the agent to create a branch and PR. A hardened
-  version should create the branch/PR through a constrained API wrapper.
+- The implementation harness publishes the branch and pull request, but the
+  agent still runs repository checks on the same runner. Those checks are
+  token-free and the required CI run on the pull request is authoritative; the
+  runner is still shared with the agent process.
+- The egress allowlist is a fixed list in the workflow. A model or tool that
+  needs another host will fail the run until the list is updated.
+- The revision job still checks out the pull request merge ref and gives the
+  revision agent the implementation token. It stays disabled until that path is
+  redesigned like implementation.
 - The review prompt is read-only; the revision prompt uses the implementation
   agent. Both require a maintainer to trigger or approve.
 - The automatic implementation job runs in the same workflow run as approval.

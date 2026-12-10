@@ -131,7 +131,7 @@ describe('contribution event routing', () => {
     ).toBe('invalidate');
   });
 
-  it('starts clarification when the admission label is applied', () => {
+  it('ignores a label event', () => {
     expect(
       classifyEvent(
         {
@@ -141,21 +141,6 @@ describe('contribution event routing', () => {
           issue: {
             number: 7,
             labels: [{ name: 'contribution:clarify' }],
-          },
-        },
-        config,
-      ),
-    ).toMatchObject({ kind: 'clarify', issueNumber: 7 });
-
-    expect(
-      classifyEvent(
-        {
-          eventName: 'issues',
-          action: 'labeled',
-          sender: { login: 'maintainer', type: 'User' },
-          issue: {
-            number: 7,
-            labels: [{ name: 'contribution:clarifying' }],
           },
         },
         config,

@@ -2,6 +2,7 @@ import type {
   ApprovalRecord,
   ContributionConfig,
   GitHubComment,
+  GitHubPullRequest,
 } from './types';
 import {
   APPROVAL_MARKER,
@@ -29,12 +30,18 @@ import {
   type AgentRunner,
 } from './agents';
 import type { GitHubClient } from './github';
+import {
+  GitImplementationWorkspace,
+  type ImplementationWorkspace,
+  type WorkspaceVerification,
+} from './publish';
 
 export interface OrchestratorDeps {
   client: GitHubClient;
   config: ContributionConfig;
   runner: AgentRunner;
   cwd?: string;
+  workspace?: ImplementationWorkspace;
 }
 
 export interface OperationResult {
@@ -237,17 +244,49 @@ function safeAgentOutput(text: string, config: ContributionConfig): string {
   return truncatePostedOutput(redactSecrets(text.trim(), config));
 }
 
-const CLARIFY_AGENT_ENV_DENY = new Set([
+const AGENT_ENV_DENY = new Set([
   'GITHUB_TOKEN',
   'GH_TOKEN',
   'ACTIONS_ID_TOKEN_REQUEST_TOKEN',
   'ACTIONS_ID_TOKEN_REQUEST_URL',
+  'GIT_ASKPASS',
+  'SSH_AUTH_SOCK',
+  'GIT_CONFIG_COUNT',
+  'GIT_CONFIG_KEY_0',
+  'GIT_CONFIG_VALUE_0',
 ]);
 
-function clarifyAgentEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+function agentEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const sanitized = { ...env };
-  for (const name of CLARIFY_AGENT_ENV_DENY) delete sanitized[name];
+  for (const name of AGENT_ENV_DENY) delete sanitized[name];
   return sanitized;
+}
+
+const clarifyAgentEnv = agentEnv;
+const implementationAgentEnv = agentEnv;
+
+export function implementationBranch(
+  issueNumber: number,
+  title: string,
+): string {
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return `agent/${issueNumber}-${slug || 'issue'}`;
+}
+
+function committerIdentity(): { name: string; email: string } {
+  const name =
+    process.env.GIT_AUTHOR_NAME ??
+    process.env.CONTRIBUTION_COMMITTER_NAME ??
+    'table-stakes-implement[bot]';
+  const email =
+    process.env.GIT_AUTHOR_EMAIL ??
+    process.env.CONTRIBUTION_COMMITTER_EMAIL ??
+    'table-stakes-implement[bot]@users.noreply.github.com';
+  return { name, email };
 }
 
 function agentFailureComment(input: {
@@ -597,11 +636,33 @@ export async function implementIssue(
       briefCommentId: record.briefCommentId,
     };
   }
+  const workspace =
+    deps.workspace ?? new GitImplementationWorkspace(deps.cwd ?? process.cwd());
+  const branch = implementationBranch(issueNumber, issue.title);
+  const committer = committerIdentity();
+  try {
+    await workspace.prepare({
+      baseSha: record.baseSha,
+      branch,
+      committerName: committer.name,
+      committerEmail: committer.email,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await postIfChanged(
+      client,
+      issueNumber,
+      `Implementation did not start: ${message} No branch was pushed.`,
+    );
+    return { ok: false, action: 'implement', message };
+  }
+
   const prompt = buildImplementationPrompt({
     issue,
     brief,
     approval: record,
     baseSha: record.baseSha,
+    branch,
     nonce: createNonce(),
   });
   const result = await runner.run({
@@ -609,10 +670,77 @@ export async function implementIssue(
     model,
     prompt,
     cwd: deps.cwd ?? process.cwd(),
-    env: process.env,
+    env: implementationAgentEnv(process.env),
     timeoutMs: config.limits.maxRuntimeMinutes * 60_000,
   });
+
+  let verification: WorkspaceVerification | undefined;
+  let pull: GitHubPullRequest | undefined;
+  let publishError: string | undefined;
+  let pushed = false;
+
+  const publish = async (summary: string): Promise<boolean> => {
+    try {
+      const verified = await workspace.verify({
+        baseSha: record.baseSha,
+        branch,
+      });
+      await workspace.publish({
+        branch,
+        repo: config.repo,
+        token: config.token,
+      });
+      pushed = true;
+      const base = await client.getDefaultBranch();
+      const created = await client.createPullRequest({
+        title: `Implement #${issueNumber}: ${issue.title}`.slice(0, 200),
+        head: branch,
+        base,
+        draft: true,
+        body: [
+          `Closes #${issueNumber}`,
+          '',
+          `- Approved brief: #${record.briefCommentId}`,
+          `- Approval: #${record.approvalCommentId}`,
+          `- Base commit: \`${record.baseSha}\``,
+          `- Head commit: \`${verified.headSha}\``,
+          `- Commits: ${verified.commitCount}`,
+          '',
+          '## Acceptance criteria',
+          '',
+          'The approved brief in the issue is the checklist.',
+          '',
+          '## Tests run',
+          '',
+          'The implementation agent ran the repository checks without a GitHub token.',
+          'The required CI checks on this pull request are the authoritative result.',
+          '',
+          '## Agent summary',
+          '',
+          summary,
+          '',
+          'A maintainer must review and merge.',
+        ].join('\n'),
+      });
+      verification = verified;
+      pull = created;
+      return true;
+    } catch (error) {
+      publishError = error instanceof Error ? error.message : String(error);
+      return false;
+    }
+  };
+
   if (!result.ok) {
+    const published = await publish('The implementation run did not finish.');
+    const note = [
+      published && pull
+        ? `Partial work is on draft pull request ${pull.html_url}.`
+        : 'No branch or pull request was published.',
+      publishError ? `Publish error: ${publishError}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
     await postIfChanged(
       client,
       issueNumber,
@@ -620,21 +748,49 @@ export async function implementIssue(
         prefix: 'Implementation agent failed',
         result,
         config,
-        note:
-          'Any branch or draft pull request the agent opened before the timeout is preserved. ' +
-          'Check it before re-running the implementation job from the Actions tab.',
+        note,
       }),
     );
     return {
       ok: false,
       action: 'implement',
       message: result.error ?? 'agent failed',
+      prNumber: pull?.number,
     };
   }
+
+  const published = await publish(safeAgentOutput(result.output, config));
+  if (!published || !pull || !verification) {
+    await postIfChanged(
+      client,
+      issueNumber,
+      pushed
+        ? `Implementation finished and the branch was pushed, but the harness could not open a pull request: ${publishError ?? 'unknown error'}. Open or retry the pull request manually.`
+        : `Implementation finished but the harness could not publish it: ${publishError ?? 'unknown error'}. No branch was pushed and no pull request was opened.`,
+    );
+    return {
+      ok: false,
+      action: 'implement',
+      message: publishError ?? 'publish failed',
+    };
+  }
+
   await postIfChanged(
     client,
     issueNumber,
-    `Implementation run finished. Review the pull request and merge only after human review.\n\n${safeAgentOutput(result.output, config)}`,
+    [
+      `Implementation run finished. Draft pull request: ${pull.html_url}`,
+      '',
+      `- Branch: \`${verification.branch}\``,
+      `- Head commit: \`${verification.headSha}\``,
+      `- Commits: ${verification.commitCount}`,
+      `- Files changed: ${verification.changedFiles.length}`,
+      '',
+      'The required CI checks on the pull request are the authoritative result.',
+      'A maintainer must review and merge.',
+      '',
+      safeAgentOutput(result.output, config),
+    ].join('\n'),
   );
   await applyPhaseLabel(client, issueNumber, 'review-ready');
   return {
@@ -643,6 +799,7 @@ export async function implementIssue(
     message: 'Implementation agent finished.',
     approval: record,
     briefCommentId: record.briefCommentId,
+    prNumber: pull.number,
   };
 }
 

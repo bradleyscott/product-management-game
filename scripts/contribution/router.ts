@@ -135,20 +135,6 @@ export function classifyEvent(
         issueNumber: event.issue.number,
       };
     }
-    if (event.action === 'labeled') {
-      const labels = event.issue.labels?.map((label) => label.name) ?? [];
-      if (labels.includes('contribution:clarify')) {
-        return {
-          kind: 'clarify',
-          reason: 'clarification label applied',
-          issueNumber: event.issue.number,
-        };
-      }
-      return {
-        kind: 'ignore',
-        reason: 'label is not a clarification trigger',
-      };
-    }
     return {
       kind: 'ignore',
       reason: `issue action ${event.action ?? 'unknown'}`,

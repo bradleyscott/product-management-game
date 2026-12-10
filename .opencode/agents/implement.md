@@ -58,10 +58,7 @@ permissions:
     resource: '*'
     effect: allow
   - action: shell
-    resource: 'git push --force*'
-    effect: deny
-  - action: shell
-    resource: 'git push -f*'
+    resource: 'git push*'
     effect: deny
   - action: shell
     resource: 'git reset --hard*'
@@ -71,6 +68,12 @@ permissions:
     effect: deny
   - action: shell
     resource: 'gh pr merge*'
+    effect: deny
+  - action: shell
+    resource: 'gh pr create*'
+    effect: deny
+  - action: shell
+    resource: 'gh pr edit*'
     effect: deny
   - action: shell
     resource: 'gh api *merge*'
@@ -93,6 +96,6 @@ Map every acceptance criterion to a code change and a test. Inspect the smallest
 
 The harness has already verified the approval record and brief hash. Do not re-fetch or recompute them unless a file contradicts the approved brief.
 
-Create the agent branch under `agent/` and commit early. Immediately after the first commit, push the branch and open a draft pull request before doing any other work or running the full check suite. Then update it as checks pass. A draft PR preserves work if the run reaches its step or time budget.
+The agent branch is already checked out. Commit early and commit often so partial work is preserved. Do not push, do not open a pull request, and do not run `gh`. The trusted harness inspects your commits, pushes the branch, and opens a draft pull request after you finish. If you are blocked, commit what you have and explain the gap in your final message.
 
-Run the repository checks, including `npm run check`, and the browser smoke test when the flow changed. Open or update one pull request for the issue. In the PR body, include the issue link, the acceptance-criteria checklist, tests run, risks, and anything unresolved. A maintainer must review and merge.
+Run the repository checks, including `npm run check`. The browser smoke test runs in the repository CI with its own read-only permissions; do not install system packages or change CI to make it pass. In your final message, include the acceptance-criteria checklist, tests run, risks, and anything unresolved. A maintainer must review and merge.
