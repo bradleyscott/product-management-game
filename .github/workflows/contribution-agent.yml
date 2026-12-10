@@ -4,7 +4,7 @@ name: Contribution agent
 # only after the sandbox checks and the human approval test pass.
 on:
   issues:
-    types: [opened, edited]
+    types: [opened, edited, labeled]
   issue_comment:
     types: [created, edited, deleted]
   pull_request_review:
@@ -55,9 +55,22 @@ jobs:
   clarify-and-approve:
     name: Clarify or validate approval
     if: |
-      vars.CONTRIBUTION_ENABLED == 'true' && (
-        github.event_name == 'issues' ||
-        (github.event_name == 'issue_comment' && github.event.issue && !github.event.issue.pull_request)
+      vars.CONTRIBUTION_ENABLED == 'true' &&
+      github.event.sender.type != 'Bot' && (
+        (
+          github.event_name == 'issues' &&
+          (github.event.action != 'labeled' || github.event.label.name == 'contribution:clarify') && (
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR","CONTRIBUTOR"]'), github.event.issue.author_association) ||
+            contains(github.event.issue.labels.*.name, 'contribution:clarify')
+          )
+        ) ||
+        (
+          github.event_name == 'issue_comment' &&
+          github.event.issue && !github.event.issue.pull_request && (
+            contains(fromJSON('["OWNER","MEMBER","COLLABORATOR","CONTRIBUTOR"]'), github.event.comment.author_association) ||
+            contains(github.event.issue.labels.*.name, 'contribution:clarify')
+          )
+        )
       )
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -282,9 +295,12 @@ jobs:
     if: |
       vars.CONTRIBUTION_ENABLED == 'true' &&
       vars.CONTRIBUTION_ALLOW_REVISION == 'true' &&
-      vars.CONTRIBUTION_DRY_RUN == 'false' && (
-        github.event_name == 'pull_request_review' ||
-        github.event_name == 'pull_request_review_comment' ||
+      vars.CONTRIBUTION_DRY_RUN == 'false' &&
+      github.event.sender.type != 'Bot' && (
+        (github.event_name == 'pull_request_review' &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.review.author_association)) ||
+        (github.event_name == 'pull_request_review_comment' &&
+          contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
         (github.event_name == 'workflow_dispatch' && inputs.action == 'revise')
       )
     runs-on: ubuntu-latest

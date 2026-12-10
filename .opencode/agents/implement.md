@@ -33,6 +33,27 @@ permissions:
   - action: edit
     resource: '**/secrets/**'
     effect: deny
+  - action: edit
+    resource: '.opencode/**'
+    effect: deny
+  - action: edit
+    resource: 'scripts/contribution/**'
+    effect: deny
+  - action: read
+    resource: '*.env*'
+    effect: deny
+  - action: read
+    resource: '*.pem'
+    effect: deny
+  - action: read
+    resource: '*.key'
+    effect: deny
+  - action: read
+    resource: '*secrets*'
+    effect: deny
+  - action: external_directory
+    resource: '*'
+    effect: deny
   - action: shell
     resource: '*'
     effect: allow

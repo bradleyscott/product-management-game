@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
+import { stripReservedMarkers } from './brief';
 import type {
   ApprovalRecord,
   BriefSnapshot,
@@ -120,6 +121,14 @@ export class OpenCodeAgentRunner implements AgentRunner {
       '--auto',
     ];
     if (request.model) args.push('--model', request.model);
+    if (Buffer.byteLength(request.prompt, 'utf8') > MAX_PROMPT_BYTES) {
+      return {
+        ok: false,
+        output: '',
+        exitCode: null,
+        error: `agent prompt exceeded ${MAX_PROMPT_BYTES} bytes; reduce the issue or comment size`,
+      };
+    }
     args.push(request.prompt);
 
     return await new Promise<AgentResult>((resolve) => {
@@ -220,10 +229,18 @@ export function createNonce(): string {
   return randomBytes(8).toString('hex');
 }
 
+const MAX_UNTRUSTED_CONTENT = 60_000;
+const MAX_PROMPT_BYTES = 100_000;
+
 export function fenceUntrusted(content: string, nonce: string): string {
+  const sanitized = stripReservedMarkers(content);
+  const bounded =
+    sanitized.length > MAX_UNTRUSTED_CONTENT
+      ? `${sanitized.slice(0, MAX_UNTRUSTED_CONTENT)}\n[untrusted content truncated]`
+      : sanitized;
   return [
     `===== BEGIN UNTRUSTED CONTENT ${nonce} =====`,
-    content,
+    bounded,
     `===== END UNTRUSTED CONTENT ${nonce} =====`,
   ].join('\n');
 }

@@ -2,7 +2,19 @@ import { createHash } from 'node:crypto';
 import type { BriefSnapshot, GitHubComment } from './types';
 
 export const BRIEF_MARKER = '<!-- contribution-brief:v1 -->';
+export const APPROVAL_MARKER = '<!-- contribution-approval:v1 -->';
 export const BRIEF_HEADING = '## Implementation brief';
+
+const RESERVED_MARKER_PATTERN = /<!--\s*contribution-[a-z-]+:v\d+\s*-->/gi;
+
+/**
+ * Remove contribution control markers from text that came from a user.
+ * A user must not be able to make the model echo a brief or approval marker
+ * back into a bot comment.
+ */
+export function stripReservedMarkers(text: string): string {
+  return text.replace(RESERVED_MARKER_PATTERN, '[reserved marker removed]');
+}
 export const REQUIRED_BRIEF_SECTIONS = [
   'Problem',
   'Desired behaviour',
@@ -90,11 +102,14 @@ export function sectionText(body: string, heading: string): string {
 
 export function validateBriefMarkdown(body: string): string[] {
   const errors: string[] = [];
-  if (!body.includes(BRIEF_MARKER)) {
-    errors.push(`Missing ${BRIEF_MARKER}`);
+  if (!body.trimStart().startsWith(BRIEF_MARKER)) {
+    errors.push(`Brief must start with ${BRIEF_MARKER}`);
   }
   if (!body.includes(BRIEF_HEADING)) {
     errors.push(`Missing heading "${BRIEF_HEADING}"`);
+  }
+  if (body.includes(APPROVAL_MARKER)) {
+    errors.push('Brief must not contain an approval record');
   }
   for (const heading of REQUIRED_BRIEF_SECTIONS) {
     if (!sectionText(body, heading)) {

@@ -52,8 +52,9 @@ export function approvalRecord(
     briefCommentId: 10,
     briefSha256: '0'.repeat(64),
     approvedBy: 'maintainer',
-    approvedAt: '2026-01-01T00:01:00Z',
+    approvedAt: '2026-01-01T00:00:00Z',
     baseSha: 'base-sha',
+    approvalCommentId: 20,
     ...overrides,
   };
 }

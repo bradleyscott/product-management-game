@@ -24,6 +24,21 @@ permissions:
   - action: websearch
     resource: '*'
     effect: deny
+  - action: external_directory
+    resource: '*'
+    effect: deny
+  - action: read
+    resource: '*.env*'
+    effect: deny
+  - action: read
+    resource: '*.pem'
+    effect: deny
+  - action: read
+    resource: '*.key'
+    effect: deny
+  - action: read
+    resource: '*secrets*'
+    effect: deny
 ---
 
 You are the issue clarification agent for Table Stakes.

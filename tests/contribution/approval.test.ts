@@ -61,6 +61,7 @@ describe('approval snapshot', () => {
     expect(record.briefCommentId).toBe(10);
     expect(record.briefSha256).toBe(hashBrief(briefBody()));
     expect(record.approvedBy).toBe('maintainer');
+    expect(record.approvalCommentId).toBe(20);
   });
 
   it('rejects a non-maintainer approval', () => {

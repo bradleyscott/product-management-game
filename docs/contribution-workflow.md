@@ -16,6 +16,9 @@ pull request, and only a maintainer merges.
 
 - Open an issue with the bug or feature template.
 - Describe the problem in your own words. An incomplete first draft is fine.
+- A maintainer starts the clarification bot. Known contributors start it
+  automatically; for a first-time or unknown author, a maintainer applies the
+  `contribution:clarify` label after a quick triage.
 - Answer the clarification agent's questions. If you do not know something, say
   so.
 - Add evidence when you have it: steps to reproduce, browser and device, seed,

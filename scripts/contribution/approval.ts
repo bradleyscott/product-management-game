@@ -1,7 +1,7 @@
 import type { ApprovalRecord, GitHubComment, Permission } from './types';
-import { hashBrief, validateBriefMarkdown } from './brief';
+import { APPROVAL_MARKER, hashBrief, validateBriefMarkdown } from './brief';
 
-export const APPROVAL_MARKER = '<!-- contribution-approval:v1 -->';
+export { APPROVAL_MARKER };
 export const APPROVAL_COMMAND = '/approve';
 
 export type ApprovalErrorCode =
@@ -256,6 +256,7 @@ export function verifyApproval(input: VerifyApprovalInput): ApprovalRecord {
     approvedBy: approval.user.login,
     approvedAt: approval.created_at,
     baseSha: input.baseSha,
+    approvalCommentId: approval.id,
   };
 }
 
@@ -268,6 +269,7 @@ export function formatApprovalRecord(record: ApprovalRecord): string {
     '',
     `- Brief comment: #${record.briefCommentId}`,
     `- Brief SHA-256: \`${record.briefSha256}\``,
+    `- Approval comment: #${record.approvalCommentId}`,
     `- Base commit: \`${record.baseSha}\``,
     '',
     'This approval authorizes implementation of this brief only. It does not',
@@ -317,6 +319,7 @@ export function parseApprovalRecord(body: string): ApprovalRecord {
     'approvedBy',
     'approvedAt',
     'baseSha',
+    'approvalCommentId',
   ];
   for (const field of fields) {
     if (record[field] === undefined || record[field] === null) {
@@ -325,6 +328,20 @@ export function parseApprovalRecord(body: string): ApprovalRecord {
         `Approval record is missing ${field}.`,
       );
     }
+  }
+  if (
+    typeof record.issueNumber !== 'number' ||
+    typeof record.briefCommentId !== 'number' ||
+    typeof record.approvalCommentId !== 'number' ||
+    typeof record.briefSha256 !== 'string' ||
+    typeof record.approvedBy !== 'string' ||
+    typeof record.approvedAt !== 'string' ||
+    typeof record.baseSha !== 'string'
+  ) {
+    throw new ApprovalError(
+      'invalid-approval-record',
+      'Approval record fields have invalid types.',
+    );
   }
   return record as unknown as ApprovalRecord;
 }

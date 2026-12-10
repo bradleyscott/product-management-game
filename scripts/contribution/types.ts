@@ -82,6 +82,7 @@ export interface ApprovalRecord {
   approvedBy: string;
   approvedAt: string;
   baseSha: string;
+  approvalCommentId: number;
 }
 
 export interface ContributionState {

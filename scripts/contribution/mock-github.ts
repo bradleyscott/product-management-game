@@ -187,5 +187,6 @@ export function approvalRecordForMock(): ApprovalRecord {
     approvedBy: 'maintainer',
     approvedAt: new Date().toISOString(),
     baseSha: 'mock-base-sha',
+    approvalCommentId: 1,
   };
 }

@@ -59,6 +59,7 @@ describe('contribution security boundaries', () => {
         approvedBy: 'maintainer',
         approvedAt: '2026-01-01T00:01:00Z',
         baseSha: 'base',
+        approvalCommentId: 20,
       },
       baseSha: 'base',
       nonce: 'n',

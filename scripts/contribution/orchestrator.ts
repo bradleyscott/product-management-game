@@ -4,6 +4,7 @@ import type {
   GitHubComment,
 } from './types';
 import {
+  APPROVAL_MARKER,
   briefSnapshotFromComment,
   isBriefComment,
   validateBriefMarkdown,
@@ -47,17 +48,35 @@ export interface OperationResult {
   prNumber?: number;
 }
 
-function latestBrief(comments: GitHubComment[]): GitHubComment | undefined {
+function isTrustedBotComment(
+  comment: GitHubComment,
+  config: ContributionConfig,
+): boolean {
+  return (
+    comment.user.type === 'Bot' &&
+    config.trustedBots.includes(comment.user.login.toLowerCase())
+  );
+}
+
+function latestBrief(
+  comments: GitHubComment[],
+  config: ContributionConfig,
+): GitHubComment | undefined {
   return [...comments]
-    .filter(isBriefComment)
+    .filter(
+      (comment) =>
+        isBriefComment(comment) && isTrustedBotComment(comment, config),
+    )
     .sort((a, b) => a.id - b.id)
     .at(-1);
 }
 
 function latestApproval(
   comments: GitHubComment[],
+  config: ContributionConfig,
 ): { record: ApprovalRecord; comment: GitHubComment } | undefined {
   for (const comment of [...comments].sort((a, b) => b.id - a.id)) {
+    if (!isTrustedBotComment(comment, config)) continue;
     if (!comment.body.includes('<!-- contribution-approval:v1 -->')) continue;
     try {
       return { record: parseApprovalRecord(comment.body), comment };
@@ -81,14 +100,73 @@ async function assertTrustedApproval(
   record: ApprovalRecord,
   comment: GitHubComment,
 ): Promise<void> {
-  if (
-    comment.user.type !== 'Bot' ||
-    !config.trustedBots.includes(comment.user.login.toLowerCase())
-  ) {
+  if (!isTrustedBotComment(comment, config)) {
     throw new ApprovalError(
       'invalid-approval-record',
       'The approval record was not posted by a trusted automation bot.',
     );
+  }
+  const approvalComment = await client.getIssueComment(
+    record.approvalCommentId,
+  );
+  if (approvalComment.user.type === 'Bot') {
+    throw new ApprovalError(
+      'invalid-approval-record',
+      'The linked approval comment was posted by a bot.',
+    );
+  }
+  if (approvalComment.user.login !== record.approvedBy) {
+    throw new ApprovalError(
+      'invalid-approval-record',
+      'The linked approval comment author does not match the approval record.',
+    );
+  }
+  if (approvalComment.updated_at !== approvalComment.created_at) {
+    throw new ApprovalError(
+      'invalid-approval-record',
+      'The linked approval comment was edited after it was created.',
+    );
+  }
+  if (!approvalComment.issue_url.endsWith(`/issues/${record.issueNumber}`)) {
+    throw new ApprovalError(
+      'invalid-approval-record',
+      'The linked approval comment belongs to a different issue.',
+    );
+  }
+  if (
+    Date.parse(approvalComment.created_at) !== Date.parse(record.approvedAt)
+  ) {
+    throw new ApprovalError(
+      'invalid-approval-record',
+      'The linked approval comment timestamp does not match the approval record.',
+    );
+  }
+  const parsed = parseApprovalCommand(approvalComment.body);
+  if (parsed.target) {
+    if (parsed.target.commentId !== record.briefCommentId) {
+      throw new ApprovalError(
+        'invalid-approval-record',
+        'The linked approval comment names a different brief.',
+      );
+    }
+    if (
+      parsed.target.repository &&
+      parsed.target.repository.toLowerCase() !== config.repo.toLowerCase()
+    ) {
+      throw new ApprovalError(
+        'invalid-approval-record',
+        'The linked approval comment names a different repository.',
+      );
+    }
+    if (
+      parsed.target.issueNumber !== undefined &&
+      parsed.target.issueNumber !== record.issueNumber
+    ) {
+      throw new ApprovalError(
+        'invalid-approval-record',
+        'The linked approval comment names a different issue.',
+      );
+    }
   }
   const permission = await client.getCollaboratorPermission(record.approvedBy);
   if (!isMaintainerActor(record.approvedBy, permission, config.maintainers)) {
@@ -147,6 +225,31 @@ function redactSecrets(text: string, config: ContributionConfig): string {
   return redacted;
 }
 
+const MAX_POSTED_OUTPUT = 60_000;
+
+function truncatePostedOutput(text: string): string {
+  return text.length <= MAX_POSTED_OUTPUT
+    ? text
+    : `${text.slice(0, MAX_POSTED_OUTPUT)}\n\n[output truncated]`;
+}
+
+function safeAgentOutput(text: string, config: ContributionConfig): string {
+  return truncatePostedOutput(redactSecrets(text.trim(), config));
+}
+
+const CLARIFY_AGENT_ENV_DENY = new Set([
+  'GITHUB_TOKEN',
+  'GH_TOKEN',
+  'ACTIONS_ID_TOKEN_REQUEST_TOKEN',
+  'ACTIONS_ID_TOKEN_REQUEST_URL',
+]);
+
+function clarifyAgentEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const sanitized = { ...env };
+  for (const name of CLARIFY_AGENT_ENV_DENY) delete sanitized[name];
+  return sanitized;
+}
+
 function agentFailureComment(input: {
   prefix: string;
   result: AgentResult;
@@ -175,22 +278,48 @@ export async function clarifyIssue(
   if (issue.state === 'closed') {
     return { ok: false, action: 'clarify', message: 'Issue is closed.' };
   }
+  const pastClarification = [
+    LABELS.approved,
+    LABELS.implementing,
+    LABELS['review-ready'],
+    LABELS['changes-requested'],
+    LABELS.merged,
+  ];
+  if (issue.labels.some((label) => pastClarification.includes(label))) {
+    return {
+      ok: true,
+      action: 'clarify',
+      message: 'Issue is past clarification; no clarification run.',
+    };
+  }
   const comments = await client.listIssueComments(issueNumber);
   const last = comments.at(-1);
-  if (last?.body.startsWith('[dry-run] The clarification agent would run')) {
+  if (
+    config.dryRun &&
+    last &&
+    isTrustedBotComment(last, config) &&
+    last.body.startsWith('[dry-run] The clarification agent would run')
+  ) {
     return {
       ok: true,
       action: 'clarify',
       message: 'Dry-run clarification already recorded.',
     };
   }
-  const brief = latestBrief(comments);
+  const brief = latestBrief(comments, config);
   if (brief && last?.id === brief.id) {
     return {
       ok: true,
       action: 'clarify',
       message: 'Latest comment is already the brief; nothing to do.',
       briefCommentId: brief.id,
+    };
+  }
+  if (issue.labels.includes(LABELS.blocked)) {
+    return {
+      ok: false,
+      action: 'clarify',
+      message: 'Issue is blocked and needs a maintainer.',
     };
   }
   const botComments = comments.filter((comment) => comment.user.type === 'Bot');
@@ -200,6 +329,7 @@ export async function clarifyIssue(
       issueNumber,
       'Clarification limit reached. A maintainer needs to review the latest brief or ask a focused follow-up.',
     );
+    await applyPhaseLabel(client, issueNumber, 'blocked');
     return {
       ok: false,
       action: 'clarify',
@@ -237,7 +367,7 @@ export async function clarifyIssue(
     model,
     prompt,
     cwd: deps.cwd ?? process.cwd(),
-    env: process.env,
+    env: clarifyAgentEnv(process.env),
     timeoutMs: config.limits.maxRuntimeMinutes * 60_000,
   });
   if (!result.ok) {
@@ -258,11 +388,37 @@ export async function clarifyIssue(
     };
   }
 
-  const briefMarkdown = result.output.includes('<!-- contribution-brief:v1 -->')
-    ? extractBriefMarkdown(result.output)
+  const rawOutput = result.output.trim();
+  if (rawOutput.length > MAX_POSTED_OUTPUT) {
+    await postIfChanged(
+      client,
+      issueNumber,
+      'The clarification agent returned too much text. No brief was posted; a maintainer should inspect the run.',
+    );
+    return {
+      ok: false,
+      action: 'clarify',
+      message: 'Agent output exceeded the posting limit.',
+    };
+  }
+  const output = safeAgentOutput(rawOutput, config);
+  if (output.includes(APPROVAL_MARKER)) {
+    await postIfChanged(
+      client,
+      issueNumber,
+      'The clarification agent returned an unexpected approval marker. No brief was posted; a maintainer should inspect the run.',
+    );
+    return {
+      ok: false,
+      action: 'clarify',
+      message: 'Agent output contained an approval marker.',
+    };
+  }
+  const briefMarkdown = output.includes('<!-- contribution-brief:v1 -->')
+    ? extractBriefMarkdown(output)
     : undefined;
   if (!briefMarkdown) {
-    await postIfChanged(client, issueNumber, result.output);
+    await postIfChanged(client, issueNumber, output);
     await applyPhaseLabel(client, issueNumber, 'clarifying');
     return {
       ok: true,
@@ -297,12 +453,12 @@ export async function approveIssue(
   const { client, config } = deps;
   const issue = await client.getIssue(issueNumber);
   const comments = await client.listIssueComments(issueNumber);
-  const existing = latestApproval(comments);
+  const existing = latestApproval(comments, config);
   const approvalComment = await client.getIssueComment(approvalCommentId);
   const parsed = parseApprovalCommand(approvalComment.body);
   const briefComment = parsed.target
     ? await client.getIssueComment(parsed.target.commentId)
-    : latestBrief(comments);
+    : latestBrief(comments, config);
   if (!briefComment) {
     throw new ApprovalError(
       'brief-not-found',
@@ -329,21 +485,26 @@ export async function approveIssue(
     existing.record.briefCommentId === record.briefCommentId &&
     existing.record.briefSha256 === record.briefSha256
   ) {
-    await assertTrustedApproval(
-      client,
-      config,
-      existing.record,
-      existing.comment,
-    );
-    return {
-      ok: true,
-      action: 'approve',
-      message: 'Approval already recorded.',
-      approval: existing.record,
-      approvalCommentId: existing.comment.id,
-      recordedNow: false,
-      briefCommentId: record.briefCommentId,
-    };
+    try {
+      await assertTrustedApproval(
+        client,
+        config,
+        existing.record,
+        existing.comment,
+      );
+      return {
+        ok: true,
+        action: 'approve',
+        message: 'Approval already recorded.',
+        approval: existing.record,
+        approvalCommentId: existing.comment.id,
+        recordedNow: false,
+        briefCommentId: record.briefCommentId,
+      };
+    } catch (error) {
+      if (!(error instanceof ApprovalError)) throw error;
+      // A stale or forged record must not block a fresh maintainer approval.
+    }
   }
   if (config.dryRun) {
     await postIfChanged(
@@ -473,7 +634,7 @@ export async function implementIssue(
   await postIfChanged(
     client,
     issueNumber,
-    `Implementation run finished. Review the pull request and merge only after human review.\n\n${result.output}`,
+    `Implementation run finished. Review the pull request and merge only after human review.\n\n${safeAgentOutput(result.output, config)}`,
   );
   await applyPhaseLabel(client, issueNumber, 'review-ready');
   return {
@@ -512,7 +673,7 @@ export async function revisePullRequest(
     );
   }
   const issueComments = await client.listIssueComments(issueNumber);
-  const approval = latestApproval(issueComments);
+  const approval = latestApproval(issueComments, config);
   if (!approval) {
     throw new Error('No approved brief is linked to this pull request.');
   }
@@ -584,7 +745,11 @@ export async function revisePullRequest(
       message: result.error ?? 'agent failed',
     };
   }
-  await postIfChanged(client, pullNumber, result.output);
+  await postIfChanged(
+    client,
+    pullNumber,
+    safeAgentOutput(result.output, config),
+  );
   return {
     ok: true,
     action: 'revise',
@@ -598,8 +763,11 @@ export async function invalidateApproval(
   issueNumber: number,
   reason: string,
 ): Promise<OperationResult> {
-  const { client } = deps;
-  const record = latestApproval(await client.listIssueComments(issueNumber));
+  const { client, config } = deps;
+  const record = latestApproval(
+    await client.listIssueComments(issueNumber),
+    config,
+  );
   if (!record) {
     return {
       ok: true,

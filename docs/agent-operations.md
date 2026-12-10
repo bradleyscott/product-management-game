@@ -57,8 +57,37 @@ worktree. They require credentials and a sandbox repository.
 | `merged`            | `contribution:merged`             | A human merged the PR                                 |
 | `blocked`           | `contribution:blocked`            | Automation stopped and needs a human                  |
 
+There is also an admission label, `contribution:clarify`. It is not a phase.
+Trusted associations start clarification automatically. Other authors need a
+maintainer to apply this label, which stays on the issue while the bot works.
+The `Issue triage notice` workflow mentions a maintainer when an external issue
+is opened so the label can be applied.
+
 Readiness and approval are separate. The clarification agent sets `ready`; only
 a maintainer can move the issue to `approved`.
+
+## Who can start clarification
+
+Anyone can open an issue, but not every issue starts a paid clarification run.
+The workflow treats `OWNER`, `MEMBER`, `COLLABORATOR` and `CONTRIBUTOR` as
+trusted associations and starts them automatically. For `NONE`, `FIRST_TIMER`
+and `FIRST_TIME_CONTRIBUTOR`, a maintainer applies the `contribution:clarify`
+label first. The `.github/workflows/issue-triage.yml` workflow mentions the
+configured maintainers when an external issue is opened, so the label can be
+applied without watching every new issue manually.
+
+The label is not a phase label, so `applyPhaseLabel` leaves it in place. Remove
+it, or apply the `contribution:blocked` label, to stop a thread.
+
+## Clarify agent scope
+
+The clarification agent can read the repository so it can cite the relevant
+code, but it cannot read outside the checkout. Its agent file denies
+`external_directory`, `.env`, key and secret paths, and its process does not
+receive `GITHUB_TOKEN` or `GH_TOKEN`. The bot posts only validated output, with
+known secrets redacted and a size cap. Contribution control markers are removed
+from issue and comment text before prompting so a user cannot make the model
+echo a brief or approval marker.
 
 ## Approval command
 
@@ -91,8 +120,11 @@ The approval is rejected if:
 - the base commit is missing.
 
 The recorded approval contains the brief comment ID, SHA-256, approver, timestamp,
-and base commit. Implementation checks that the current brief still matches that
-record. A changed brief is not silently re-approved.
+base commit, and the original `/approve` comment ID. Implementation checks that
+the current brief still matches that record and re-reads the linked `/approve`
+comment to confirm it still exists, is unedited, names the same brief, and was
+posted by the recorded maintainer. A changed brief or approval comment is not
+silently re-approved.
 
 The approval does **not** authorize a merge. It authorizes one implementation run
 from that snapshot.

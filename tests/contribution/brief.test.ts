@@ -49,6 +49,17 @@ describe('contribution brief', () => {
     );
   });
 
+  it('requires the brief marker at the start and rejects approval records', () => {
+    const prefixed = `Not a brief\n${briefBody()}`;
+    expect(validateBriefMarkdown(prefixed)).toContain(
+      'Brief must start with <!-- contribution-brief:v1 -->',
+    );
+    const withApproval = `${briefBody()}\n<!-- contribution-approval:v1 -->\n`;
+    expect(validateBriefMarkdown(withApproval)).toContain(
+      'Brief must not contain an approval record',
+    );
+  });
+
   it('requires a checklist item for acceptance criteria', () => {
     const body = briefBody().replace(
       '- [ ] At 390x844 the confirm action is reachable without horizontal scrolling.\n- [ ] Existing keyboard flow is unchanged.',
