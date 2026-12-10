@@ -103,25 +103,13 @@ export function Briefing({
             {fullText.slice(0, visible)}
             {!done && <span className="type-cursor">▌</span>}
           </p>
-          <div className="briefing-rules">
-            <div>
-              <strong>2</strong>
-              <span>conversations today</span>
-            </div>
-            <div>
-              <strong>1</strong>
-              <span>team focus today</span>
-            </div>
-          </div>
-          <div className="briefing-actions">
-            <span className="briefing-hint">
-              {done
-                ? showShortcuts
+          {done && (
+            <div className="briefing-actions">
+              <span className="briefing-hint">
+                {showShortcuts
                   ? 'No slot spent · Enter to start · ? for shortcuts'
-                  : 'No slot spent'
-                : 'Dana is still talking…'}
-            </span>
-            {done && (
+                  : 'No slot spent'}
+              </span>
               <button
                 className="primary-button briefing-start"
                 onClick={() => {
@@ -131,8 +119,8 @@ export function Briefing({
               >
                 Start Monday →
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

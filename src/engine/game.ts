@@ -534,12 +534,6 @@ export function performAction(state: GameState, action: Action): GameState {
             response: typeof response === 'function' ? response(s) : response,
           };
         }),
-        foot:
-          s.slotsLeft > 0
-            ? `${s.slotsLeft} ${
-                s.slotsLeft === 1 ? 'conversation' : 'conversations'
-              } left today`
-            : 'No conversations left today',
       };
       s.pending = pending;
       s.phase = 'dialogue';
