@@ -300,7 +300,102 @@ const camera = await (async () => {
 })();
 await cameraContext.close();
 
-console.log(JSON.stringify({ errors, outcome, restart, camera }, null, 2));
+// Regression: a two-finger pinch on a touch layout zooms the follow camera,
+// while a single-finger drag leaves the zoom and pan alone. Run it in a touch
+// context so the scene selects the follow camera.
+const pinchContext = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+  deviceScaleFactor: 2,
+});
+const pinchPage = await pinchContext.newPage();
+pinchPage.on('console', (m) => {
+  if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+});
+pinchPage.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+
+const pinch = await (async () => {
+  await pinchPage.goto(`${baseUrl}/?seed=4242`, { waitUntil: 'load' });
+  await pinchPage.waitForFunction(() => Boolean(window.__tableStakes), {
+    timeout: 30000,
+  });
+  await pinchPage.waitForTimeout(400);
+
+  return pinchPage.evaluate(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const api = window.__tableStakes;
+    const canvas = document.querySelector('.office-canvas');
+    if (!api || !canvas) return { error: 'no touch scene' };
+    const rect = canvas.getBoundingClientRect();
+    const sceneBefore = api.scene();
+
+    const fire = (type, id, x, y) => {
+      canvas.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: id,
+          pointerType: 'touch',
+          isPrimary: id < 20,
+          clientX: x,
+          clientY: y,
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    };
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+
+    // One finger is a tap or drag, never a pinch.
+    fire('pointerdown', 1, cx - 20, cy);
+    fire('pointermove', 1, cx + 40, cy + 30);
+    fire('pointerup', 1, cx + 40, cy + 30);
+    await sleep(50);
+    const afterSingle = api.scene();
+
+    // Two fingers moving apart zoom in around their midpoint.
+    fire('pointerdown', 11, cx - 50, cy);
+    fire('pointerdown', 12, cx + 50, cy);
+    fire('pointermove', 11, cx - 100, cy);
+    fire('pointermove', 12, cx + 100, cy);
+    await sleep(50);
+    const duringPinch = api.scene();
+    fire('pointerup', 11, cx - 100, cy);
+    fire('pointerup', 12, cx + 100, cy);
+    await sleep(50);
+    const afterPinch = api.scene();
+
+    // A second gesture pinching back together restores the starting framing.
+    fire('pointerdown', 21, cx - 100, cy);
+    fire('pointerdown', 22, cx + 100, cy);
+    fire('pointermove', 21, cx - 10, cy);
+    fire('pointermove', 22, cx + 10, cy);
+    await sleep(50);
+    fire('pointerup', 21, cx - 10, cy);
+    fire('pointerup', 22, cx + 10, cy);
+    await sleep(50);
+    const afterPinchOut = api.scene();
+
+    return {
+      follow: sceneBefore?.follow,
+      singleZoom: afterSingle?.userZoom,
+      singleFocus: afterSingle?.userFocus,
+      pinching: duringPinch?.pinching,
+      pinchZoom: duringPinch?.userZoom,
+      pinchFocus: duringPinch?.userFocus,
+      releasedZoom: afterPinch?.userZoom,
+      resetZoom: afterPinchOut?.userZoom,
+      resetFocus: afterPinchOut?.userFocus,
+    };
+  });
+})();
+await pinchContext.close();
+
+console.log(
+  JSON.stringify({ errors, outcome, restart, camera, pinch }, null, 2),
+);
 await browser.close();
 
 if (!outcome.ended || !outcome.outcome) {
@@ -355,6 +450,38 @@ if (!camera.moved) {
 if (camera.outside > 0) {
   console.error(
     `Smoke test failed: the player left the stage frame on ${camera.outside} of ${camera.samples} frames while walking to the board.`,
+  );
+  process.exit(1);
+}
+if (pinch.error) {
+  console.error(`Smoke test failed: ${pinch.error}.`);
+  process.exit(1);
+}
+if (!pinch.follow) {
+  console.error(
+    'Smoke test failed: the touch smoke context did not use the follow camera.',
+  );
+  process.exit(1);
+}
+if (pinch.singleZoom !== 1 || pinch.singleFocus !== null) {
+  console.error(
+    'Smoke test failed: a single touch changed the scene zoom or pan.',
+  );
+  process.exit(1);
+}
+if (!pinch.pinching || pinch.pinchZoom <= 1 || !pinch.pinchFocus) {
+  console.error(
+    `Smoke test failed: a two-finger pinch did not zoom the follow camera (${pinch.pinchZoom}, ${pinch.pinching}).`,
+  );
+  process.exit(1);
+}
+if (pinch.releasedZoom !== pinch.pinchZoom) {
+  console.error('Smoke test failed: releasing a pinch changed the zoom.');
+  process.exit(1);
+}
+if (pinch.resetZoom !== 1 || pinch.resetFocus !== null) {
+  console.error(
+    'Smoke test failed: pinching back in did not restore the starting framing.',
   );
   process.exit(1);
 }
