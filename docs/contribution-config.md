@@ -39,7 +39,11 @@ CONTRIBUTION_MODEL_REVIEW=opencode/claude-sonnet-5-5
 # in which case add it as a secret with the same name.
 OPENCODE_CLIENT_ID=replace-with-opencode-client-id
 
+# Guest-triggered clarification rounds. Maintainer replies do not consume this.
 CONTRIBUTION_MAX_CLARIFY_ROUNDS=3
+# Safety cap for maintainer-triggered clarification rounds. A manual
+# clarification dispatch is not counted.
+CONTRIBUTION_MAX_MAINTAINER_CLARIFY_ROUNDS=20
 CONTRIBUTION_MAX_REVISION_ROUNDS=3
 # Implementation/revision agent budget in minutes. The job cap is 55 minutes.
 CONTRIBUTION_MAX_RUNTIME_MINUTES=45

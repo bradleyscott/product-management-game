@@ -80,6 +80,7 @@ export function dryRunConfig(
     models: {},
     limits: {
       maxClarifyRounds: 3,
+      maxMaintainerClarifyRounds: 20,
       maxRevisionRounds: 3,
       maxRuntimeMinutes: 5,
     },

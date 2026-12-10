@@ -35,6 +35,10 @@ export function readConfig(
     },
     limits: {
       maxClarifyRounds: integer(env.CONTRIBUTION_MAX_CLARIFY_ROUNDS, 3),
+      maxMaintainerClarifyRounds: integer(
+        env.CONTRIBUTION_MAX_MAINTAINER_CLARIFY_ROUNDS,
+        20,
+      ),
       maxRevisionRounds: integer(env.CONTRIBUTION_MAX_REVISION_ROUNDS, 3),
       maxRuntimeMinutes: integer(env.CONTRIBUTION_MAX_RUNTIME_MINUTES, 45),
     },

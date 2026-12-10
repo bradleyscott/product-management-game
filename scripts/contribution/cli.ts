@@ -95,7 +95,7 @@ async function main(): Promise<void> {
     case 'clarify': {
       const issueNumber = numberArg('issue');
       if (!issueNumber) throw new Error('--issue is required.');
-      const result = await clarifyIssue(deps, issueNumber);
+      const result = await clarifyIssue(deps, issueNumber, { manual: true });
       console.log(JSON.stringify(result));
       if (!result.ok) process.exitCode = 1;
       return;

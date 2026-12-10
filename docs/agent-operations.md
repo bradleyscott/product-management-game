@@ -60,6 +60,16 @@ worktree. They require credentials and a sandbox repository.
 Readiness and approval are separate. The clarification agent sets `ready`; only
 a maintainer can move the issue to `approved`.
 
+## Clarification round limits
+
+Clarification rounds are budgeted by who prompted them. Guest-triggered rounds
+are capped by `CONTRIBUTION_MAX_CLARIFY_ROUNDS` (default 3). A maintainer reply
+does not consume that guest budget and can continue the thread after the guest
+limit, but maintainer-triggered rounds have their own safety cap,
+`CONTRIBUTION_MAX_MAINTAINER_CLARIFY_ROUNDS` (default 20). A manual
+clarification dispatch bypasses both caps. This keeps the paid-run limit aimed
+at external issue threads without treating maintainer follow-up as guest churn.
+
 ## Approval command
 
 A maintainer comments on the issue:
@@ -212,8 +222,12 @@ Repository variables:
 - `CONTRIBUTION_MODEL_*` — model IDs.
 - `OPENCODE_CLIENT_ID` — OIDC client ID; use a variable unless OpenCode says it
   is sensitive, then add it as a secret with the same name.
-- `CONTRIBUTION_MAX_CLARIFY_ROUNDS`, `CONTRIBUTION_MAX_REVISION_ROUNDS`,
-  `CONTRIBUTION_MAX_RUNTIME_MINUTES`.
+- `CONTRIBUTION_MAX_CLARIFY_ROUNDS` — guest-triggered clarification rounds
+  (default 3). Maintainer replies do not consume this budget.
+- `CONTRIBUTION_MAX_MAINTAINER_CLARIFY_ROUNDS` — maintainer-triggered
+  clarification rounds (default 20). A manual clarification dispatch is not
+  counted.
+- `CONTRIBUTION_MAX_REVISION_ROUNDS`, `CONTRIBUTION_MAX_RUNTIME_MINUTES`.
 
 GitHub credentials are unavoidable. The workflow uses two private GitHub Apps:
 
@@ -267,6 +281,7 @@ The contribution tests cover:
 - state transitions, no implementation without approval, invalidation, and no
   merge action;
 - event routing, bot-loop suppression, review routing, and manual dispatch;
+- guest/maintainer clarification round accounting and the maintainer safety cap;
 - mocked API orchestration, idempotent dry-run clarification, trusted approval
   records, changed-brief rejection, and dry-run implementation/revision;
 - prompt fencing and absence of hardcoded model IDs.

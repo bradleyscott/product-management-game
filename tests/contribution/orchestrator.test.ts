@@ -324,6 +324,180 @@ describe('contribution orchestration', () => {
     );
   });
 
+  it('does not repeat the clarification limit notice', async () => {
+    const client = new FakeGitHubClient();
+    client.setIssue({ number: 1, title: 'Issue', body: 'Body' });
+    client.addComment(1, 'question', 'submitter', 'User');
+    client.addComment(1, 'question', 'github-actions[bot]', 'Bot');
+    client.addComment(1, 'question again', 'submitter', 'User');
+    client.addComment(1, 'question again', 'github-actions[bot]', 'Bot');
+    const config = dryRunConfig({
+      limits: {
+        maxClarifyRounds: 1,
+        maxMaintainerClarifyRounds: 20,
+        maxRevisionRounds: 1,
+        maxRuntimeMinutes: 5,
+      },
+    });
+    const deps = { client, config, runner: new DryRunAgentRunner() };
+    const first = await clarifyIssue(deps, 1);
+    expect(first.message).toMatch(/limit reached/);
+    expect(client.postedComments).toHaveLength(1);
+    expect(client.labels.get(1)).toContain('contribution:blocked');
+    const second = await clarifyIssue(deps, 1);
+    expect(second.message).toMatch(/blocked/);
+    expect(client.postedComments).toHaveLength(1);
+  });
+
+  it('lets a maintainer continue after the guest limit', async () => {
+    const client = new FakeGitHubClient();
+    client.setIssue({ number: 1, title: 'Issue', body: 'Body' });
+    client.setPermission('maintainer', 'write');
+    client.addComment(1, 'question', 'submitter', 'User');
+    client.addComment(1, 'question', 'github-actions[bot]', 'Bot');
+    client.addComment(1, 'question again', 'submitter', 'User');
+    client.addComment(1, 'question again', 'github-actions[bot]', 'Bot');
+    const config = dryRunConfig({
+      limits: {
+        maxClarifyRounds: 1,
+        maxMaintainerClarifyRounds: 20,
+        maxRevisionRounds: 1,
+        maxRuntimeMinutes: 5,
+      },
+    });
+    const deps = { client, config, runner: new DryRunAgentRunner() };
+    await clarifyIssue(deps, 1);
+    expect(client.labels.get(1)).toContain('contribution:blocked');
+
+    client.addComment(1, 'A maintainer follow-up', 'maintainer', 'User');
+    const result = await clarifyIssue(deps, 1, { login: 'maintainer' });
+    expect(result.ok).toBe(true);
+    expect(result.message).toMatch(/Dry-run/);
+    expect(client.labels.get(1)).toContain('contribution:clarifying');
+    expect(client.labels.get(1)).not.toContain('contribution:blocked');
+  });
+
+  it('passes a maintainer event sender through to clarification', async () => {
+    const client = new FakeGitHubClient();
+    client.setIssue({ number: 1, title: 'Issue', body: 'Body' });
+    client.setPermission('maintainer', 'write');
+    client.addComment(1, 'question', 'submitter', 'User');
+    client.addComment(1, 'answer', 'github-actions[bot]', 'Bot');
+    client.addComment(1, 'question again', 'submitter', 'User');
+    client.addComment(1, 'answer again', 'github-actions[bot]', 'Bot');
+    const maintainerComment = client.addComment(
+      1,
+      'Maintainer follow-up',
+      'maintainer',
+      'User',
+    );
+    const config = dryRunConfig({
+      limits: {
+        maxClarifyRounds: 1,
+        maxMaintainerClarifyRounds: 20,
+        maxRevisionRounds: 1,
+        maxRuntimeMinutes: 5,
+      },
+    });
+    const deps = { client, config, runner: new DryRunAgentRunner() };
+    await clarifyIssue(deps, 1);
+    expect(client.labels.get(1)).toContain('contribution:blocked');
+
+    const result = await runEvent(deps, {
+      eventName: 'issue_comment',
+      action: 'created',
+      sender: { login: 'maintainer', type: 'User' },
+      issue: { number: 1 },
+      comment: {
+        id: maintainerComment.id,
+        body: maintainerComment.body,
+        user: maintainerComment.user,
+      },
+    });
+    expect(result.ok).toBe(true);
+    expect(result.message).toMatch(/Dry-run/);
+    expect(client.labels.get(1)).not.toContain('contribution:blocked');
+  });
+
+  it('does not charge maintainer replies against the guest limit', async () => {
+    const client = new FakeGitHubClient();
+    client.setIssue({ number: 1, title: 'Issue', body: 'Body' });
+    client.setPermission('maintainer', 'write');
+    client.addComment(1, 'guest question', 'submitter', 'User');
+    client.addComment(1, 'guest answer', 'github-actions[bot]', 'Bot');
+    client.addComment(1, 'maintainer follow-up', 'maintainer', 'User');
+    client.addComment(1, 'maintainer answer', 'github-actions[bot]', 'Bot');
+    client.addComment(1, 'another guest question', 'submitter', 'User');
+    const config = dryRunConfig({
+      limits: {
+        maxClarifyRounds: 2,
+        maxMaintainerClarifyRounds: 20,
+        maxRevisionRounds: 1,
+        maxRuntimeMinutes: 5,
+      },
+    });
+    const result = await clarifyIssue(
+      { client, config, runner: new DryRunAgentRunner() },
+      1,
+      { login: 'submitter' },
+    );
+    expect(result.ok).toBe(true);
+    expect(result.message).toMatch(/Dry-run/);
+    expect(client.labels.get(1)).not.toContain('contribution:blocked');
+  });
+
+  it('caps maintainer clarification rounds and does not repeat the notice', async () => {
+    const client = new FakeGitHubClient();
+    client.setIssue({ number: 1, title: 'Issue', body: 'Body' });
+    client.setPermission('maintainer', 'write');
+    client.addComment(1, 'maintainer question', 'maintainer', 'User');
+    client.addComment(1, 'answer', 'github-actions[bot]', 'Bot');
+    client.addComment(1, 'another maintainer question', 'maintainer', 'User');
+    const config = dryRunConfig({
+      limits: {
+        maxClarifyRounds: 3,
+        maxMaintainerClarifyRounds: 1,
+        maxRevisionRounds: 1,
+        maxRuntimeMinutes: 5,
+      },
+    });
+    const deps = { client, config, runner: new DryRunAgentRunner() };
+    const first = await clarifyIssue(deps, 1, { login: 'maintainer' });
+    expect(first.message).toMatch(/Maintainer clarification round limit/);
+    expect(client.postedComments).toHaveLength(1);
+    expect(client.labels.get(1)).toContain('contribution:blocked');
+
+    client.addComment(1, 'one more maintainer question', 'maintainer', 'User');
+    const second = await clarifyIssue(deps, 1, { login: 'maintainer' });
+    expect(second.message).toMatch(/Maintainer clarification round limit/);
+    expect(client.postedComments).toHaveLength(1);
+  });
+
+  it('lets a manual dispatch continue past the maintainer cap', async () => {
+    const client = new FakeGitHubClient();
+    client.setIssue({ number: 1, title: 'Issue', body: 'Body' });
+    client.setPermission('maintainer', 'write');
+    client.addComment(1, 'maintainer question', 'maintainer', 'User');
+    client.addComment(1, 'answer', 'github-actions[bot]', 'Bot');
+    client.addComment(1, 'another maintainer question', 'maintainer', 'User');
+    const config = dryRunConfig({
+      limits: {
+        maxClarifyRounds: 3,
+        maxMaintainerClarifyRounds: 1,
+        maxRevisionRounds: 1,
+        maxRuntimeMinutes: 5,
+      },
+    });
+    const result = await clarifyIssue(
+      { client, config, runner: new DryRunAgentRunner() },
+      1,
+      { login: 'maintainer', manual: true },
+    );
+    expect(result.ok).toBe(true);
+    expect(result.message).toMatch(/Dry-run/);
+    expect(client.labels.get(1)).toContain('contribution:clarifying');
+  });
+
   it('routes events and ignores bot loops', async () => {
     const client = new FakeGitHubClient();
     client.setIssue({ number: 1, title: 'Issue', body: 'Body' });

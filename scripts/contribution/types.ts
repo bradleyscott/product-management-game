@@ -142,6 +142,7 @@ export interface ContributionConfig {
   };
   limits: {
     maxClarifyRounds: number;
+    maxMaintainerClarifyRounds: number;
     maxRevisionRounds: number;
     maxRuntimeMinutes: number;
   };
