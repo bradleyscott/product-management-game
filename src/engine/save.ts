@@ -45,6 +45,11 @@ export function loadGame(): GameState | null {
     ) {
       return null;
     }
+    // Older saves predate the notebook. Object key order preserves the order
+    // facts were learned in practice, so it is a safe fallback.
+    if (!Array.isArray(s.factsLearned)) {
+      s.factsLearned = Object.keys(s.facts);
+    }
     return s;
   } catch {
     return null;

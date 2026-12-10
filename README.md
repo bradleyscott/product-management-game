@@ -90,22 +90,22 @@ what the next conversation is.
 The office is walkable, but the decisions are explicit. The desk calendar is
 the source of truth; walking is how you execute the plan.
 
-| Input                | Action                                          |
-| -------------------- | ----------------------------------------------- |
-| **W A S D / click**  | Walk the office                                 |
-| **Mouse wheel**      | Zoom the office scene (pointer over the office) |
-| **Two-finger pinch** | Zoom the office scene (touch)                   |
-| **E**                | Talk, say hi, or open the calendar at your desk |
-| Click / tap a person | Talk or say hi                                  |
-| **1–5**              | Add someone while the calendar is open          |
-| **1–5**              | Choose a dialogue option or work card           |
-| **↑ / ↓**            | Move focus in a list                            |
-| **Enter**            | Open, book or confirm                           |
-| **Space**            | Continue or skip a transition                   |
-| **Esc**              | Close the calendar, go back, or leave           |
-| **C**                | Commit the team on the work screen              |
-| **M**                | Mute or unmute all sound                        |
-| **?**                | Shortcut help                                   |
+| Input                 | Action                                          |
+| --------------------- | ----------------------------------------------- |
+| **W A S D / click**   | Walk the office                                 |
+| **Mouse wheel**       | Zoom the office scene (pointer over the office) |
+| **E**                 | Talk, say hi, or open the desk menu             |
+| Click / tap a person  | Talk or say hi                                  |
+| Click / tap your desk | Open the desk menu (calendar or notebook)       |
+| **1–5**               | Add someone while the calendar is open          |
+| **1–5**               | Choose a dialogue option or work card           |
+| **↑ / ↓**             | Move focus in a list                            |
+| **Enter**             | Open, book or confirm                           |
+| **Space**             | Continue or skip a transition                   |
+| **Esc**               | Close the calendar, go back, or leave           |
+| **C**                 | Commit the team on the work screen              |
+| **M**                 | Mute or unmute all sound                        |
+| **?**                 | Shortcut help                                   |
 
 Shortcuts are shown on desktop and hidden on touch. A physical keyboard on a
 tablet switches them on after the first keypress. Committing the team always
@@ -116,12 +116,6 @@ On desktop, scroll over the office to zoom the scene in or out around the
 cursor. Scrolling elsewhere keeps its normal page meaning, and Ctrl+wheel keeps
 browser zoom. The scene zoom is temporary: it returns to the wide shot when you
 move, choose an action, or the game moves the camera to a person or the board.
-
-On a touch screen, pinch two fingers on the office to zoom in or out around the
-midpoint between them. It uses the same zoom range and reset rules as the
-desktop wheel. The office captures the pinch, so the browser's page pinch zoom
-does not run over the scene; the HUD and the sheets keep their normal browser
-behaviour. A single finger still taps to walk and does not pan the zoomed view.
 
 On desktop, the office stays in a framed stage on the left. The compact plan
 sits on the right; opening the calendar or the board fills that column while
@@ -180,9 +174,13 @@ Tom, the designer, is deferred for this sprint.
 - **A walkable office** with five characters plus Dana in the meeting nook.
   After Dana’s brief, the desk calendar books two conversations from the whole
   team. Booked characters are highlighted in scheduled order; everyone else
-  gives free office chat. The auto-walk from a plan row is still available,
-  and the office can be explored with WASD, click or tap.
+  gives free office chat. The desk menu opens the calendar or the notebook.
+  The auto-walk from a plan row is still available, and the office can be
+  explored with WASD, click or tap.
 - **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open question are shown. The question is the same one the calendar offers for that person; an unanswered question flags that person on tomorrow’s calendar. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
+- **A desk notebook** that keeps the opening CEO brief, every fact learned in
+  the order you learned it, and the current open questions for the attempt. It
+  is read-only and resets when you play again.
 - **Synthetic demo data** and a **legal review** path; the AI predictor can be
   built as a demo-quality model or left as a roadmap item.
 - **Demo outcomes earned by choices**: the fix, the front desk story, the buyer’s real

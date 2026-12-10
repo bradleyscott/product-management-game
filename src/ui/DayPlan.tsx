@@ -93,7 +93,8 @@ export function DayPlan({
                 Open today’s conversations →
               </button>
               <p className="day-plan-hint">
-                The desk is the calendar. Everyone else is office chat.
+                Your desk holds the calendar and your notebook. Everyone else is
+                office chat.
               </p>
             </>
           ) : (

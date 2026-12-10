@@ -4,11 +4,13 @@ import {
   getBookableActors,
   getDayRequests,
   getNextBooked,
+  getNotebookData,
+  getOpenQuestions,
   getOpenWorkQuestionsForActor,
   getWorkOptions,
   performAction,
 } from '../src/engine/game';
-import { PERSON_ORDER } from '../src/engine/content';
+import { FACT_INFO, PERSON_ORDER } from '../src/engine/content';
 import { computeOutcome } from '../src/engine/score';
 import type { Action, ActorId, GameState } from '../src/engine/types';
 
@@ -476,5 +478,60 @@ describe('work cards', () => {
     }).some((o) => o.id === 'predictor-spike');
     expect(before).toBe(true);
     expect(after).toBe(false);
+  });
+});
+
+describe('desk notebook', () => {
+  it('starts empty and shows the current unknown questions', () => {
+    const s = base();
+    expect(s.factsLearned).toEqual([]);
+    const notebook = getNotebookData(s);
+    expect(notebook.facts).toEqual([]);
+    expect(notebook.openQuestions.length).toBeGreaterThan(0);
+    expect(notebook.openQuestions.some((q) => q.actor === 'nadia')).toBe(true);
+  });
+
+  it('keeps learned facts in the order they were learned', () => {
+    let s = say(base(), 'nadia', 0);
+    s = say(s, 'priya', 0);
+    expect(s.factsLearned.slice(0, 2)).toEqual(['host_pain', 'eng_estimates']);
+    expect(getNotebookData(s).facts.map((fact) => fact.id)).toEqual(
+      s.factsLearned,
+    );
+  });
+
+  it('uses the same fact copy as the end-of-day brief data', () => {
+    const s = say(base(), 'nadia', 0);
+    const [fact] = getNotebookData(s).facts;
+    const info = FACT_INFO[fact.id];
+    expect(info).toBeTruthy();
+    expect(fact.title).toBe(info.title);
+    expect(fact.body).toBe(info.body);
+    expect(s.dayFacts).toContain(fact.id);
+  });
+
+  it('removes an open question once its fact is learned', () => {
+    let s = say(base(), 'nadia', 0);
+    expect(
+      getNotebookData(s).openQuestions.some((q) => q.actor === 'nadia'),
+    ).toBe(true);
+    s = say(s, 'nadia', 0);
+    expect(
+      getNotebookData(s).openQuestions.some((q) => q.actor === 'nadia'),
+    ).toBe(false);
+  });
+
+  it('matches the end-of-day open-question source', () => {
+    const s = base();
+    const notebook = getNotebookData(s);
+    expect(notebook.openQuestions).toEqual(getOpenQuestions(s).slice(0, 5));
+  });
+
+  it('resets the notebook when the player starts again', () => {
+    const s = say(base(), 'nadia', 0);
+    const restarted = performAction(s, { type: 'restart', seed: 99 } as Action);
+    expect(restarted.factsLearned).toEqual([]);
+    expect(restarted.facts).toEqual({});
+    expect(getNotebookData(restarted).facts).toEqual([]);
   });
 });

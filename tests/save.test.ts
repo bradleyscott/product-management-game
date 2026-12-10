@@ -39,6 +39,14 @@ describe('save game', () => {
     expect(loadGame()).toEqual(state);
   });
 
+  it('rebuilds notebook order for saves from before the notebook', () => {
+    const state = createGame(42);
+    state.facts = { eng_estimates: true, host_pain: true };
+    delete (state as { factsLearned?: string[] }).factsLearned;
+    store.set('table-stakes.restaurant.v5', savedPayload(state));
+    expect(loadGame()?.factsLearned).toEqual(['eng_estimates', 'host_pain']);
+  });
+
   it('rejects a save from another version', () => {
     const state = createGame(42);
     store.set(

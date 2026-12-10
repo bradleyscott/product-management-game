@@ -43,7 +43,7 @@ export type Ambience = 'morning' | 'day' | 'sunset' | 'night' | 'sunrise';
 export interface SceneCallbacks {
   onTalk: (actor: ActorId) => void;
   onBoard: () => void;
-  onNotebook: () => void;
+  onDesk: () => void;
   onCoffee: () => void;
   onPrompt: (text: string | null) => void;
 }
@@ -812,7 +812,7 @@ export class OfficeScene {
   private deskLabel!: HTMLDivElement;
   private deskRing: THREE.Mesh | null = null;
   private deskRingMat: THREE.MeshBasicMaterial | null = null;
-  private deskFocus: 'off' | 'schedule' | 'edit' = 'off';
+  private deskFocus: 'off' | 'schedule' | 'edit' | 'desk' = 'off';
   private stateSnapshot: GameState | null = null;
   private keys = new Set<string>();
   private target: THREE.Vector3 | null = null;
@@ -2067,11 +2067,69 @@ export class OfficeScene {
     this.scene.add(hit);
     this.interactive.push(hit);
 
-    // The player's laptop and day planner at their desk.
-    this.scene.add(box(0.36, 0.02, 0.46, '#f1e9dc', -6.42, 0.86, -4.02));
-    this.scene.add(box(0.22, 0.012, 0.018, '#8a6a4c', -6.42, 0.875, -4.13));
-    this.scene.add(box(0.22, 0.012, 0.018, '#8a6a4c', -6.42, 0.875, -4.05));
-    this.scene.add(box(0.22, 0.012, 0.018, '#8a6a4c', -6.42, 0.875, -3.97));
+    // The player's laptop, day calendar and notebook.
+    const calendarTexture = canvasTexture(320, 230, (ctx) => {
+      ctx.fillStyle = '#f8f3e8';
+      ctx.fillRect(0, 0, 320, 230);
+      ctx.fillStyle = '#2f7d6b';
+      ctx.fillRect(0, 0, 320, 48);
+      ctx.fillStyle = '#f6f1e6';
+      ctx.font = '700 22px Fredoka, Nunito, sans-serif';
+      ctx.fillText('MONDAY', 18, 33);
+      ctx.textAlign = 'right';
+      ctx.font = '700 12px Fredoka, Nunito, sans-serif';
+      ctx.fillText('DAY 1', 300, 31);
+      ctx.textAlign = 'left';
+
+      ctx.strokeStyle = 'rgba(74, 56, 38, 0.2)';
+      ctx.lineWidth = 1;
+      for (const x of [80, 160, 240]) {
+        ctx.beginPath();
+        ctx.moveTo(x, 48);
+        ctx.lineTo(x, 230);
+        ctx.stroke();
+      }
+      for (const y of [90, 132, 174, 216]) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(320, y);
+        ctx.stroke();
+      }
+
+      const blocks: [number, number, number, number, string][] = [
+        [10, 58, 58, 26, '#ffcf6a'],
+        [82, 58, 58, 26, '#8fe0d0'],
+        [10, 100, 58, 26, '#b8a6ff'],
+        [82, 100, 58, 26, '#ff92a3'],
+        [164, 142, 58, 26, '#a6e38a'],
+        [246, 184, 58, 26, '#ffcf6a'],
+      ];
+      for (const [x, y, w, h, fill] of blocks) {
+        ctx.fillStyle = fill;
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = 'rgba(43, 34, 14, 0.24)';
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+      }
+    });
+    const calendar = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.36, 0.26),
+      new THREE.MeshStandardMaterial({ map: calendarTexture, roughness: 0.95 }),
+    );
+    calendar.rotation.x = -Math.PI / 2;
+    calendar.position.set(-6.55, 0.816, -4.18);
+    calendar.castShadow = true;
+    calendar.receiveShadow = true;
+    this.scene.add(calendar);
+
+    const notebook = new THREE.Group();
+    notebook.add(box(0.3, 0.035, 0.22, '#efe5d2', 0, 0, 0));
+    notebook.add(box(0.31, 0.018, 0.23, '#2f574f', 0, 0.026, 0));
+    notebook.add(box(0.12, 0.004, 0.07, '#f6f1e6', -0.04, 0.037, 0));
+    notebook.add(box(0.018, 0.004, 0.08, '#ff92a3', 0.13, 0.038, 0));
+    notebook.position.set(-5.5, 0.828, -4.18);
+    notebook.rotation.y = -0.12;
+    this.scene.add(notebook);
+
     this.scene.add(box(0.6, 0.03, 0.42, '#3a4046', -6, 0.84, -4.25));
     const lid = box(0.6, 0.4, 0.03, '#3a4046', -6, 1.03, -4.46);
     lid.rotation.x = -0.18;
@@ -2907,7 +2965,7 @@ export class OfficeScene {
     } else if (this.nearby.kind === 'coffee') {
       this.callbacks.onCoffee();
     } else if (this.nearby.kind === 'desk') {
-      this.callbacks.onNotebook();
+      this.callbacks.onDesk();
     }
   }
 
@@ -2960,8 +3018,8 @@ export class OfficeScene {
         : 'E · Dana is waiting at the meeting nook';
     }
     return touch
-      ? 'Tap your desk to open today’s conversations'
-      : 'E · Open today’s conversations';
+      ? 'Tap your desk for calendar or notebook'
+      : 'E · Open your desk';
   }
 
   private updateNearby() {
@@ -3086,7 +3144,7 @@ export class OfficeScene {
             if (action.kind === 'talk') this.callbacks.onTalk(action.actor);
             else if (action.kind === 'board') this.callbacks.onBoard();
             else if (action.kind === 'coffee') this.callbacks.onCoffee();
-            else this.callbacks.onNotebook();
+            else this.callbacks.onDesk();
           }
         } else {
           const speed = this.interlude ? (this.follow ? 4.2 : 6.0) : 3.9;
@@ -3207,8 +3265,14 @@ export class OfficeScene {
       const scale = 1 + Math.sin(this.clock.elapsedTime * 3.2) * 0.06;
       this.boardFloorRing.scale.set(scale, scale, 1);
     }
-    if (this.deskFocus === 'schedule' && this.deskRing && this.deskRingMat) {
-      const pulse = 0.42 + Math.sin(this.clock.elapsedTime * 3.4) * 0.2;
+    if (
+      (this.deskFocus === 'schedule' || this.deskFocus === 'desk') &&
+      this.deskRing &&
+      this.deskRingMat
+    ) {
+      const base = this.deskFocus === 'desk' ? 0.32 : 0.42;
+      const swing = this.deskFocus === 'desk' ? 0.12 : 0.2;
+      const pulse = base + Math.sin(this.clock.elapsedTime * 3.4) * swing;
       this.deskRingMat.opacity = pulse;
       const scale = 1 + Math.sin(this.clock.elapsedTime * 3.4) * 0.06;
       this.deskRing.scale.set(scale, scale, 1);
@@ -3424,7 +3488,7 @@ export class OfficeScene {
           ? 'schedule'
           : canEdit
             ? 'edit'
-            : 'off'
+            : 'desk'
         : 'off',
     );
 
@@ -3545,7 +3609,7 @@ export class OfficeScene {
     if (this.paused) this.renderOnce();
   }
 
-  setDeskFocus(mode: 'off' | 'schedule' | 'edit') {
+  setDeskFocus(mode: 'off' | 'schedule' | 'edit' | 'desk') {
     if (this.deskFocus === mode) return;
     this.deskFocus = mode;
     if (this.deskLabel) {
@@ -3556,13 +3620,15 @@ export class OfficeScene {
           : mode === 'edit'
             ? 'YOUR DESK · EDIT'
             : 'YOUR DESK';
-      this.deskLabel.dataset.focus = mode === 'schedule' ? 'true' : 'false';
+      this.deskLabel.dataset.focus =
+        mode === 'schedule' || mode === 'desk' ? 'true' : 'false';
       this.deskLabel.dataset.edit = mode === 'edit' ? 'true' : 'false';
     }
     if (this.deskRing) this.deskRing.visible = mode !== 'off';
     if (this.deskRingMat) {
       this.deskRingMat.color.set(mode === 'edit' ? '#8fe0cb' : '#ffcf6a');
-      this.deskRingMat.opacity = mode === 'schedule' ? 0.5 : 0.22;
+      this.deskRingMat.opacity =
+        mode === 'schedule' ? 0.5 : mode === 'desk' ? 0.4 : 0.22;
     }
     this.renderer.shadowMap.needsUpdate = true;
     if (this.paused) this.renderOnce();

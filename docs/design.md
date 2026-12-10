@@ -221,10 +221,13 @@ source of differentiation.
 ### Guidance without a railroad
 
 The first build gave every available character the same exclamation mark. That
-was true to an office and useless to a new player. The slice now uses a **desk
-calendar** as the choice surface:
+was true to an office and useless to a new player. The slice now uses the **desk
+menu** as the desk surface:
 
 - after Dana's brief, the desk is the only highlighted thing in the office;
+- the desk menu has two actions: **Calendar** for booking conversations and
+  **Notebook** for re-reading the opening CEO brief, the facts learned so far
+  in order, and the current open questions;
 - the calendar lists the whole team every day, with the people who asked for
   time marked but no one excluded;
 - booking people lights exactly those people on the floor, in scheduled

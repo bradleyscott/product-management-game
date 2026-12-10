@@ -23,6 +23,8 @@ import { CompanyBrief } from './ui/CompanyBrief';
 import { Response } from './ui/Response';
 import { DayCalendar } from './ui/DayCalendar';
 import { DayPlan } from './ui/DayPlan';
+import { DeskMenu } from './ui/DeskMenu';
+import { Notebook } from './ui/Notebook';
 import { Dialogue } from './ui/Dialogue';
 import { Debrief } from './ui/Debrief';
 import { WorkCommitment } from './ui/WorkCommitment';
@@ -142,6 +144,8 @@ export default function App() {
   >(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [deskMenuOpen, setDeskMenuOpen] = useState(false);
+  const [notebookOpen, setNotebookOpen] = useState(false);
   const [promptText, setPromptText] = useState<string | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextToastId = useRef(1);
@@ -230,7 +234,7 @@ export default function App() {
     const office = new OfficeScene(sceneHost.current, {
       onTalk: (actor) => sceneApi.current?.onTalk(actor),
       onBoard: () => sceneApi.current?.onBoard(),
-      onNotebook: () => sceneApi.current?.onDesk(),
+      onDesk: () => sceneApi.current?.onDesk(),
       onCoffee: () => sceneApi.current?.onCoffee(),
       onPrompt: (text) => sceneApi.current?.onPrompt(text),
     });
@@ -260,14 +264,22 @@ export default function App() {
     });
   }, [state.playerAvatar]);
 
-  const scenePaused = (state.phase !== 'hub' && !interlude) || calendarOpen;
+  const scenePaused =
+    (state.phase !== 'hub' && !interlude) ||
+    calendarOpen ||
+    deskMenuOpen ||
+    notebookOpen;
 
   useEffect(() => {
     officeRef.current?.setPaused(scenePaused);
   }, [scenePaused]);
 
   useEffect(() => {
-    if (state.phase !== 'hub') setCalendarOpen(false);
+    if (state.phase !== 'hub') {
+      setCalendarOpen(false);
+      setDeskMenuOpen(false);
+      setNotebookOpen(false);
+    }
   }, [state.phase]);
 
   useEffect(() => {
@@ -597,6 +609,8 @@ export default function App() {
       );
       return;
     }
+    setDeskMenuOpen(false);
+    setNotebookOpen(false);
     beginInterlude('desk', 'Heading to your desk…', () =>
       setCalendarOpen(true),
     );
@@ -609,6 +623,14 @@ export default function App() {
       showToast('Dana is waiting for you at the meeting nook.', 'story');
       return;
     }
+    setCalendarOpen(false);
+    setNotebookOpen(false);
+    setDeskMenuOpen(true);
+  }, [showToast]);
+
+  const openCalendarFromDesk = useCallback(() => {
+    const s = stateRef.current;
+    setDeskMenuOpen(false);
     if (s.slotsLeft <= 0) {
       showToast(
         s.day === 3
@@ -620,6 +642,18 @@ export default function App() {
     }
     setCalendarOpen(true);
   }, [showToast]);
+
+  const openNotebook = useCallback(() => {
+    const s = stateRef.current;
+    if (s.phase !== 'hub' || !s.danaBriefed) return;
+    setDeskMenuOpen(false);
+    setCalendarOpen(false);
+    setNotebookOpen(true);
+  }, []);
+
+  const closeNotebook = useCallback(() => {
+    setNotebookOpen(false);
+  }, []);
 
   const handleBoard = useCallback(() => {
     const s = stateRef.current;
@@ -707,6 +741,9 @@ export default function App() {
     clearTimers();
     const seed = randomSeed();
     officeRef.current?.resetRun();
+    setCalendarOpen(false);
+    setDeskMenuOpen(false);
+    setNotebookOpen(false);
     dispatch({ type: 'restart', seed });
     const url = new URL(window.location.href);
     url.searchParams.set('seed', String(seed));
@@ -797,6 +834,25 @@ export default function App() {
             onGoToDemo={goToDemo}
           />
         )}
+
+        {showOverlay &&
+          state.phase === 'hub' &&
+          !calendarOpen &&
+          deskMenuOpen &&
+          !notebookOpen && (
+            <DeskMenu
+              state={state}
+              showShortcuts={showShortcuts}
+              onCalendar={openCalendarFromDesk}
+              onNotebook={openNotebook}
+              onClose={() => setDeskMenuOpen(false)}
+            />
+          )}
+
+        {showOverlay &&
+          state.phase === 'hub' &&
+          !calendarOpen &&
+          notebookOpen && <Notebook state={state} onClose={closeNotebook} />}
 
         {showOverlay && state.phase === 'dialogue' && state.pending && (
           <Dialogue
