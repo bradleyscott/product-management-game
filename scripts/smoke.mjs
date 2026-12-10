@@ -159,6 +159,32 @@ if (process.env.SMOKE_SCREENSHOT) {
     fullPage: false,
   });
 }
+// Regression: "Play again" must clear the demo party and restore the office
+// to its fresh-run state without a refresh.
+const restart = await page.evaluate(async () => {
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const api = window.__tableStakes;
+  if (!api) return { error: 'no dev hook' };
+  const before = api.state;
+  const playAgain = [...document.querySelectorAll('button')].find(
+    (button) => button.textContent?.trim() === 'Play again',
+  );
+  if (!playAgain) return { error: 'Play again button is missing' };
+  playAgain.click();
+  await sleep(300);
+  const scene = api.scene();
+  return {
+    beforeSeed: before.seed,
+    phase: api.state.phase,
+    ended: api.state.ended,
+    demoGather: scene?.demoGather,
+    guests: scene?.guests,
+    npcs: scene?.npcs.map((npc) => ({
+      actor: npc.actor,
+      ...npc.pos,
+    })),
+  };
+});
 // Regression: the desktop stage camera must follow a scripted walk instead of
 // holding on the previous focus. Walk from a final debrief to the board and
 // keep the player inside the framed canvas the whole way. Run it in a fresh
@@ -274,7 +300,7 @@ const camera = await (async () => {
 })();
 await cameraContext.close();
 
-console.log(JSON.stringify({ errors, outcome, camera }, null, 2));
+console.log(JSON.stringify({ errors, outcome, restart, camera }, null, 2));
 await browser.close();
 
 if (!outcome.ended || !outcome.outcome) {
@@ -331,6 +357,74 @@ if (camera.outside > 0) {
     `Smoke test failed: the player left the stage frame on ${camera.outside} of ${camera.samples} frames while walking to the board.`,
   );
   process.exit(1);
+}
+const staffSpawns = {
+  nadia: [4.4, 1.0],
+  priya: [-1.2, -2.0],
+  iris: [1.2, -2.0],
+  marcus: [5.0, -2.0],
+  ruth: [2.6, 5.35],
+  dana: [5.5, 5.35],
+};
+const guestSpawns = {
+  'ops-director': [2.2, 1.1],
+  'flagship-gm': [7.9, 2.8],
+};
+if (restart.error) {
+  console.error(`Smoke test failed: ${restart.error}.`);
+  process.exit(1);
+}
+if (restart.phase !== 'character' || restart.ended) {
+  console.error(
+    `Smoke test failed: Play again did not start a fresh game (${restart.phase}, ended=${restart.ended}).`,
+  );
+  process.exit(1);
+}
+if (restart.demoGather) {
+  console.error('Smoke test failed: demo gather state survived Play again.');
+  process.exit(1);
+}
+if (
+  !Array.isArray(restart.guests) ||
+  JSON.stringify(restart.guests.map((guest) => guest.id)) !==
+    JSON.stringify(Object.keys(guestSpawns))
+) {
+  console.error(
+    'Smoke test failed: the visitors are not in fresh-run order after Play again.',
+  );
+  process.exit(1);
+}
+for (const guest of restart.guests) {
+  const spawn = guestSpawns[guest.id];
+  if (!spawn) {
+    console.error(`Smoke test failed: unknown visitor ${guest.id}.`);
+    process.exit(1);
+  }
+  if (guest.visible || guest.labelVisible || guest.walking) {
+    console.error(
+      `Smoke test failed: ${guest.id} is still present after Play again.`,
+    );
+    process.exit(1);
+  }
+  if (Math.hypot(guest.pos.x - spawn[0], guest.pos.z - spawn[1]) > 0.01) {
+    console.error(
+      `Smoke test failed: ${guest.id} was not returned to its entry point.`,
+    );
+    process.exit(1);
+  }
+}
+for (const [actor, spawn] of Object.entries(staffSpawns)) {
+  const npc = restart.npcs?.find((entry) => entry.actor === actor);
+  if (!npc) {
+    console.error(`Smoke test failed: staff member ${actor} is missing.`);
+    process.exit(1);
+  }
+  if (Math.hypot(npc.x - spawn[0], npc.z - spawn[1]) > 0.01) {
+    console.error(
+      `Smoke test failed: ${actor} was not returned to a fresh-run position.`,
+    );
+    process.exit(1);
+  }
 }
 console.log(
   `Smoke test passed: ${outcome.outcome.archetype} · grade ${outcome.outcome.grade}`,

@@ -316,7 +316,8 @@ available; Hear them out commits the hour. Once the real conversation is open,
 the top-right **Leave for now** is still there, but the hour stays spent.
 On touch: tap the floor to move, tap people or objects to interact, and use the
 Board/Notebook buttons. Add `?seed=12345` to the URL to replay a specific week.
-"Play again" generates a new seed. Progress autosaves locally after every
+"Play again" generates a new seed and resets the office to its fresh-run state,
+clearing the Cedar & Salt visitors. Progress autosaves locally after every
 action and when the tab is hidden; reopening the page resumes the same week.
 
 The dev-only `window.__tableStakes` hook exposes the current state, dispatch,

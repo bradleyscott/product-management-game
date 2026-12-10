@@ -705,6 +705,7 @@ export default function App() {
     playSfx('confirm');
     clearTimers();
     const seed = randomSeed();
+    officeRef.current?.resetRun();
     dispatch({ type: 'restart', seed });
     const url = new URL(window.location.href);
     url.searchParams.set('seed', String(seed));
