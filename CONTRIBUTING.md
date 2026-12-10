@@ -42,8 +42,8 @@ screenshots by hand; regenerate them so they match the current build.
 
 CI runs the checks that fit the changed paths. Documentation and workflow-only
 changes run the Prettier check and the secret scan; source changes run the
-quality gate; browser-facing changes also run the smoke test; package changes
-also run the dependency review, audit and SBOM. The filter is in
+quality gate; browser-facing changes also run the browser and PWA smoke tests;
+package changes also run the dependency review, audit and SBOM. The filter is in
 `scripts/ci/classify-changes.mjs`. It is applied as job-level conditions inside
 each workflow, not as workflow-level path filters, so required checks still
 report success when a category is skipped. Workflows use the classifier from the

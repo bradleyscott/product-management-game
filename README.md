@@ -207,6 +207,7 @@ npm test              # Vitest unit tests
 npm run test:coverage # unit tests + coverage
 npm run check:state   # dialogue/progress consistency checks
 npm run build         # type-check + production build + share preview pages
+npm run build:ci      # production build without the separate type check (CI)
 npm run check:bundle  # JS/CSS raw and gzip budgets
 npm run sim           # seeded simulator -> sim-report.md
 npm run smoke         # browser smoke test (needs Playwright Chromium)
@@ -221,6 +222,10 @@ npx playwright install chromium
 npm run dev -- --host 127.0.0.1 --port 5173
 SMOKE_URL=http://127.0.0.1:5173 npm run smoke
 ```
+
+The smoke test renders the real office scene, so it is CPU-bound on machines
+without a GPU. Set `SMOKE_VIEWPORT=1280x800` and `SMOKE_DPR=0.5` to render fewer
+pixels; CI uses those values.
 
 For the PWA smoke test, run it against a production preview: service workers
 are disabled in dev.
@@ -288,8 +293,9 @@ checks; until the classifier exists on the base branch, every category runs.
   `npm audit --audit-level=high` and the SBOM when package files change.
 - **CI / dependency-review** — blocks high-severity dependency changes on pull
   requests that change package files.
-- **CI / e2e** — installs Chromium and runs the full browser smoke test only when
-  browser-facing files change.
+- **CI / e2e** — installs the cached Chromium headless shell and runs the
+  browser smoke test only when browser-facing files change. The PWA smoke test
+  reuses the quality job's build artifact.
 - **CodeQL** — JavaScript/TypeScript security-and-quality analysis when code
   changes, plus the weekly schedule.
 - **Dependabot** — weekly npm and GitHub Actions updates.

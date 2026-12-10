@@ -88,6 +88,17 @@ describe('classify changes', () => {
     });
   });
 
+  it('runs the browser test when the PWA smoke script changes', () => {
+    expect(classify(['scripts/pwa-smoke.mjs'])).toEqual({
+      app: true,
+      build: true,
+      code: true,
+      deps: false,
+      docs: false,
+      ci: false,
+    });
+  });
+
   it('flags dependency changes', () => {
     expect(classify(['package-lock.json'])).toEqual({
       app: true,

@@ -11,7 +11,7 @@
 import { readFileSync } from 'node:fs';
 
 const PATTERNS = {
-  // Browser-facing files: the production game and the smoke test that drives it.
+  // Browser-facing files: the production game and the smoke tests that drive it.
   app: [
     /^src\//,
     /^public\//,
@@ -23,6 +23,7 @@ const PATTERNS = {
     /^scripts\/build-share-pages\.ts$/,
     /^scripts\/share-pages\.ts$/,
     /^scripts\/smoke\.mjs$/,
+    /^scripts\/pwa-smoke\.mjs$/,
   ],
   // Build, state and balance checks that do not need a browser.
   build: [

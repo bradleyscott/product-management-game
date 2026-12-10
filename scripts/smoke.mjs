@@ -1,12 +1,39 @@
 import { chromium } from 'playwright-core';
 
+function readViewport() {
+  const raw = process.env.SMOKE_VIEWPORT;
+  if (!raw) return { width: 1440, height: 900 };
+  const match = /^(\d+)x(\d+)$/.exec(raw);
+  if (!match) {
+    throw new Error(
+      `SMOKE_VIEWPORT must be WIDTHxHEIGHT, received ${JSON.stringify(raw)}`,
+    );
+  }
+  const width = Number(match[1]);
+  const height = Number(match[2]);
+  if (!width || !height) {
+    throw new Error(
+      `SMOKE_VIEWPORT must use positive dimensions, received ${JSON.stringify(raw)}`,
+    );
+  }
+  return { width, height };
+}
+
+const viewport = readViewport();
+const deviceScaleFactor = Number(process.env.SMOKE_DPR ?? 1);
+if (!Number.isFinite(deviceScaleFactor) || deviceScaleFactor <= 0) {
+  throw new Error(
+    `SMOKE_DPR must be a positive number, received ${JSON.stringify(process.env.SMOKE_DPR)}`,
+  );
+}
+
 const browser = await chromium.launch({
   ...(process.env.CHROMIUM_PATH
     ? { executablePath: process.env.CHROMIUM_PATH }
     : {}),
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader'],
 });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const page = await browser.newPage({ viewport, deviceScaleFactor });
 const errors = [];
 page.on('console', (m) => {
   if (m.type() === 'error') errors.push(`console: ${m.text()}`);
@@ -191,7 +218,8 @@ const restart = await page.evaluate(async () => {
 // context so it starts from a clean save.
 await page.close();
 const cameraContext = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
+  viewport,
+  deviceScaleFactor,
 });
 const cameraPage = await cameraContext.newPage();
 cameraPage.on('console', (m) => {
