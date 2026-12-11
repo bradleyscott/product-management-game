@@ -27,6 +27,7 @@ hostname there; the local file is gitignored.
 npm run format        # write Prettier formatting
 npm run format:check  # verify formatting
 npm run lint          # ESLint, zero warnings
+npm run lint:cache    # ESLint with a local cache for repeated runs
 npm run typecheck     # TypeScript
 npm test              # Vitest unit tests
 npm run test:coverage # unit tests + coverage report
@@ -34,11 +35,15 @@ npm run check:state   # engine state/dialogue consistency checks
 npm run build         # production build
 npm run sim           # deterministic balance report
 npm run smoke         # browser smoke test (requires Playwright Chromium)
+npm run smoke:fast    # smoke test at the lower resolution CI uses
 npm run screenshots   # rebuild every image in docs/screenshots
 ```
 
-`npm run check` is the full local gate and mirrors the main CI job. Do not edit
-screenshots by hand; regenerate them so they match the current build.
+`npm run check` is the full local gate and mirrors the main CI job. Use
+`npm run check:quick` while iterating, then run `npm run check` once before
+committing. CI repeats the full gate, so do not duplicate it after every edit.
+Do not edit screenshots by hand; regenerate them so they match the current
+build.
 
 CI runs the checks that fit the changed paths. Documentation and workflow-only
 changes run the Prettier check and the secret scan; source changes run the
@@ -53,9 +58,9 @@ has no classifier yet, every category runs.
 For the browser test:
 
 ```bash
-npx playwright install chromium
+npx playwright install --only-shell chromium
 npm run dev -- --host 127.0.0.1 --port 5173
-SMOKE_URL=http://127.0.0.1:5173 npm run smoke
+SMOKE_URL=http://127.0.0.1:5173 npm run smoke:fast
 ```
 
 ## Issues
