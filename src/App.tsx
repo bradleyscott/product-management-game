@@ -7,21 +7,22 @@ import {
   getDayRequests,
   getNextBooked,
   getPendingBooked,
-  getSmallTalkLine,
   getWorkOptions,
   hasNewBeat,
   isDanaIntro,
   performAction,
 } from './engine/game';
-import { loadGame, saveGame } from './engine/save';
+import { loadGame } from './engine/save';
 import type { Action, ActorId, GameState } from './engine/types';
-import {
-  OfficeScene,
-  type Ambience,
-  type InteractPrompt,
-} from './game/OfficeScene';
+import type { InteractPrompt, OfficeScene } from './game/OfficeScene';
 import { actionResetsUserZoom } from './game/zoom';
-import { ACTORS, getPlayerAvatar } from './engine/content';
+import { conversationsDoneMessage, resolveApproach } from './game/approach';
+import {
+  getStageCaption,
+  isStagePhase,
+  type InterludeTarget,
+  type StageTransition,
+} from './game/stage';
 import { Briefing } from './ui/Briefing';
 import { CharacterSelect } from './ui/CharacterSelect';
 import { CompanyBrief } from './ui/CompanyBrief';
@@ -44,12 +45,13 @@ import { SoundProvider, SoundToggle } from './ui/Sound';
 import { ToastStack, type ToastItem } from './ui/ToastStack';
 import { PwaUpdate } from './ui/PwaUpdate';
 import { useSurfaceKeys } from './ui/useSurfaceKeys';
-import {
-  playSfx,
-  primeAudio,
-  setAmbience,
-  setSoundEnabled as applySoundEnabled,
-} from './ui/audio';
+import { useGamePersistence } from './ui/useGamePersistence';
+import { useKeyboardMode } from './ui/useKeyboardMode';
+import { useLatestRef } from './ui/useLatestRef';
+import { useMediaQuery } from './ui/useMediaQuery';
+import { useOfficeScene } from './ui/useOfficeScene';
+import { useSoundscape } from './ui/useSoundscape';
+import { playSfx } from './ui/audio';
 
 function getUrlSeed(): number | null {
   const raw = new URLSearchParams(window.location.search).get('seed');
@@ -74,79 +76,16 @@ function reducer(state: GameState, action: Action): GameState {
 }
 
 type InterludeState = {
-  target: ActorId | 'board' | 'meeting' | 'desk';
+  target: InterludeTarget;
   label: string;
 };
 
-interface StageFocus {
-  target: { x: number; z: number; y?: number };
-  zoom: number;
-}
-
-function getStageFocus(state: GameState): StageFocus | null {
-  const actorFocus = (actor: ActorId, zoom: number): StageFocus => {
-    const spawn = ACTORS[actor].spawn;
-    return { target: { x: spawn[0], y: 1.05, z: spawn[1] }, zoom };
-  };
-
-  if (state.phase === 'brief') {
-    return { target: { x: 5.2, y: 1.05, z: 3.8 }, zoom: 2.5 };
-  }
-  if (state.phase === 'dialogue' && state.pending) {
-    return actorFocus(state.pending.actor, 2.8);
-  }
-  if (state.phase === 'response' && state.response) {
-    return actorFocus(state.response.actor, 2.8);
-  }
-  if (state.phase === 'debrief' && state.debrief?.actor) {
-    return actorFocus(state.debrief.actor, 2.6);
-  }
-  if (state.phase === 'work') {
-    return { target: { x: -9.4, y: 1.7, z: -1.1 }, zoom: 2.2 };
-  }
-  return null;
-}
-
-function getStageCaption(state: GameState): string | null {
-  switch (state.phase) {
-    case 'brief':
-      return 'THE MEETING NOOK · DANA';
-    case 'hub':
-      return 'THE OFFICE · WIDE';
-    case 'dialogue':
-      return state.pending
-        ? `IN CONVERSATION · ${state.pending.speaker.toUpperCase()}`
-        : 'IN CONVERSATION';
-    case 'response':
-      return state.response
-        ? `IN CONVERSATION · ${state.response.speaker.toUpperCase()}`
-        : 'IN CONVERSATION';
-    case 'debrief':
-      return 'AFTER THE CONVERSATION';
-    case 'work':
-      return 'THE BOARD · IN FOCUS';
-    default:
-      return null;
-  }
-}
-
-function isStagePhase(phase: GameState['phase']): boolean {
-  return (
-    phase === 'brief' ||
-    phase === 'hub' ||
-    phase === 'dialogue' ||
-    phase === 'response' ||
-    phase === 'debrief' ||
-    phase === 'work'
-  );
-}
+const DANA_WAITING = 'Dana is waiting for you at the meeting nook.';
 
 export default function App() {
   const [state, rawDispatch] = useReducer(reducer, undefined, initGame);
   const [interlude, setInterlude] = useState<InterludeState | null>(null);
-  const [transition, setTransition] = useState<
-    'sunset' | 'sunrise' | 'night' | null
-  >(null);
+  const [transition, setTransition] = useState<StageTransition | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [deskMenuOpen, setDeskMenuOpen] = useState(false);
@@ -154,46 +93,11 @@ export default function App() {
   const [prompt, setPrompt] = useState<InteractPrompt | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextToastId = useRef(1);
-  const [keyboardMode, setKeyboardMode] = useState(() =>
-    typeof window !== 'undefined'
-      ? !window.matchMedia('(pointer: coarse)').matches
-      : true,
-  );
-  const [desktopStage, setDesktopStage] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(min-width: 1180px) and (pointer: fine)').matches
-      : false,
-  );
-  const [reducedMotion, setReducedMotion] = useState(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      : false,
-  );
-  const [soundEnabled, setSoundEnabled] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    try {
-      return window.localStorage.getItem('table-stakes.sound') !== 'off';
-    } catch {
-      return true;
-    }
-  });
-  const toggleSound = useCallback(() => {
-    setSoundEnabled((on) => {
-      const next = !on;
-      // Apply immediately so a quick follow-up click cannot slip through.
-      applySoundEnabled(next);
-      if (next) {
-        primeAudio();
-        playSfx('select');
-      }
-      try {
-        window.localStorage.setItem('table-stakes.sound', next ? 'on' : 'off');
-      } catch {
-        // Sound still works for this session if storage is unavailable.
-      }
-      return next;
-    });
-  }, []);
+  const keyboardMode = useKeyboardMode();
+  const desktopStage = useMediaQuery('(min-width: 1180px) and (pointer: fine)');
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const { soundEnabled, toggleSound } = useSoundscape(state.phase);
+  useGamePersistence(state);
 
   const sceneHost = useRef<HTMLDivElement>(null);
   const officeRef = useRef<OfficeScene | null>(null);
@@ -207,19 +111,10 @@ export default function App() {
     if (actionResetsUserZoom(action)) officeRef.current?.resetUserZoom();
     rawDispatch(action);
   }, []);
-  const stateRef = useRef(state);
-  stateRef.current = state;
+  const stateRef = useLatestRef(state);
   const prevPhase = useRef(state.phase);
   const timers = useRef<number[]>([]);
   const afterInterlude = useRef<(() => void) | null>(null);
-  const sceneApi = useRef<{
-    onTalk: (actor: ActorId) => void;
-    onBoard: () => void;
-    onDesk: () => void;
-    onCoffee: () => void;
-    onPrompt: (prompt: InteractPrompt | null) => void;
-  } | null>(null);
-
   const showShortcuts = keyboardMode;
 
   const clearTimers = () => {
@@ -240,50 +135,11 @@ export default function App() {
     [],
   );
 
-  useEffect(() => {
-    if (!sceneHost.current) return;
-    const office = new OfficeScene(sceneHost.current, {
-      onTalk: (actor) => sceneApi.current?.onTalk(actor),
-      onBoard: () => sceneApi.current?.onBoard(),
-      onDesk: () => sceneApi.current?.onDesk(),
-      onCoffee: () => sceneApi.current?.onCoffee(),
-      onPrompt: (prompt) => sceneApi.current?.onPrompt(prompt),
-    });
-    officeRef.current = office;
-    return () => {
-      office.dispose();
-      officeRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    officeRef.current?.setState(state);
-  }, [state]);
-
-  useEffect(() => {
-    const avatar = getPlayerAvatar(state.playerAvatar);
-    officeRef.current?.setPlayerLook({
-      bodyColor: avatar.look.color,
-      skin: avatar.look.skin,
-      hair: avatar.look.hair,
-      hairStyle: avatar.look.hairStyle,
-      build: avatar.build,
-      glasses: avatar.look.glasses,
-      beard: avatar.look.beard,
-      skirt: avatar.skirt,
-      outfit: avatar.look.outfit,
-    });
-  }, [state.playerAvatar]);
-
   const scenePaused =
     (state.phase !== 'hub' && !interlude) ||
     calendarOpen ||
     deskMenuOpen ||
     notebookOpen;
-
-  useEffect(() => {
-    officeRef.current?.setPaused(scenePaused);
-  }, [scenePaused]);
 
   useEffect(() => {
     if (state.phase !== 'hub') {
@@ -292,121 +148,6 @@ export default function App() {
       setNotebookOpen(false);
     }
   }, [state.phase]);
-
-  useEffect(() => {
-    const office = officeRef.current;
-    if (!office) return;
-    const active = desktopStage && isStagePhase(state.phase);
-    office.setStageMode(active);
-    if (!active) {
-      office.setStageFocus(null);
-      return;
-    }
-    const focus = getStageFocus(state);
-    office.setStageFocus(focus?.target ?? null, focus?.zoom ?? 1);
-  }, [
-    desktopStage,
-    state.phase,
-    state.pending?.actor,
-    state.response?.actor,
-    state.debrief?.actor,
-  ]);
-
-  useEffect(() => {
-    const ambience: Ambience =
-      transition === 'sunset'
-        ? 'sunset'
-        : transition === 'night'
-          ? 'night'
-          : transition === 'sunrise'
-            ? 'sunrise'
-            : state.phase === 'brief'
-              ? 'morning'
-              : state.phase === 'recap' ||
-                  state.phase === 'arrival' ||
-                  state.phase === 'demo' ||
-                  state.day === 3
-                ? 'sunset'
-                : state.phase === 'ended'
-                  ? 'night'
-                  : 'day';
-    officeRef.current?.setAmbience(ambience);
-  }, [state.phase, transition]);
-
-  useEffect(() => {
-    saveGame(state);
-  }, [state]);
-
-  useEffect(() => {
-    setSoundEnabled(soundEnabled);
-    try {
-      window.localStorage.setItem(
-        'table-stakes.sound',
-        soundEnabled ? 'on' : 'off',
-      );
-    } catch {
-      // Sound still works for this session if storage is unavailable.
-    }
-  }, [soundEnabled]);
-
-  useEffect(() => {
-    const unlock = () => primeAudio();
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') primeAudio();
-    };
-    window.addEventListener('pointerdown', unlock, { passive: true });
-    window.addEventListener('touchstart', unlock, { passive: true });
-    window.addEventListener('keydown', unlock);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('touchstart', unlock);
-      window.removeEventListener('keydown', unlock);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, []);
-
-  useEffect(() => {
-    const save = () => saveGame(stateRef.current);
-    const onVisibility = () => {
-      if (document.visibilityState === 'hidden') save();
-    };
-    window.addEventListener('pagehide', save);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.removeEventListener('pagehide', save);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, []);
-
-  useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onReduce = () => setReducedMotion(reduce.matches);
-    const fine = window.matchMedia('(pointer: fine)');
-    const onFine = () => setKeyboardMode(fine.matches);
-    const onKey = () => setKeyboardMode(true);
-    const onPointer = (event: PointerEvent) => {
-      if (event.pointerType === 'touch') setKeyboardMode(false);
-    };
-    reduce.addEventListener('change', onReduce);
-    fine.addEventListener('change', onFine);
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('pointerdown', onPointer);
-    return () => {
-      reduce.removeEventListener('change', onReduce);
-      fine.removeEventListener('change', onFine);
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('pointerdown', onPointer);
-    };
-  }, []);
-
-  useEffect(() => {
-    const stage = window.matchMedia('(min-width: 1180px) and (pointer: fine)');
-    const onChange = () => setDesktopStage(stage.matches);
-    onChange();
-    stage.addEventListener('change', onChange);
-    return () => stage.removeEventListener('change', onChange);
-  }, []);
 
   // A sunset beat when the team focus resolves. The recap waits behind it.
   useEffect(() => {
@@ -420,38 +161,6 @@ export default function App() {
     }
     prevPhase.current = state.phase;
   }, [reducedMotion, state.phase]);
-
-  useEffect(() => {
-    if (!soundEnabled) {
-      setAmbience(null);
-      return;
-    }
-    if (state.phase === 'arrival' || state.phase === 'demo') {
-      setAmbience('demo');
-    } else if (state.phase === 'ended') {
-      setAmbience(null);
-    } else {
-      setAmbience('office');
-    }
-  }, [soundEnabled, state.phase]);
-
-  useEffect(() => {
-    if (!soundEnabled || state.phase !== 'hub') return;
-    let timer = 0;
-    const schedule = () => {
-      timer = window.setTimeout(
-        () => {
-          if (document.visibilityState === 'visible') {
-            playSfx(Math.random() < 0.55 ? 'phone' : 'coffee');
-          }
-          schedule();
-        },
-        26000 + Math.random() * 24000,
-      );
-    };
-    schedule();
-    return () => window.clearTimeout(timer);
-  }, [soundEnabled, state.phase]);
 
   useEffect(() => {
     if (helpOpen) return;
@@ -516,92 +225,54 @@ export default function App() {
     [beginInterlude],
   );
 
-  const talkNow = useCallback(
-    (actor: ActorId) => {
-      const s = stateRef.current;
-      if (s.phase !== 'hub') return;
-      if (!s.danaBriefed) {
-        if (actor === 'dana') {
-          dispatch({ type: 'talk', actor });
-        } else {
-          showToast(getSmallTalkLine(s, actor), 'story');
-        }
+  const runApproach = useCallback(
+    (actor: ActorId, walk: boolean) => {
+      const result = resolveApproach(stateRef.current, actor);
+      if (!result) return;
+      if (result.kind === 'message') {
+        showToast(result.text, 'story');
         return;
       }
-      if (actor === 'dana') {
-        showToast(getSmallTalkLine(s, actor), 'story');
+      if (!walk) {
+        dispatch({ type: 'talk', actor });
         return;
       }
-      if (s.slotsLeft <= 0) {
-        showToast('No conversations left today. The board is next.', 'story');
-        return;
-      }
-      if (getNextBooked(s) !== actor) {
-        showToast(getSmallTalkLine(s, actor), 'story');
-        return;
-      }
-      dispatch({ type: 'talk', actor });
-    },
-    [showToast],
-  );
-
-  const talk = useCallback(
-    (actor: ActorId) => {
-      const s = stateRef.current;
-      if (s.phase !== 'hub') return;
-      if (!s.danaBriefed && actor === 'dana') {
+      if (result.kind === 'brief') {
         beginInterlude('meeting', 'Heading to Dana…', () =>
           dispatch({ type: 'talk', actor: 'dana' }),
         );
         return;
       }
-      if (!s.danaBriefed || actor === 'dana') {
-        showToast(getSmallTalkLine(s, actor), 'story');
-        return;
-      }
-      if (s.slotsLeft <= 0) {
-        showToast('No conversations left today. The board is next.', 'story');
-        return;
-      }
-      if (getNextBooked(s) !== actor) {
-        showToast(getSmallTalkLine(s, actor), 'story');
-        return;
-      }
       beginInterlude(
-        actor,
-        `Walking over to ${actor[0].toUpperCase()}${actor.slice(1)}…`,
-        () => dispatch({ type: 'talk', actor }),
+        result.actor,
+        `Walking over to ${result.actor[0].toUpperCase()}${result.actor.slice(1)}…`,
+        () => dispatch({ type: 'talk', actor: result.actor }),
       );
     },
-    [beginInterlude, showToast],
+    [beginInterlude, dispatch, showToast],
   );
 
-  const goToDana = useCallback(() => {
-    const s = stateRef.current;
-    if (s.phase !== 'hub') return;
-    if (s.danaBriefed) {
-      showToast(getSmallTalkLine(s, 'dana'), 'story');
-      return;
-    }
-    beginInterlude('meeting', 'Heading to Dana…', () =>
-      dispatch({ type: 'talk', actor: 'dana' }),
-    );
-  }, [beginInterlude, showToast]);
+  const talkNow = useCallback(
+    (actor: ActorId) => runApproach(actor, false),
+    [runApproach],
+  );
+
+  const talk = useCallback(
+    (actor: ActorId) => runApproach(actor, true),
+    [runApproach],
+  );
+
+  const goToDana = useCallback(() => runApproach('dana', true), [runApproach]);
 
   const openCalendar = useCallback(() => {
     const s = stateRef.current;
     if (s.phase !== 'hub') return;
     if (!s.danaBriefed) {
-      showToast('Dana is waiting for you at the meeting nook.', 'story');
+      showToast(DANA_WAITING, 'story');
       return;
     }
     if (s.slotsLeft <= 0) {
-      showToast(
-        s.day === 3
-          ? 'The conversations are done. Cedar & Salt is next.'
-          : 'The conversations are done. The board is next.',
-        'story',
-      );
+      showToast(conversationsDoneMessage(s), 'story');
       return;
     }
     setDeskMenuOpen(false);
@@ -615,7 +286,7 @@ export default function App() {
     const s = stateRef.current;
     if (s.phase !== 'hub') return;
     if (!s.danaBriefed) {
-      showToast('Dana is waiting for you at the meeting nook.', 'story');
+      showToast(DANA_WAITING, 'story');
       return;
     }
     setCalendarOpen(false);
@@ -627,12 +298,7 @@ export default function App() {
     const s = stateRef.current;
     setDeskMenuOpen(false);
     if (s.slotsLeft <= 0) {
-      showToast(
-        s.day === 3
-          ? 'The conversations are done. Cedar & Salt is next.'
-          : 'The conversations are done. The board is next.',
-        'story',
-      );
+      showToast(conversationsDoneMessage(s), 'story');
       return;
     }
     setCalendarOpen(true);
@@ -654,7 +320,7 @@ export default function App() {
     const s = stateRef.current;
     if (s.phase !== 'hub') return;
     if (!s.danaBriefed) {
-      showToast('Dana is waiting for you at the meeting nook.', 'story');
+      showToast(DANA_WAITING, 'story');
       return;
     }
     if (s.slotsLeft > 0) {
@@ -673,13 +339,21 @@ export default function App() {
     showToast('You make a coffee. For a second, the office is quiet.', 'story');
   }, [showToast]);
 
-  sceneApi.current = {
-    onTalk: talkNow,
-    onBoard: handleBoard,
-    onDesk: handleDesk,
-    onCoffee: handleCoffee,
-    onPrompt: setPrompt,
-  };
+  useOfficeScene({
+    hostRef: sceneHost,
+    officeRef,
+    state,
+    paused: scenePaused,
+    desktopStage,
+    transition,
+    handlers: {
+      onTalk: talkNow,
+      onBoard: handleBoard,
+      onDesk: handleDesk,
+      onCoffee: handleCoffee,
+      onPrompt: setPrompt,
+    },
+  });
 
   const goToWork = useCallback(() => {
     beginInterlude('board', 'Heading to the board…', () =>
