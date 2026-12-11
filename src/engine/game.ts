@@ -23,10 +23,10 @@ import type {
   Tone,
 } from './types';
 
-export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday'];
-export const DEMO_DAY = 3;
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday'];
+const DEMO_DAY = 3;
 
-export function addLog(s: GameState, text: string, tone: Tone = 'info'): void {
+function addLog(s: GameState, text: string, tone: Tone = 'info'): void {
   s.log.push({ id: s.nextLogId++, text, tone, day: s.day });
   if (s.log.length > 60) s.log.splice(0, s.log.length - 60);
 }
@@ -729,18 +729,6 @@ export function performAction(state: GameState, action: Action): GameState {
     default:
       return s;
   }
-}
-
-export function getPending(state: GameState): Pending | null {
-  return state.pending;
-}
-
-export function getProgressSummary(state: GameState): string {
-  if (state.flags.waitlist_fixed) return 'Waitlist fix shipped';
-  if (state.flags.predictor_built) return 'AI predictor demo ready';
-  if (state.flags.predictor_spiked) return 'Predictor scoped, not built';
-  if (state.flags.demo_data_safe) return 'Synthetic demo data ready';
-  return 'Nothing shipped yet';
 }
 
 export function getKnownForActor(s: GameState, actor: ActorId): string | null {

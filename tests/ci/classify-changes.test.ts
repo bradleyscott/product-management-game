@@ -34,7 +34,7 @@ function classify(paths: string[]): Categories {
 
 describe('classify changes', () => {
   it('skips code and build checks for docs-only changes', () => {
-    expect(classify(['docs/design.md', 'README.md'])).toEqual({
+    expect(classify(['docs/history/design.md', 'README.md'])).toEqual({
       app: false,
       build: false,
       code: false,

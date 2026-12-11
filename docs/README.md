@@ -3,12 +3,13 @@
 The playable restaurant sprint is described in the root [`README.md`](../README.md).
 The balance harness and its current output are in [`sim-report.md`](../sim-report.md).
 
-The three long-form files below are design history from the original retail
-slice. They are kept for context, not as a description of the current build:
+The three long-form files in [`history/`](history/) are design history from
+the original retail slice. They are kept for context, not as a description of
+the current build:
 
-- [`design.md`](design.md) — the original pitch, loop and cast.
-- [`slice.md`](slice.md) — the original vertical-slice spec and simulator results.
-- [`day-loop.md`](day-loop.md) — the original day-loop design.
+- [`history/design.md`](history/design.md) — the original pitch, loop and cast.
+- [`history/slice.md`](history/slice.md) — the original vertical-slice spec and simulator results.
+- [`history/day-loop.md`](history/day-loop.md) — the original day-loop design.
 
 ## Project process
 
