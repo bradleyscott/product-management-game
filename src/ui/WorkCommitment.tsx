@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getWorkOptions } from '../engine/game';
+import { getDayName, getWorkOptions } from '../engine/game';
 import type { GameState } from '../engine/types';
 import { StatusBar } from './StatusBar';
 import { useDialogFocus } from './useDialogFocus';
@@ -26,13 +26,17 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
   const validFocus =
     selected.length > 0 &&
     (hasMultiDay ? selected.length === 1 : totalDays <= 1);
-  const capacityLabel = hasMultiDay
-    ? hasUncertain && selected.length === 1
-      ? `${totalDays} days reserved · estimate pending`
-      : `${totalDays}-day focus`
-    : totalDays < 1
-      ? `${totalDays} / 1 day · half day unused`
-      : `${totalDays} / 1 day`;
+  const capacityLabel =
+    totalDays === 0
+      ? '0 / 1 day'
+      : hasMultiDay
+        ? hasUncertain && selected.length === 1
+          ? `${totalDays} days reserved · estimate pending`
+          : `${totalDays}-day focus`
+        : totalDays < 1
+          ? `${totalDays} / 1 day · half day unused`
+          : `${totalDays} / 1 day`;
+  const capacityFill = hasMultiDay ? 1 : Math.min(1, totalDays);
   const selectionMessage = !selected.length
     ? 'Choose a focus that fills one full day.'
     : validFocus
@@ -125,24 +129,40 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
   });
 
   return (
-    <div className="work-layer">
+    <div className="work-layer workbench-layer">
       <StatusBar state={state} />
       <div
-        className="panel work-panel"
+        className="panel work-panel workbench"
         ref={panel}
         role="dialog"
         aria-label="Team focus"
       >
-        <header className="work-head">
+        <header className="work-head wb-head">
           <div>
+            <p className="eyebrow">{getDayName(state.day)} · team focus</p>
             <h2>What should the team build today?</h2>
             <p className="panel-sub">
-              Fill the day: one full-day task, two half-day tasks, or one
-              multi-day focus. Open questions name who can answer them;
-              unanswered ones mark that person on tomorrow’s calendar.
+              One full day, two halves, or a multi-day focus.
             </p>
           </div>
         </header>
+
+        <div className="wb-capacity">
+          <div className="wb-capacity-head">
+            <span>Day capacity</span>
+            <strong>{capacityLabel}</strong>
+          </div>
+          <div
+            className="wb-capacity-track"
+            role="progressbar"
+            aria-label="Day capacity"
+            aria-valuemin={0}
+            aria-valuemax={1}
+            aria-valuenow={Number(capacityFill.toFixed(2))}
+          >
+            <i style={{ width: `${capacityFill * 100}%` }} />
+          </div>
+        </div>
 
         <div className="work-grid">
           {options.map((option, index) => {
@@ -153,9 +173,9 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
               <button
                 key={option.id}
                 type="button"
-                className={`work-card ${isSelected ? 'is-selected' : ''} ${
-                  !option.available && !isDone ? 'is-locked' : ''
-                } ${isDone ? 'is-done' : ''}`}
+                className={`work-card wb-task ${
+                  isSelected ? 'is-selected' : ''
+                } ${isLocked ? 'is-locked' : ''} ${isDone ? 'is-done' : ''}`}
                 data-work={option.id}
                 data-autofocus={index === 0 ? true : undefined}
                 aria-pressed={isSelected}
@@ -169,26 +189,25 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
                   if (!isDone) toggle(option.id);
                 }}
               >
-                {showShortcuts && (
-                  <span className="choice-number">{index + 1}</span>
-                )}
-                {(isDone || option.progress > 0) && (
-                  <div className="work-card-top">
-                    {isDone && <span className="work-done">DONE</span>}
-                    {option.progress > 0 && !isDone && (
-                      <span className="work-progress">
-                        {option.progress}/{option.days} days
-                      </span>
-                    )}
-                  </div>
-                )}
+                <span className="wb-task-top">
+                  <span className="wb-task-num">{index + 1}</span>
+                  <span className="wb-task-effort">{option.effort}</span>
+                  {isSelected && (
+                    <span className="wb-task-check" aria-hidden="true">
+                      ✓
+                    </span>
+                  )}
+                  {isDone && <span className="wb-task-state">Done</span>}
+                  {option.progress > 0 && !isDone && (
+                    <span className="wb-task-state">
+                      {option.progress}/{option.days} days
+                    </span>
+                  )}
+                </span>
+
                 <h3>{option.title}</h3>
                 <p className="work-summary">{option.summary}</p>
                 <dl className="work-meta">
-                  <div>
-                    <dt>Effort</dt>
-                    <dd>{option.effort}</dd>
-                  </div>
                   <div>
                     <dt>Risk</dt>
                     <dd>{option.risk}</dd>
@@ -225,7 +244,7 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
 
         {confirming && validFocus ? (
           <div
-            className="confirm-row"
+            className="confirm-row wb-confirm"
             role="alertdialog"
             aria-label="Confirm team focus"
           >
@@ -253,7 +272,7 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
                 </p>
               </section>
             )}
-            <div>
+            <div className="wb-confirm-actions">
               <button
                 className="secondary-button"
                 onClick={() => setConfirming(false)}
@@ -274,17 +293,14 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
             </div>
           </div>
         ) : (
-          <footer className="work-foot">
+          <footer className="work-foot wb-work-foot">
             <span className="work-selected">
               <span className="eyebrow">
-                {validFocus ? 'SELECTED FOCUS' : 'CURRENT SELECTION'}
+                {validFocus ? 'Selected focus' : 'Current selection'}
               </span>
               <strong>{selectionMessage}</strong>
             </span>
             <div className="work-actions">
-              <span className={`work-capacity ${validFocus ? 'is-valid' : ''}`}>
-                {capacityLabel}
-              </span>
               {showShortcuts && (
                 <span className="work-hint">
                   1–5 toggle · C commit · Esc clear

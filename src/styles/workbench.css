@@ -1,0 +1,909 @@
+/* ================================================================
+   Workbench
+   The booking calendar and the team-focus planner are the PM's
+   working tools. They sit on paper, next to the 3D office.
+   ================================================================ */
+
+.workbench-layer {
+  --wb-paper: #f4ebd9;
+  --wb-paper-2: #fbf7ee;
+  --wb-paper-3: #efe2c9;
+  --wb-ink: #1d2a24;
+  --wb-soft: #52655b;
+  --wb-forest: #24483c;
+  --wb-blue: #2f5d7c;
+  --wb-brass: #a77b3f;
+  --wb-signal: #7a2e2e;
+  --wb-line: rgba(36, 72, 60, 0.22);
+}
+
+/* The HUD becomes part of the same paper object. */
+.workbench-layer .status-bar {
+  border-color: rgba(167, 123, 63, 0.45);
+  background:
+    linear-gradient(90deg, rgba(167, 123, 63, 0.1), transparent 26%),
+    linear-gradient(180deg, #fbf7ee, #f1e6d1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 16px 40px rgba(0, 0, 0, 0.34);
+}
+
+.workbench-layer .status-bar::before {
+  background: linear-gradient(90deg, var(--wb-brass), var(--wb-forest));
+}
+
+.workbench-layer .status-bar .eyebrow {
+  color: #7a5a2e;
+}
+
+.workbench-layer .status-slots .eyebrow {
+  color: var(--wb-blue);
+}
+
+.workbench-layer .status-day strong {
+  color: var(--wb-ink);
+}
+
+.workbench-layer .status-slots strong {
+  color: var(--wb-forest);
+  text-shadow: none;
+}
+
+.workbench-layer .status-slots strong em,
+.workbench-layer .status-day > span:last-child,
+.workbench-layer .status-slots > span:last-child {
+  color: var(--wb-soft);
+}
+
+.workbench-layer .status-slots,
+.workbench-layer .demo-runway {
+  border-left-color: rgba(36, 72, 60, 0.18);
+}
+
+.workbench-layer .runway-label,
+.workbench-layer .runway-caption {
+  color: #3b4a42;
+}
+
+.workbench-layer .runway-when {
+  color: var(--wb-soft);
+}
+
+.workbench-layer .runway-meter {
+  background: rgba(36, 72, 60, 0.14);
+  box-shadow: none;
+}
+
+.workbench-layer .runway-meter::after {
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0,
+    transparent calc(33.333% - 2px),
+    rgba(244, 235, 217, 0.95) calc(33.333% - 2px),
+    rgba(244, 235, 217, 0.95) 33.333%
+  );
+}
+
+.workbench-layer .runway-fill {
+  background: linear-gradient(90deg, var(--wb-forest), var(--wb-brass));
+}
+
+/* The paper itself. */
+.panel.workbench,
+.game-root.is-stage .hub-panel.workbench,
+.game-root.is-stage .work-panel.workbench {
+  position: relative;
+  border: 1px solid rgba(74, 56, 38, 0.28);
+  border-radius: 6px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 252, 243, 0.9),
+      rgba(244, 235, 217, 0.99)
+    ),
+    var(--wb-paper);
+  color: var(--wb-ink);
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.panel.workbench::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(122, 46, 46, 0.14);
+  pointer-events: none;
+}
+
+.workbench .panel-sub {
+  color: var(--wb-soft);
+}
+
+.workbench .eyebrow {
+  color: #7a5a2e;
+}
+
+.workbench h2,
+.workbench h3 {
+  color: var(--wb-ink);
+}
+
+.workbench .primary-button {
+  border-color: var(--wb-forest);
+  border-radius: 3px;
+  background: var(--wb-forest);
+  color: #f6f1e6;
+}
+
+.workbench .primary-button:hover {
+  background: #2f5a4c;
+}
+
+.workbench .primary-button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.workbench .secondary-button {
+  border-color: rgba(36, 72, 60, 0.38);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--wb-forest);
+}
+
+.workbench .secondary-button:hover {
+  background: rgba(36, 72, 60, 0.07);
+}
+
+.workbench .wb-head {
+  align-items: flex-start;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--wb-brass);
+}
+
+.workbench .wb-head h2 {
+  margin: 4px 0 4px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: calc(30px * var(--type-scale));
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+}
+
+.workbench .wb-head .panel-sub {
+  margin: 0;
+  font-size: calc(11.5px * var(--type-scale));
+  line-height: 1.45;
+}
+
+.workbench .calendar-close {
+  border-color: rgba(36, 72, 60, 0.35);
+  color: var(--wb-forest);
+}
+
+/* ------------------------------------------------------- booking calendar */
+
+.wb-week {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0;
+}
+
+.wb-week-day {
+  padding: 8px 10px;
+  border: 1px solid var(--wb-line);
+  border-radius: 4px;
+  background: rgba(255, 251, 241, 0.58);
+}
+
+.wb-week-day span {
+  display: block;
+  color: var(--wb-soft);
+  font-size: calc(8px * var(--type-scale));
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.wb-week-day strong {
+  display: block;
+  margin: 2px 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: calc(19px * var(--type-scale));
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.wb-week-day em {
+  display: block;
+  color: var(--wb-soft);
+  font-size: calc(8px * var(--type-scale));
+  font-style: normal;
+  letter-spacing: 0.03em;
+}
+
+.wb-week-day.is-today {
+  border-color: var(--wb-brass);
+  background: rgba(242, 193, 92, 0.15);
+}
+
+.wb-week-day.is-today span,
+.wb-week-day.is-today em {
+  color: var(--wb-signal);
+}
+
+.wb-agenda {
+  border-top: 1px solid var(--wb-line);
+}
+
+.wb-slot {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px dotted rgba(36, 72, 60, 0.3);
+}
+
+.wb-slot time {
+  color: var(--wb-soft);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: calc(11px * var(--type-scale));
+  font-variant-numeric: tabular-nums;
+}
+
+.wb-slot.is-booked {
+  margin: 0 -8px;
+  padding-right: 8px;
+  padding-left: 8px;
+  border-bottom-color: rgba(167, 123, 63, 0.2);
+  border-radius: 3px;
+  background: rgba(242, 193, 92, 0.14);
+}
+
+.wb-slot.is-fixed,
+.wb-slot.is-locked,
+.wb-slot.is-done {
+  opacity: 0.68;
+}
+
+.wb-slot-main strong {
+  display: block;
+  color: var(--wb-ink);
+  font-size: calc(12.5px * var(--type-scale));
+  line-height: 1.25;
+}
+
+.wb-slot-main > span,
+.wb-slot-main > strong + span {
+  display: block;
+  margin-top: 1px;
+  color: var(--wb-soft);
+  font-size: calc(9px * var(--type-scale));
+  line-height: 1.35;
+}
+
+.wb-booked {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wb-avatar {
+  display: block;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border: 1px solid rgba(36, 72, 60, 0.18);
+  border-radius: 6px;
+  background: #e6d8bf;
+}
+
+.wb-avatar .portrait-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wb-empty strong {
+  display: block;
+  color: var(--wb-ink);
+  font-size: calc(12px * var(--type-scale));
+}
+
+.wb-empty span {
+  display: block;
+  margin-top: 1px;
+  color: var(--wb-soft);
+  font-size: calc(9px * var(--type-scale));
+}
+
+.wb-tag {
+  padding: 2px 6px;
+  border: 1px solid rgba(36, 72, 60, 0.32);
+  border-radius: 2px;
+  color: var(--wb-soft);
+  font-size: calc(7px * var(--type-scale));
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.wb-tag.is-open {
+  border-color: rgba(47, 93, 124, 0.4);
+  color: var(--wb-blue);
+}
+
+.wb-slot-remove {
+  padding: 3px 7px;
+  border: 1px solid rgba(122, 46, 46, 0.3);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--wb-signal);
+  font-size: calc(8px * var(--type-scale));
+}
+
+.wb-slot-remove:hover {
+  border-color: var(--wb-signal);
+  background: rgba(122, 46, 46, 0.06);
+}
+
+.wb-team {
+  margin-top: 14px;
+}
+
+.wb-team-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 5px;
+}
+
+.wb-team-head h3 {
+  margin: 2px 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: calc(18px * var(--type-scale));
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.wb-counter {
+  color: var(--wb-blue);
+  font-size: calc(8.5px * var(--type-scale));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wb-people {
+  display: flex;
+  flex-direction: column;
+}
+
+.wb-person {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px dotted rgba(36, 72, 60, 0.3);
+  background: transparent;
+  color: var(--wb-ink);
+  text-align: left;
+  transition:
+    background 0.14s ease,
+    padding 0.14s ease;
+}
+
+.wb-person:hover:not(:disabled),
+.wb-person:focus-visible {
+  padding-right: 7px;
+  padding-left: 7px;
+  border-radius: 3px;
+  background: rgba(242, 193, 92, 0.12);
+  outline: none;
+}
+
+.wb-person:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.wb-person-key {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1px solid rgba(167, 123, 63, 0.55);
+  border-radius: 50%;
+  color: #7a5a2e;
+  font-family: 'Fredoka', 'Nunito', sans-serif;
+  font-size: calc(8px * var(--type-scale));
+  font-weight: 800;
+}
+
+.wb-person-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.wb-person-main strong {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  color: var(--wb-ink);
+  font-size: calc(12.5px * var(--type-scale));
+}
+
+.wb-person-main strong em {
+  color: var(--wb-soft);
+  font-size: calc(8px * var(--type-scale));
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wb-person-focus {
+  color: #3b4a42;
+  font-size: calc(10.5px * var(--type-scale));
+  line-height: 1.35;
+}
+
+.wb-person-open {
+  color: var(--wb-blue);
+  font-size: calc(9.5px * var(--type-scale));
+  line-height: 1.35;
+}
+
+.wb-person-meta {
+  color: var(--wb-soft);
+  font-size: calc(8px * var(--type-scale));
+  letter-spacing: 0.03em;
+  line-height: 1.35;
+}
+
+.wb-person-add {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  padding: 3px 7px;
+  border: 1px solid var(--wb-forest);
+  border-radius: 2px;
+  color: var(--wb-forest);
+  font-size: calc(8px * var(--type-scale));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wb-person:disabled .wb-person-add {
+  border-color: rgba(36, 72, 60, 0.25);
+  color: var(--wb-soft);
+}
+
+.wb-note {
+  margin: 8px 0 0;
+  color: var(--wb-soft);
+  font-size: calc(9.5px * var(--type-scale));
+  line-height: 1.45;
+}
+
+.wb-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--wb-line);
+}
+
+.wb-hint {
+  max-width: 330px;
+  color: var(--wb-soft);
+  font-size: calc(8.5px * var(--type-scale));
+  line-height: 1.4;
+}
+
+.wb-foot .calendar-buttons {
+  flex: 0 0 auto;
+}
+
+/* --------------------------------------------------------- capacity plan */
+
+.wb-capacity {
+  margin-bottom: 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--wb-line);
+  border-radius: 4px;
+  background: rgba(255, 251, 241, 0.55);
+}
+
+.wb-capacity-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wb-capacity-head span {
+  color: #7a5a2e;
+  font-size: calc(8px * var(--type-scale));
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.wb-capacity-head strong {
+  color: var(--wb-signal);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: calc(13px * var(--type-scale));
+  font-weight: 500;
+  text-align: right;
+}
+
+.wb-capacity-track {
+  position: relative;
+  height: 5px;
+  margin-top: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: rgba(36, 72, 60, 0.14);
+}
+
+.wb-capacity-track::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: rgba(244, 235, 217, 0.9);
+}
+
+.wb-capacity-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--wb-forest), var(--wb-brass));
+  transition: width 0.24s ease;
+}
+
+.workbench .work-grid {
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+
+.workbench .work-card {
+  padding: 11px 13px;
+  border: 1px solid var(--wb-line);
+  border-radius: 4px;
+  background: rgba(255, 251, 241, 0.56);
+  color: var(--wb-ink);
+}
+
+.workbench .work-card:hover:not(:disabled),
+.workbench .work-card:focus-visible {
+  border-color: rgba(167, 123, 63, 0.75);
+  background: var(--wb-paper-2);
+  transform: translateY(-1px);
+}
+
+.workbench .work-card.is-selected {
+  border-color: var(--wb-forest);
+  background: rgba(36, 72, 60, 0.06);
+  box-shadow: inset 3px 0 0 var(--wb-forest);
+}
+
+.workbench .work-card.is-done {
+  opacity: 0.6;
+}
+
+.workbench .work-card.is-locked {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.wb-task-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 17px;
+}
+
+.wb-task-num {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid rgba(167, 123, 63, 0.55);
+  border-radius: 50%;
+  color: #7a5a2e;
+  font-family: 'Fredoka', 'Nunito', sans-serif;
+  font-size: calc(8px * var(--type-scale));
+  font-weight: 800;
+}
+
+.wb-task-effort {
+  margin-left: auto;
+  padding: 2px 5px;
+  border: 1px solid rgba(47, 93, 124, 0.35);
+  border-radius: 2px;
+  color: var(--wb-blue);
+  font-size: calc(7px * var(--type-scale));
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wb-task-check {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--wb-forest);
+  color: #f6f1e6;
+  font-size: calc(9px * var(--type-scale));
+  font-weight: 800;
+}
+
+.wb-task-state {
+  color: var(--wb-forest);
+  font-size: calc(7px * var(--type-scale));
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.workbench .work-card h3 {
+  margin: 5px 0 3px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: calc(17px * var(--type-scale));
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.workbench .work-summary {
+  color: var(--wb-soft);
+  font-size: calc(10.5px * var(--type-scale));
+  line-height: 1.45;
+}
+
+.workbench .work-meta > div {
+  grid-template-columns: 58px 1fr;
+}
+
+.workbench .work-meta dt {
+  color: #7a5a2e;
+  font-size: calc(7px * var(--type-scale));
+}
+
+.workbench .work-meta dd {
+  color: #3b4a42;
+  font-size: calc(10px * var(--type-scale));
+}
+
+.workbench .work-meta-unknown.is-open dd {
+  color: var(--wb-signal);
+}
+
+.workbench .work-meta-unknown.is-known dd {
+  color: var(--wb-forest);
+}
+
+.workbench .work-unknown-owner {
+  color: var(--wb-soft);
+}
+
+.workbench .work-locked {
+  color: var(--wb-signal);
+}
+
+.workbench .work-foot {
+  border-top-color: var(--wb-line);
+}
+
+.workbench .work-selected strong {
+  color: var(--wb-ink);
+}
+
+.workbench .work-hint {
+  color: var(--wb-soft);
+}
+
+.workbench .work-capacity {
+  color: var(--wb-forest);
+}
+
+.workbench .confirm-row {
+  border: 1px solid var(--wb-line);
+  border-radius: 4px;
+  background: var(--wb-paper-2);
+  color: var(--wb-ink);
+}
+
+.workbench .confirm-row p {
+  color: #3b4a42;
+}
+
+.workbench .confirm-row strong {
+  color: var(--wb-forest);
+}
+
+.workbench .confirm-unknowns {
+  border-top-color: var(--wb-line);
+}
+
+.workbench .confirm-unknowns > strong {
+  color: var(--wb-signal);
+}
+
+.workbench .confirm-unknowns p {
+  color: #3b4a42;
+}
+
+.workbench .confirm-unknowns em {
+  color: var(--wb-soft);
+}
+
+.workbench .confirm-carry {
+  color: var(--wb-soft);
+}
+
+.wb-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .workbench .wb-head h2 {
+    font-size: calc(25px * var(--type-scale));
+  }
+
+  .wb-week {
+    gap: 4px;
+  }
+
+  .wb-week-day {
+    padding: 7px 8px;
+  }
+
+  .wb-slot {
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+  }
+
+  .wb-person {
+    flex-wrap: wrap;
+  }
+
+  .wb-person-main {
+    flex-basis: calc(100% - 80px);
+  }
+
+  .wb-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wb-hint {
+    max-width: none;
+  }
+
+  .wb-foot .calendar-buttons,
+  .wb-foot .primary-button {
+    width: 100%;
+  }
+
+  .wb-capacity-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .wb-capacity-head strong {
+    text-align: left;
+  }
+
+  .wb-confirm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .wb-confirm-actions .primary-button,
+  .wb-confirm-actions .secondary-button {
+    width: 100%;
+  }
+}
+
+/* Keep the booking action in reach while the team list scrolls. */
+.day-calendar .wb-foot {
+  position: sticky;
+  bottom: -18px;
+  z-index: 3;
+  margin-top: 12px;
+  padding: 10px 0 4px;
+  background: linear-gradient(
+    180deg,
+    rgba(244, 235, 217, 0) 0%,
+    rgba(244, 235, 217, 0.96) 28%,
+    #f4ebd9 100%
+  );
+}
+
+.workbench .work-meta > div {
+  column-gap: 9px;
+}
+
+/* Keep the commit action in reach while the plan scrolls. */
+.workbench.work-panel {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(36, 72, 60, 0.32) transparent;
+}
+
+.work-panel .wb-work-foot {
+  position: sticky;
+  bottom: -18px;
+  z-index: 3;
+  margin-top: 12px;
+  padding: 10px 0 4px;
+  background: var(--wb-paper);
+  box-shadow: 0 -10px 18px rgba(244, 235, 217, 0.92);
+}
+
+/* The booking footer is sticky too; make its paper opaque. */
+.day-calendar .wb-foot {
+  background: var(--wb-paper);
+  box-shadow: 0 -10px 18px rgba(244, 235, 217, 0.92);
+}
+
+@media (max-width: 760px) {
+  .wb-person {
+    flex-wrap: nowrap;
+  }
+
+  .wb-person-main {
+    flex-basis: auto;
+  }
+
+  .wb-person-add {
+    margin-left: 0;
+  }
+}
+
+/* Fit the common three-task day without hiding the last card. */
+.workbench .work-card {
+  padding: 9px 12px;
+}
+
+.workbench .work-card h3 {
+  margin: 4px 0 2px;
+  font-size: calc(16px * var(--type-scale));
+}
+
+.workbench .work-summary {
+  margin-bottom: 6px;
+  font-size: calc(10px * var(--type-scale));
+}
+
+.workbench .work-meta {
+  gap: 3px;
+}
+
+.workbench .work-meta dd {
+  font-size: calc(9.5px * var(--type-scale));
+}
