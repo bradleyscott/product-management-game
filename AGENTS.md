@@ -52,21 +52,35 @@ If you are asked to review or revise a pull request:
 - Revision runs address only maintainer-authored review comments and push to the
   same branch. Do not approve or merge.
 
-## Required local checks
+## Local verification
 
-Run the full local gate before committing:
+Use the smallest check that gives confidence while iterating, then run the full
+gate once before committing. CI repeats the full gate, so re-running it after
+every edit only adds latency.
+
+1. While editing, run only the checks for the area you changed. For a fast
+   aggregate, use `npm run check:quick`; it covers formatting, linting, type
+   checks and unit tests without coverage, state checks, build, bundle or
+   balance checks.
+2. Before committing, run `npm run check` once. That is the required local gate:
+   formatting, linting, type checks, unit tests with coverage, state checks, the
+   production build and the bundle budget.
+3. If the change affects the rendered browser flow, run `npm run smoke:fast`
+   once. It uses the same reduced-resolution mode as CI. Do not run the default
+   full-resolution smoke unless you are debugging rendering.
+4. Documentation or CI-only changes only need `npm run format:check` locally.
+5. Leave e2e, PWA, CodeQL, dependency review and secret scanning to CI. Run them
+   locally only when reproducing a CI failure.
+6. Do not run the commands inside `npm run check` again separately, and do not
+   re-run the full gate after every edit. Batch edits and verify after the last
+   change.
+
+To run the browser smoke test, start the dev server once:
 
 ```bash
-npm run check
-```
-
-That runs formatting, linting, type checks, unit tests, state checks and a
-production build. If you touched the browser flow, also run:
-
-```bash
-npx playwright install chromium # once
+npx playwright install --only-shell chromium # once
 npm run dev -- --host 127.0.0.1 --port 5173
-SMOKE_URL=http://127.0.0.1:5173 npm run smoke
+SMOKE_URL=http://127.0.0.1:5173 npm run smoke:fast
 ```
 
 ## Security rules

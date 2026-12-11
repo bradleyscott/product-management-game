@@ -57,7 +57,7 @@ jobs:
           cache: npm
 
       - name: Install
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund --prefer-offline
 
       - name: Format check
         run: npm run format:check
@@ -77,7 +77,7 @@ jobs:
 
       - name: Production build
         if: ${{ needs.changes.result != 'success' || needs.changes.outputs.build == 'true' }}
-        run: npm run build
+        run: npm run build:ci
 
       - name: Bundle budget
         if: ${{ needs.changes.result != 'success' || needs.changes.outputs.build == 'true' }}
@@ -90,6 +90,14 @@ jobs:
       - name: Verify generated report is current
         if: ${{ needs.changes.result != 'success' || needs.changes.outputs.build == 'true' }}
         run: git diff --exit-code -- sim-report.md
+
+      - name: Upload build artifact
+        if: ${{ needs.changes.result != 'success' || needs.changes.outputs.build == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist
+          retention-days: 1
 
   docs:
     name: Documentation and CI format check
@@ -111,7 +119,7 @@ jobs:
           cache: npm
 
       - name: Install
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund --prefer-offline
 
       - name: Format check
         run: npm run format:check
@@ -138,7 +146,7 @@ jobs:
 
       - name: Install
         if: ${{ needs.changes.result != 'success' || needs.changes.outputs.deps == 'true' }}
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund --prefer-offline
 
       - name: Dependency audit
         if: ${{ needs.changes.result != 'success' || needs.changes.outputs.deps == 'true' }}
@@ -198,21 +206,41 @@ jobs:
           cache: npm
 
       - name: Install
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-audit --no-fund --prefer-offline
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        # Install only the headless shell the smoke tests use. The cache skips
+        # the download; system dependencies are installed only if the cached
+        # browser cannot start on the runner image.
+        run: |
+          npx playwright install --only-shell chromium
+          node --input-type=module -e "import { chromium } from 'playwright-core'; const browser = await chromium.launch({ args: ['--no-sandbox'] }); await browser.close();" \
+            || npx playwright install-deps chromium
 
       - name: Smoke test
+        # Software rendering is the slow part of this script. Stay above the
+        # 1180px desktop-stage breakpoint, but render fewer pixels in CI.
+        env:
+          SMOKE_VIEWPORT: 1280x800
+          SMOKE_DPR: '0.5'
         run: |
           npm run dev -- --host 127.0.0.1 --port 5173 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID' EXIT
           npx wait-on http://127.0.0.1:5173
           SMOKE_URL=http://127.0.0.1:5173 npm run smoke
-
-      - name: Build for PWA smoke test
-        run: npm run build
 
       - name: PWA smoke test
         run: |

@@ -196,18 +196,22 @@ Tom, the designer, is deferred for this sprint.
 
 ```bash
 npm ci                # reproducible install
-npm run check         # format, lint, types, unit tests, state checks, build
+npm run check         # full local gate; run once before committing
+npm run check:quick   # fast loop: format, lint, types and unit tests
 npm run format        # write Prettier formatting
 npm run format:check  # verify formatting
 npm run lint          # ESLint, zero warnings
+npm run lint:cache    # ESLint with a local cache for repeated runs
 npm run typecheck     # TypeScript
 npm test              # Vitest unit tests
 npm run test:coverage # unit tests + coverage
 npm run check:state   # dialogue/progress consistency checks
 npm run build         # type-check + production build + share preview pages
+npm run build:ci      # production build without the separate type check (CI)
 npm run check:bundle  # JS/CSS raw and gzip budgets
 npm run sim           # seeded simulator -> sim-report.md
 npm run smoke         # browser smoke test (needs Playwright Chromium)
+npm run smoke:fast    # smoke test at the reduced resolution CI uses
 npm run smoke:pwa     # manifest, service worker and offline shell (preview)
 npm run screenshots   # rebuild docs/screenshots from the current build
 ```
@@ -215,10 +219,14 @@ npm run screenshots   # rebuild docs/screenshots from the current build
 For the browser smoke test:
 
 ```bash
-npx playwright install chromium
+npx playwright install --only-shell chromium
 npm run dev -- --host 127.0.0.1 --port 5173
-SMOKE_URL=http://127.0.0.1:5173 npm run smoke
+SMOKE_URL=http://127.0.0.1:5173 npm run smoke:fast
 ```
+
+The smoke test renders the real office scene, so it is CPU-bound on machines
+without a GPU. `smoke:fast` uses the same reduced resolution as CI. To tune it
+manually, set `SMOKE_VIEWPORT=1280x800` and `SMOKE_DPR=0.5`.
 
 For the PWA smoke test, run it against a production preview: service workers
 are disabled in dev.
@@ -286,8 +294,9 @@ checks; until the classifier exists on the base branch, every category runs.
   `npm audit --audit-level=high` and the SBOM when package files change.
 - **CI / dependency-review** — blocks high-severity dependency changes on pull
   requests that change package files.
-- **CI / e2e** — installs Chromium and runs the full browser smoke test only when
-  browser-facing files change.
+- **CI / e2e** — installs the cached Chromium headless shell and runs the
+  browser smoke test only when browser-facing files change. The PWA smoke test
+  reuses the quality job's build artifact.
 - **CodeQL** — JavaScript/TypeScript security-and-quality analysis when code
   changes, plus the weekly schedule.
 - **Dependabot** — weekly npm and GitHub Actions updates.
