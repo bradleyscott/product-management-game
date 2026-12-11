@@ -91,7 +91,9 @@ explicit unknown is better than a silent guess.
 - Push the `agent/*` branch and open a draft pull request as soon as the first
   change compiles, before the full check suite. Continue on the draft as checks
   pass; this preserves work if the run reaches its time budget.
-- Run `npm run check`, and the browser smoke test when the flow changed.
+- Use `npm run check:quick` while iterating, run `npm run check` once before
+  the pull request is ready, and use `npm run smoke:fast` when the browser flow
+  changed. CI runs the full gate and e2e checks again.
 - Open a pull request that links the issue, the approval record, and the checks
   that ran.
 - If implementation reveals a missing requirement, ask in the issue instead of
