@@ -95,7 +95,13 @@ const outcome = await page.evaluate(async () => {
       const scene = api.scene();
       if (scene) {
         if (s.phase === 'hub' && scene.running) sawHubRunning = true;
-        if (s.phase === 'dialogue' && !scene.running) sawDialoguePaused = true;
+        if (
+          s.phase === 'dialogue' &&
+          scene.paused &&
+          (!scene.running || scene.cameraTween || scene.ambienceTween)
+        ) {
+          sawDialoguePaused = true;
+        }
         sceneCalls = Math.max(sceneCalls, scene.calls);
         sceneTriangles = Math.max(sceneTriangles, scene.triangles);
         contextLost = contextLost || scene.contextLost;

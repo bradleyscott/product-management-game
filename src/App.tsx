@@ -451,7 +451,11 @@ export default function App() {
         } ${state.phase === 'hub' && !calendarOpen ? 'has-compact-plan' : ''}`}
         style={{ '--plan-height': `${planHeight}px` } as CSSProperties}
       >
-        <div ref={sceneHost} className="scene-host" />
+        <div ref={sceneHost} className="scene-host">
+          <div className="scene-grade" aria-hidden="true">
+            <div className="scene-grade__tilt" />
+          </div>
+        </div>
 
         {stageCaption && (
           <div className="stage-caption" aria-hidden="true">
