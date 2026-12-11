@@ -4,12 +4,7 @@ import {
   CSS2DRenderer,
 } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { ACTORS, PLAYER_PORTRAIT } from '../engine/content';
-import {
-  getCompletedBooked,
-  getNextBooked,
-  getPendingBooked,
-  isDanaIntro,
-} from '../engine/game';
+import { getCompletedBooked, getNextBooked } from '../engine/game';
 import type { ActorId, GameState } from '../engine/types';
 import {
   DEMO_GUESTS,
@@ -40,6 +35,7 @@ import {
   makeTaskChair,
   ROOF_TONES,
 } from './scenery';
+import { npcHighlights, speakerForState, type NpcTone } from './highlight';
 
 export type Ambience = 'morning' | 'day' | 'sunset' | 'night' | 'sunrise';
 
@@ -73,7 +69,7 @@ interface NpcView {
   moodObj: CSS2DObject;
   ring: THREE.Mesh;
   talkable: boolean;
-  tone: 'lead' | 'later' | 'done' | 'none';
+  tone: NpcTone;
   walk: WalkMotion | null;
 }
 
@@ -2556,20 +2552,7 @@ export class OfficeScene {
         if (this.advanceWalk(npc.group, npc.walk, dt)) npc.walk = null;
       }
       if (npc.walk) continue;
-      npc.group.position.y =
-        Math.sin(this.clock.elapsedTime * 1.8 + npc.phase) * 0.022;
-      // Face the viewer/camera, not the avatar. The camera is the player's
-      // viewpoint; if NPCs turn toward the avatar instead, their backs are
-      // often toward the camera in this isometric view.
-      const cam = this.camera.position;
-      const dxC = cam.x - npc.group.position.x;
-      const dzC = cam.z - npc.group.position.z;
-      const targetAngle = Math.atan2(dxC, dzC);
-      npc.group.rotation.y = this.lerpAngle(
-        npc.group.rotation.y,
-        targetAngle,
-        0.06,
-      );
+      this.animateIdle(npc.group, npc.phase);
     }
 
     // The Cedar & Salt guests only exist for the demo. Their approach uses the
@@ -2581,16 +2564,7 @@ export class OfficeScene {
         if (this.advanceWalk(guest.group, guest.walk, dt)) guest.walk = null;
       }
       if (guest.walk) continue;
-      guest.group.position.y =
-        Math.sin(this.clock.elapsedTime * 1.8 + guest.phase) * 0.022;
-      const cam = this.camera.position;
-      const dxC = cam.x - guest.group.position.x;
-      const dzC = cam.z - guest.group.position.z;
-      guest.group.rotation.y = this.lerpAngle(
-        guest.group.rotation.y,
-        Math.atan2(dxC, dzC),
-        0.06,
-      );
+      this.animateIdle(guest.group, guest.phase);
     }
     if (this.demoGather && !this.demoGatherDone && !demoGathering) {
       this.demoGatherDone = true;
@@ -2653,6 +2627,23 @@ export class OfficeScene {
     }
 
     if (!this.paused) this.updateNearby();
+  }
+
+  /**
+   * The small idle bob used by office staff and demo guests. They face the
+   * viewer/camera, not the avatar: the camera is the player's viewpoint, so
+   * turning toward the avatar would show their backs in this isometric view.
+   */
+  private animateIdle(group: THREE.Group, phase: number) {
+    group.position.y = Math.sin(this.clock.elapsedTime * 1.8 + phase) * 0.022;
+    const cam = this.camera.position;
+    const dx = cam.x - group.position.x;
+    const dz = cam.z - group.position.z;
+    group.rotation.y = this.lerpAngle(
+      group.rotation.y,
+      Math.atan2(dx, dz),
+      0.06,
+    );
   }
 
   private lerpAngle(a: number, b: number, t: number) {
@@ -2802,23 +2793,10 @@ export class OfficeScene {
       if (state.phase === 'hub') this.placePlayerAtDesk();
     }
     if (state.phase === 'brief') this.placePlayerForBriefing();
-    const speaker: ActorId | null =
-      state.phase === 'brief'
-        ? 'dana'
-        : state.phase === 'dialogue'
-          ? (state.pending?.actor ?? null)
-          : state.phase === 'response'
-            ? (state.response?.actor ?? null)
-            : state.phase === 'debrief'
-              ? (state.debrief?.actor ?? null)
-              : null;
+    const speaker = speakerForState(state);
     if (speaker) this.faceEachOther(speaker);
 
     const hub = state.phase === 'hub';
-    const danaIntro = isDanaIntro(state);
-    const next = hub ? getNextBooked(state) : null;
-    const pending = hub ? getPendingBooked(state) : [];
-    const completed = hub ? getCompletedBooked(state) : [];
     const boardNext =
       hub && state.danaBriefed && state.slotsLeft === 0 && state.day !== 3;
     const canSchedule =
@@ -2851,25 +2829,12 @@ export class OfficeScene {
     }
     if (this.coffeeLabel) this.coffeeLabel.style.display = 'none';
 
+    const highlights = npcHighlights(state);
     for (const [actor, npc] of this.npcs) {
-      let tone: NpcView['tone'] = 'none';
-      let marker = '';
-      if (hub) {
-        if (danaIntro && actor === 'dana') {
-          tone = 'lead';
-          marker = '!';
-        } else if (state.danaBriefed) {
-          if (actor === next) {
-            tone = 'lead';
-            marker = String(state.booked.indexOf(actor) + 1);
-          } else if (pending.includes(actor)) {
-            tone = 'later';
-            marker = String(state.booked.indexOf(actor) + 1);
-          } else if (completed.includes(actor)) {
-            tone = 'done';
-          }
-        }
-      }
+      const { tone, marker } = highlights.get(actor) ?? {
+        tone: 'none',
+        marker: '',
+      };
       npc.tone = tone;
       npc.mood.textContent = marker;
       npc.mood.dataset.fresh = tone === 'lead' ? 'true' : 'false';
