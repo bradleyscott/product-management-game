@@ -202,7 +202,11 @@ const restart = await page.evaluate(async () => {
   const scene = api.scene();
   return {
     beforeSeed: before.seed,
+    beforePlayerName: before.playerName,
+    beforePlayerAvatar: before.playerAvatar,
     phase: api.state.phase,
+    playerName: api.state.playerName,
+    playerAvatar: api.state.playerAvatar,
     ended: api.state.ended,
     demoGather: scene?.demoGather,
     guests: scene?.guests,
@@ -529,10 +533,17 @@ if (restart.error) {
   console.error(`Smoke test failed: ${restart.error}.`);
   process.exit(1);
 }
-if (restart.phase !== 'character' || restart.ended) {
+if (restart.phase !== 'company' || restart.ended) {
   console.error(
-    `Smoke test failed: Play again did not start a fresh game (${restart.phase}, ended=${restart.ended}).`,
+    `Smoke test failed: Play again did not resume after character select (${restart.phase}, ended=${restart.ended}).`,
   );
+  process.exit(1);
+}
+if (
+  restart.playerName !== restart.beforePlayerName ||
+  restart.playerAvatar !== restart.beforePlayerAvatar
+) {
+  console.error('Smoke test failed: Play again lost the chosen character.');
   process.exit(1);
 }
 if (restart.demoGather) {

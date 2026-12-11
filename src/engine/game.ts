@@ -37,13 +37,16 @@ function snapshotDay(s: GameState): void {
   s.dayWorkResult = undefined;
 }
 
-export function createGame(seed = Date.now() >>> 0): GameState {
+export function createGame(
+  seed = Date.now() >>> 0,
+  character?: { name: string; avatar: string },
+): GameState {
   const s: GameState = {
     seed: seed >>> 0,
-    playerName: '',
-    playerAvatar: 'alex',
+    playerName: character?.name ?? '',
+    playerAvatar: character?.avatar ?? 'alex',
     day: 1,
-    phase: 'character',
+    phase: character ? 'company' : 'character',
     slotsLeft: 2,
     slotsTotal: 2,
     booked: [],
@@ -65,7 +68,11 @@ export function createGame(seed = Date.now() >>> 0): GameState {
     nextLogId: 1,
     ended: false,
   };
-  addLog(s, 'Choose your PM.', 'story');
+  addLog(
+    s,
+    character ? `You are ${character.name}.` : 'Choose your PM.',
+    'story',
+  );
   return s;
 }
 
@@ -711,7 +718,14 @@ export function performAction(state: GameState, action: Action): GameState {
       return s;
     }
     case 'restart':
-      return createGame(action.seed);
+      // A replay keeps the name and look chosen for the previous run, so the
+      // player lands on the company brief instead of picking a character again.
+      return createGame(
+        action.seed,
+        state.playerName
+          ? { name: state.playerName, avatar: state.playerAvatar }
+          : undefined,
+      );
     default:
       return s;
   }
