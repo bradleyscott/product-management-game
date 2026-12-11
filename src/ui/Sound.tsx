@@ -27,12 +27,16 @@ export function useSound(): SoundContextValue {
   return useContext(SoundContext) ?? { enabled: true, toggle: () => {} };
 }
 
-export function SoundToggle() {
+export function SoundToggle({
+  className = '',
+}: {
+  className?: string;
+} = {}) {
   const { enabled, toggle } = useSound();
   return (
     <button
       type="button"
-      className={`sound-toggle ${enabled ? '' : 'is-muted'}`}
+      className={`sound-toggle ${className} ${enabled ? '' : 'is-muted'}`}
       aria-pressed={enabled}
       aria-label={enabled ? 'Mute all sound' : 'Unmute all sound'}
       title={enabled ? 'Mute all sound' : 'Unmute all sound'}
