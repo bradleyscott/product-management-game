@@ -442,13 +442,16 @@ export default function App() {
   const showOverlay = !interlude && !transition;
   const stageActive = desktopStage && isStagePhase(state.phase);
   const stageCaption = stageActive ? getStageCaption(state) : null;
+  const takingOver = calendarOpen || state.phase === 'work';
 
   return (
     <SoundProvider enabled={soundEnabled} onToggle={toggleSound}>
       <div
         className={`game-root phase-${state.phase} ${
           stageActive ? 'is-stage' : ''
-        } ${state.phase === 'hub' && !calendarOpen ? 'has-compact-plan' : ''}`}
+        } ${state.phase === 'hub' && !calendarOpen ? 'has-compact-plan' : ''} ${
+          takingOver ? 'is-takeover' : ''
+        }`}
         style={{ '--plan-height': `${planHeight}px` } as CSSProperties}
       >
         <div ref={sceneHost} className="scene-host">

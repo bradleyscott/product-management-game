@@ -128,16 +128,47 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
     }
   });
 
+  const fullTask = selected.find((option) => option.days >= 1);
+  const halfTasks = selected.filter((option) => option.days < 1);
+  const morningTask = halfTasks[0];
+  const afternoonTask = halfTasks[1];
+
+  const renderPlanBlock = (
+    option: (typeof options)[number],
+    kind: 'full' | 'morning' | 'afternoon',
+  ) => (
+    <div className={`wb-plan-block is-${kind}`}>
+      {kind === 'full' && (
+        <span className="wb-plan-block-check" aria-hidden="true">
+          ✓
+        </span>
+      )}
+      <span className="wb-plan-block-top">
+        <strong>{option.title}</strong>
+        <em>{option.effort}</em>
+      </span>
+      <span className="wb-plan-block-meta">
+        {kind === 'full'
+          ? option.days > 1
+            ? 'Today + tomorrow'
+            : 'Full day'
+          : kind === 'morning'
+            ? 'Morning'
+            : 'Afternoon'}
+      </span>
+    </div>
+  );
+
   return (
-    <div className="work-layer workbench-layer">
+    <div className="work-layer whiteboard-layer">
       <StatusBar state={state} />
       <div
-        className="panel work-panel workbench"
+        className="panel work-panel whiteboard wb-board"
         ref={panel}
         role="dialog"
         aria-label="Team focus"
       >
-        <header className="work-head wb-head">
+        <header className="wb-board-head">
           <div>
             <p className="eyebrow">{getDayName(state.day)} · team focus</p>
             <h2>What should the team build today?</h2>
@@ -147,99 +178,130 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
           </div>
         </header>
 
-        <div className="wb-capacity">
-          <div className="wb-capacity-head">
-            <span>Day capacity</span>
-            <strong>{capacityLabel}</strong>
-          </div>
-          <div
-            className="wb-capacity-track"
-            role="progressbar"
-            aria-label="Day capacity"
-            aria-valuemin={0}
-            aria-valuemax={1}
-            aria-valuenow={Number(capacityFill.toFixed(2))}
-          >
-            <i style={{ width: `${capacityFill * 100}%` }} />
-          </div>
-        </div>
-
-        <div className="work-grid">
-          {options.map((option, index) => {
-            const isSelected = selectedIds.includes(option.id);
-            const isDone = option.done;
-            const isLocked = !option.available && !isDone;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                className={`work-card wb-task ${
-                  isSelected ? 'is-selected' : ''
-                } ${isLocked ? 'is-locked' : ''} ${isDone ? 'is-done' : ''}`}
-                data-work={option.id}
-                data-autofocus={index === 0 ? true : undefined}
-                aria-pressed={isSelected}
-                aria-disabled={isLocked}
-                disabled={isDone}
-                onClick={() => {
-                  if (isLocked) {
-                    playSfx('blocked');
-                    return;
-                  }
-                  if (!isDone) toggle(option.id);
-                }}
-              >
-                <span className="wb-task-top">
-                  <span className="wb-task-num">{index + 1}</span>
-                  <span className="wb-task-effort">{option.effort}</span>
-                  {isSelected && (
-                    <span className="wb-task-check" aria-hidden="true">
-                      ✓
-                    </span>
-                  )}
-                  {isDone && <span className="wb-task-state">Done</span>}
-                  {option.progress > 0 && !isDone && (
-                    <span className="wb-task-state">
-                      {option.progress}/{option.days} days
-                    </span>
-                  )}
-                </span>
-
-                <h3>{option.title}</h3>
-                <p className="work-summary">{option.summary}</p>
-                <dl className="work-meta">
-                  <div>
-                    <dt>Risk</dt>
-                    <dd>{option.risk}</dd>
+        <div className="wb-plan-layout">
+          <section className="wb-plan-board">
+            <div className={`wb-plan-day ${fullTask ? 'is-full-day' : ''}`}>
+              {fullTask ? (
+                renderPlanBlock(fullTask, 'full')
+              ) : (
+                <div className="wb-plan-halves">
+                  <div className="wb-plan-half is-morning">
+                    <span className="wb-plan-half-label">Morning</span>
+                    {morningTask ? (
+                      renderPlanBlock(morningTask, 'morning')
+                    ) : (
+                      <span className="wb-plan-empty">Half day open</span>
+                    )}
                   </div>
-                  {option.unknown && (
-                    <div
-                      className={`work-meta-unknown ${
-                        option.unknown.open ? 'is-open' : 'is-known'
-                      }`}
-                    >
-                      <dt>
-                        {option.unknown.open ? 'Open question' : 'Answered'}
-                      </dt>
-                      <dd>
+                  <div className="wb-plan-half is-afternoon">
+                    <span className="wb-plan-half-label">Afternoon</span>
+                    {afternoonTask ? (
+                      renderPlanBlock(afternoonTask, 'afternoon')
+                    ) : (
+                      <span className="wb-plan-empty">Half day open</span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {hasMultiDay && fullTask && (
+              <div className="wb-plan-tomorrow">
+                <span>Tomorrow</span>
+                <strong>{fullTask.title}</strong>
+                <em>Continues</em>
+              </div>
+            )}
+
+            <div className="wb-board-rail">
+              <span>Day capacity</span>
+              <div
+                className="wb-board-track"
+                role="progressbar"
+                aria-label="Day capacity"
+                aria-valuemin={0}
+                aria-valuemax={1}
+                aria-valuenow={Number(capacityFill.toFixed(2))}
+              >
+                <i style={{ width: `${capacityFill * 100}%` }} />
+              </div>
+              <strong>{capacityLabel}</strong>
+            </div>
+          </section>
+
+          <aside className="wb-shelf">
+            <div className="wb-shelf-head">
+              <p className="eyebrow">Available work</p>
+              <h3>Pick the tasks</h3>
+            </div>
+            <div className="wb-notes">
+              {options.map((option, index) => {
+                const isSelected = selectedIds.includes(option.id);
+                const isDone = option.done;
+                const isLocked = !option.available && !isDone;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    className={`wb-note ${isSelected ? 'is-on-plan' : ''} ${
+                      isLocked ? 'is-locked' : ''
+                    } ${isDone ? 'is-done' : ''}`}
+                    data-work={option.id}
+                    data-autofocus={index === 0 ? true : undefined}
+                    aria-pressed={isSelected}
+                    aria-disabled={isLocked}
+                    disabled={isDone}
+                    onClick={() => {
+                      if (isLocked) {
+                        playSfx('blocked');
+                        return;
+                      }
+                      if (!isDone) toggle(option.id);
+                    }}
+                  >
+                    <span className="wb-note-top">
+                      <span className="wb-note-num">{index + 1}</span>
+                      <span className="wb-note-effort">{option.effort}</span>
+                      {isSelected && (
+                        <span className="wb-note-check" aria-hidden="true">
+                          ✓
+                        </span>
+                      )}
+                      {isDone && <span className="wb-note-state">Done</span>}
+                      {option.progress > 0 && !isDone && (
+                        <span className="wb-note-state">
+                          {option.progress}/{option.days} days
+                        </span>
+                      )}
+                    </span>
+                    <strong>{option.title}</strong>
+                    <p>{option.summary}</p>
+                    <span className="wb-note-meta">Risk · {option.risk}</span>
+                    {option.unknown && (
+                      <span
+                        className={`wb-note-meta ${
+                          option.unknown.open ? 'is-open' : 'is-known'
+                        }`}
+                      >
+                        {option.unknown.open ? 'Open' : 'Answered'} ·{' '}
                         {option.unknown.open
                           ? option.unknown.question
                           : option.unknown.known}
                         {option.unknown.open && (
-                          <span className="work-unknown-owner">
-                            {option.unknown.actorName} can answer.
-                          </span>
+                          <em>{option.unknown.actorName} can answer.</em>
                         )}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
-                {!option.available && !isDone && option.lockedReason && (
-                  <p className="work-locked">{option.lockedReason}</p>
-                )}
-              </button>
-            );
-          })}
+                      </span>
+                    )}
+                    {!option.available && !isDone && option.lockedReason && (
+                      <span className="wb-note-locked">
+                        {option.lockedReason}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
         </div>
 
         {confirming && validFocus ? (
@@ -293,7 +355,7 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
             </div>
           </div>
         ) : (
-          <footer className="work-foot wb-work-foot">
+          <footer className="wb-board-foot">
             <span className="work-selected">
               <span className="eyebrow">
                 {validFocus ? 'Selected focus' : 'Current selection'}
