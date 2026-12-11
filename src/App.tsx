@@ -14,7 +14,11 @@ import {
 } from './engine/game';
 import { loadGame, saveGame } from './engine/save';
 import type { Action, ActorId, GameState } from './engine/types';
-import { OfficeScene, type Ambience } from './game/OfficeScene';
+import {
+  OfficeScene,
+  type Ambience,
+  type InteractPrompt,
+} from './game/OfficeScene';
 import { actionResetsUserZoom } from './game/zoom';
 import { ACTORS, getPlayerAvatar } from './engine/content';
 import { Briefing } from './ui/Briefing';
@@ -146,7 +150,7 @@ export default function App() {
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [deskMenuOpen, setDeskMenuOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
-  const [promptText, setPromptText] = useState<string | null>(null);
+  const [prompt, setPrompt] = useState<InteractPrompt | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextToastId = useRef(1);
   const [keyboardMode, setKeyboardMode] = useState(() =>
@@ -206,7 +210,7 @@ export default function App() {
     onBoard: () => void;
     onDesk: () => void;
     onCoffee: () => void;
-    onPrompt: (text: string | null) => void;
+    onPrompt: (prompt: InteractPrompt | null) => void;
   } | null>(null);
 
   const showShortcuts = keyboardMode;
@@ -236,7 +240,7 @@ export default function App() {
       onBoard: () => sceneApi.current?.onBoard(),
       onDesk: () => sceneApi.current?.onDesk(),
       onCoffee: () => sceneApi.current?.onCoffee(),
-      onPrompt: (text) => sceneApi.current?.onPrompt(text),
+      onPrompt: (prompt) => sceneApi.current?.onPrompt(prompt),
     });
     officeRef.current = office;
     return () => {
@@ -683,7 +687,7 @@ export default function App() {
     onBoard: handleBoard,
     onDesk: handleDesk,
     onCoffee: handleCoffee,
-    onPrompt: setPromptText,
+    onPrompt: setPrompt,
   };
 
   const goToWork = useCallback(() => {
@@ -907,10 +911,12 @@ export default function App() {
           <Ending state={state} onRestart={restart} />
         )}
 
-        {showOverlay &&
-          state.phase === 'hub' &&
-          !calendarOpen &&
-          promptText && <div className="interact-prompt">{promptText}</div>}
+        {showOverlay && state.phase === 'hub' && !calendarOpen && prompt && (
+          <div className="interact-prompt">
+            {prompt.key && <kbd className="interact-keycap">{prompt.key}</kbd>}
+            <span>{prompt.label}</span>
+          </div>
+        )}
 
         <ToastStack toasts={toasts} />
 
