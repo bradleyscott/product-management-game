@@ -23,15 +23,25 @@ async function openGame(page, url) {
   await page.waitForFunction(() => Boolean(window.__tableStakes), null, {
     timeout: 30000,
   });
-  await page.evaluate((nextSeed) => {
+  const needsFreshRun = await page.evaluate((nextSeed) => {
     const api = window.__tableStakes;
-    if (
-      api.state.phase !== 'character' ||
-      api.state.seed !== Number(nextSeed)
-    ) {
-      api.dispatch({ type: 'restart', seed: Number(nextSeed) });
-    }
+    return (
+      api.state.phase !== 'character' || api.state.seed !== Number(nextSeed)
+    );
   }, seed);
+  if (needsFreshRun) {
+    // A restart keeps the chosen character and resumes at the company brief,
+    // so start from a cleared save to capture character select again.
+    await page.evaluate(() => {
+      try {
+        localStorage.clear();
+      } catch {}
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => Boolean(window.__tableStakes), null, {
+      timeout: 30000,
+    });
+  }
   await page.waitForFunction(
     () => window.__tableStakes.state.phase === 'character',
     null,

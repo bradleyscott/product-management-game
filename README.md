@@ -11,7 +11,9 @@ the flagship’s Friday night says the front desk needs something simpler. You h
 conversations and two team-focus days to find the demo that actually earns the
 renewal.
 
-You start by choosing an avatar and a name; characters use that name in dialogue. A first run is roughly **15–20 minutes**.
+You start by choosing an avatar and a name; characters use that name in dialogue.
+A first run is roughly **15–20 minutes**. Playing again keeps that character and
+starts at the company brief.
 
 ![The office on desktop](docs/screenshots/office.png)
 

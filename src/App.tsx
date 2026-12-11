@@ -68,7 +68,6 @@ function initGame(): GameState {
 }
 
 function reducer(state: GameState, action: Action): GameState {
-  if (action.type === 'restart') return createGame(action.seed);
   return performAction(state, action);
 }
 

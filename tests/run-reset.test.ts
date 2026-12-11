@@ -98,14 +98,27 @@ describe('Play again reset', () => {
     ]);
   });
 
-  it('keeps the post-reset visit order identical to a fresh run for a fixed seed', () => {
-    const fresh = createGame(FIXED_SEED);
-    const restarted = performAction(endedGame(FIXED_SEED + 1), {
+  it('keeps the chosen character when the player starts again', () => {
+    const previous = {
+      ...endedGame(FIXED_SEED + 1),
+      playerName: 'Tester',
+      playerAvatar: 'sam',
+    };
+
+    const restarted = performAction(previous, {
       type: 'restart',
       seed: FIXED_SEED,
     });
 
-    expect(restarted).toEqual(fresh);
+    expect(restarted).toEqual(
+      createGame(FIXED_SEED, { name: 'Tester', avatar: 'sam' }),
+    );
+    expect(restarted.phase).toBe('company');
+    expect(restarted.playerName).toBe('Tester');
+    expect(restarted.playerAvatar).toBe('sam');
+  });
+
+  it('keeps the post-reset visit order identical to a fresh run for a fixed seed', () => {
     expect(resetDemoGuestPlacements().map((guest) => guest.id)).toEqual(
       freshRunGuestOrder(),
     );

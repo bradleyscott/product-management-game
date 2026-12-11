@@ -318,7 +318,8 @@ the top-right **Leave for now** is still there, but the hour stays spent.
 On touch: tap the floor to move, tap people or objects to interact, and use the
 desk menu for the calendar and notebook. Add `?seed=12345` to the URL to replay a specific week.
 "Play again" generates a new seed and resets the office to its fresh-run state,
-clearing the Cedar & Salt visitors. Progress autosaves locally after every
+clearing the Cedar & Salt visitors, while keeping your chosen name and look so
+the next run starts at the company brief. Progress autosaves locally after every
 action and when the tab is hidden; reopening the page resumes the same week.
 
 The dev-only `window.__tableStakes` hook exposes the current state, dispatch,
