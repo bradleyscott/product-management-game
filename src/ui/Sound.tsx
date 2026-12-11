@@ -23,7 +23,7 @@ export function SoundProvider({
   );
 }
 
-export function useSound(): SoundContextValue {
+function useSound(): SoundContextValue {
   return useContext(SoundContext) ?? { enabled: true, toggle: () => {} };
 }
 

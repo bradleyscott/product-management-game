@@ -97,7 +97,7 @@ export function decodeShareToken(token: string): SharePayload | null {
   return { flags, facts, framing: SHARE_FRAMINGS[framingIndex] };
 }
 
-export function shareState(payload: SharePayload): GameState {
+function shareState(payload: SharePayload): GameState {
   return {
     seed: 0,
     playerName: '',

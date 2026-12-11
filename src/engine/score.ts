@@ -194,9 +194,3 @@ export function computeOutcome(s: GameState, framing: string): Outcome {
     nextSteps: nextSteps.slice(0, 4),
   };
 }
-
-export function shareText(s: GameState): string {
-  const o = s.outcome;
-  if (!o) return '';
-  return `Table Stakes — ${o.grade} · ${o.archetype}\n${o.headline}\n\n${o.demoText}\n\nCedar & Salt Hospitality · seed ${s.seed}`;
-}
