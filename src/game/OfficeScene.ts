@@ -2444,8 +2444,25 @@ export class OfficeScene {
   }
 
   private update(dt: number) {
-    const p = this.player.position;
     this.moving = false;
+    if (this.updatePlayer(dt)) return;
+    this.updatePlayerAnimation(dt);
+    this.updateActors(dt);
+    this.updateFocusEffects();
+    this.updateCamera(dt);
+    if (this.moving || this.interlude) {
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+
+    if (!this.paused) this.updateNearby();
+  }
+
+  /**
+   * Keyboard and click-to-move travel. Returns true when an interlude callback
+   * took over the frame, so the rest of the update should wait.
+   */
+  private updatePlayer(dt: number): boolean {
+    const p = this.player.position;
 
     if (!this.paused) {
       let dx = 0;
@@ -2480,7 +2497,7 @@ export class OfficeScene {
             const callback = this.pendingInterlude;
             this.pendingInterlude = null;
             callback();
-            return;
+            return true;
           }
           if (this.pendingAction) {
             const action = this.pendingAction;
@@ -2527,6 +2544,10 @@ export class OfficeScene {
       this.stuckTime = 0;
     }
 
+    return false;
+  }
+
+  private updatePlayerAnimation(dt: number) {
     if (this.moving) {
       this.walkPhase += dt * 11;
       this.player.position.y = Math.abs(Math.sin(this.walkPhase)) * 0.045;
@@ -2543,7 +2564,9 @@ export class OfficeScene {
       legL.rotation.x += (swing - legL.rotation.x) * ease;
       legR.rotation.x += (-swing - legR.rotation.x) * ease;
     }
+  }
 
+  private updateActors(dt: number) {
     // NPC movement: walk to a demo seat when asked, otherwise idle.
     let demoGathering = false;
     for (const [, npc] of this.npcs) {
@@ -2571,7 +2594,9 @@ export class OfficeScene {
       if (this.paused) this.stopLoop();
     }
     if (demoGathering) this.renderer.shadowMap.needsUpdate = true;
+  }
 
+  private updateFocusEffects() {
     (this.playerRing.material as THREE.MeshBasicMaterial).opacity =
       0.35 + Math.sin(this.clock.elapsedTime * 2.5) * 0.08;
 
@@ -2599,7 +2624,10 @@ export class OfficeScene {
       const scale = 1 + Math.sin(this.clock.elapsedTime * 3.4) * 0.06;
       this.deskRing.scale.set(scale, scale, 1);
     }
+  }
 
+  private updateCamera(dt: number) {
+    const p = this.player.position;
     if (this.stageMode && this.interlude) {
       // Desktop stage walk-along. Without this the stage stays framed on the
       // previous focus (a person or the board, often zoomed in) while the
@@ -2621,12 +2649,6 @@ export class OfficeScene {
       this.camera.position.z += (desiredZ - this.camera.position.z) * k;
       this.camera.lookAt(focusX, 1.0, focusZ);
     }
-
-    if (this.moving || this.interlude) {
-      this.renderer.shadowMap.needsUpdate = true;
-    }
-
-    if (!this.paused) this.updateNearby();
   }
 
   /**
