@@ -100,6 +100,8 @@ export interface GameState {
   /** True once Dana has given the opening brief. */
   danaBriefed: boolean;
   facts: Record<string, boolean>;
+  /** Facts in the order the player learned them, for the desk notebook. */
+  factsLearned: string[];
   flags: Record<string, boolean | number | string>;
   /** How many times you have heard each person. 0 = first, 1 = follow-up. */
   talked: Record<string, number>;

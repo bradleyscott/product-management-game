@@ -308,14 +308,15 @@ npm run build    # type-check + production build
 npm run sim      # headless balance report -> sim-report.md
 ```
 
-Controls: **WASD / arrows** or click to move, **E** interact, **B** board,
-**N** notebook, **1–5** choose a dialogue option, **Esc** leave a committed
-conversation or close an overlay. Approaching someone opens a free greeting
+Controls: **WASD / arrows** or click to move, **E** interact, **1–5** choose a
+dialogue option, **Esc** leave a committed conversation or close an overlay.
+The player's desk opens a small menu for the calendar and the read-only
+notebook. Approaching someone opens a free greeting
 with **Not now** / **Hear them out**. Not now is free and keeps the beat
 available; Hear them out commits the hour. Once the real conversation is open,
 the top-right **Leave for now** is still there, but the hour stays spent.
 On touch: tap the floor to move, tap people or objects to interact, and use the
-Board/Notebook buttons. Add `?seed=12345` to the URL to replay a specific week.
+desk menu for the calendar and notebook. Add `?seed=12345` to the URL to replay a specific week.
 "Play again" generates a new seed and resets the office to its fresh-run state,
 clearing the Cedar & Salt visitors. Progress autosaves locally after every
 action and when the tab is hidden; reopening the page resumes the same week.

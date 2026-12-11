@@ -1025,6 +1025,10 @@ export const DANA_BRIEF =
   'Sales is selling the AI predictor. The front desk says the map is wrong. I do not know which is true. Find out what is actually happening, choose the one thing we can change, and bring me something the room will believe.\n\n' +
   'After this, book two conversations at your desk. The whole team is in today, so anyone can get a slot. Only the people on your calendar will make time for you today.';
 
+/** The opening brief stays in the notebook for the whole attempt. */
+export const NOTEBOOK_CEO_SUMMARY =
+  'Cedar & Salt is our biggest renewal this quarter. They are in on Wednesday at 2:30 for a demo, and their ops director will be in the room. Sales is selling the AI predictor; the front desk says the map is wrong. Find out what is actually happening, choose the one thing we can change, and bring Dana something the room will believe.';
+
 export const TUESDAY_BRIEF =
   'Tuesday. Two conversations left. Ruth flagged the demo data: real guest names and phone numbers cannot be shown or texted. The group’s legal team will not approve by Wednesday. The flagship’s Friday night is still the proof point.';
 

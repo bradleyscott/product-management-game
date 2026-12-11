@@ -107,6 +107,7 @@ export function shareState(payload: SharePayload): GameState {
     slotsLeft: 0,
     slotsTotal: 0,
     facts: payload.facts,
+    factsLearned: Object.keys(payload.facts),
     flags: payload.flags,
     booked: [],
     danaBriefed: true,

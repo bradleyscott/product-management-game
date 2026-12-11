@@ -111,6 +111,7 @@ describe('engine invariants', () => {
         }
         expect(s.flags.legal_review && s.flags.legal_ignored).not.toBe(true);
         expect(Object.keys(s.facts).every((id) => id in FACT_INFO)).toBe(true);
+        expect(new Set(s.factsLearned)).toEqual(new Set(Object.keys(s.facts)));
         expect(s.workDone.length).toBeLessThanOrEqual(3);
       }
 

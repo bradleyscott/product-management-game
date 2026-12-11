@@ -49,6 +49,7 @@ export function createGame(seed = Date.now() >>> 0): GameState {
     booked: [],
     danaBriefed: false,
     facts: {},
+    factsLearned: [],
     flags: {},
     talked: {},
     pending: null,
@@ -106,6 +107,25 @@ export function getOpenQuestions(s: GameState) {
       },
     ];
   });
+}
+
+/**
+ * The notebook is a read-only view of the whole attempt. Facts are shown in
+ * the order they were learned; open questions are the current state, taken
+ * from the same helper as the end-of-day brief.
+ */
+export function getNotebookFacts(s: GameState) {
+  return s.factsLearned.flatMap((id) => {
+    const info = FACT_INFO[id];
+    return info ? [{ id, ...info }] : [];
+  });
+}
+
+export function getNotebookData(s: GameState) {
+  return {
+    facts: getNotebookFacts(s),
+    openQuestions: getOpenQuestions(s).slice(0, 5),
+  };
 }
 
 /**
@@ -330,6 +350,7 @@ function applyEffects(
     if (e.t === 'fact' && e.id) {
       if (!s.facts[e.id]) {
         s.facts[e.id] = true;
+        s.factsLearned.push(e.id);
         s.dayFacts.push(e.id);
         const info = FACT_INFO[e.id];
         if (info) {
