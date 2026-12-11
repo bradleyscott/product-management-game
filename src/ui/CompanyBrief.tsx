@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { COMPANY_INFO } from '../engine/content';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
 import { playSfx } from './audio';
 
 interface Props {
@@ -20,28 +21,12 @@ export function CompanyBrief({ playerName, onContinue }: Props) {
     onContinue();
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey)
-      ) {
-        return;
-      }
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        go();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [go]);
+  useSurfaceKeys((e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      go();
+    }
+  });
 
   return (
     <div className="overlay company-overlay">

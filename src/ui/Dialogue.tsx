@@ -3,6 +3,8 @@ import type { Pending } from '../engine/types';
 import { Portrait } from './Portrait';
 import { playSfx, playVoice } from './audio';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
+import { useTypewriter } from './useTypewriter';
 
 interface Props {
   pending: Pending;
@@ -22,28 +24,15 @@ export function Dialogue({
   const panel = useRef<HTMLDivElement>(null);
   const stayRef = useRef<HTMLButtonElement>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
-  const [visible, setVisible] = useState(
-    reducedMotion ? pending.text.length : 0,
-  );
-  const done = visible >= pending.text.length;
+  const { visible, done, reveal } = useTypewriter(pending.text, {
+    reducedMotion,
+    resetKey: pending.id,
+    onCharacter: (index) => {
+      if (index === 1 || index % 3 === 0) playVoice(pending.actor);
+    },
+  });
 
   useDialogFocus(panel, true);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setVisible(pending.text.length);
-      return;
-    }
-    setVisible(0);
-    let index = 0;
-    const timer = window.setInterval(() => {
-      index += 1;
-      setVisible(index);
-      if (index === 1 || index % 3 === 0) playVoice(pending.actor);
-      if (index >= pending.text.length) window.clearInterval(timer);
-    }, 16);
-    return () => window.clearInterval(timer);
-  }, [pending.id, pending.text, reducedMotion]);
 
   useEffect(() => {
     if (confirmLeave) {
@@ -53,46 +42,26 @@ export function Dialogue({
     }
   }, [confirmLeave, done]);
 
-  const reveal = () => {
-    if (!done) setVisible(pending.text.length);
-  };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey)
-      ) {
-        return;
-      }
-      if (e.key === 'Escape') {
+  useSurfaceKeys((e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setConfirmLeave(true);
+      return;
+    }
+    if (!done) {
+      if (e.key === 'Enter') {
         e.preventDefault();
-        setConfirmLeave(true);
-        return;
+        reveal();
       }
-      if (!done) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          reveal();
-        }
-        return;
-      }
-      const n = Number(e.key);
-      if (Number.isInteger(n) && n >= 1 && n <= pending.options.length) {
-        e.preventDefault();
-        playSfx('select');
-        onChoose(n - 1);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [done, onChoose, pending.options.length]);
+      return;
+    }
+    const n = Number(e.key);
+    if (Number.isInteger(n) && n >= 1 && n <= pending.options.length) {
+      e.preventDefault();
+      playSfx('select');
+      onChoose(n - 1);
+    }
+  });
 
   return (
     <div className="overlay dialogue-overlay">

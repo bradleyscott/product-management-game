@@ -43,6 +43,7 @@ import { Help } from './ui/Help';
 import { SoundProvider, SoundToggle } from './ui/Sound';
 import { ToastStack, type ToastItem } from './ui/ToastStack';
 import { PwaUpdate } from './ui/PwaUpdate';
+import { useSurfaceKeys } from './ui/useSurfaceKeys';
 import {
   playSfx,
   primeAudio,
@@ -461,37 +462,21 @@ export default function App() {
     timers.current.push(timer);
   }, [helpOpen]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey)
-      ) {
-        return;
-      }
-      if (e.key === '?') {
-        e.preventDefault();
-        setHelpOpen((v) => !v);
-      } else if (e.key === 'm' || e.key === 'M') {
-        e.preventDefault();
-        toggleSound();
-      } else if (e.key === 'Escape' && helpOpen) {
-        e.preventDefault();
-        setHelpOpen(false);
-      } else if (e.key === 'Escape' && transition) {
-        e.preventDefault();
-        setTransition(null);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [helpOpen, transition, toggleSound]);
+  useSurfaceKeys((e) => {
+    if (e.key === '?') {
+      e.preventDefault();
+      setHelpOpen((v) => !v);
+    } else if (e.key === 'm' || e.key === 'M') {
+      e.preventDefault();
+      toggleSound();
+    } else if (e.key === 'Escape' && helpOpen) {
+      e.preventDefault();
+      setHelpOpen(false);
+    } else if (e.key === 'Escape' && transition) {
+      e.preventDefault();
+      setTransition(null);
+    }
+  });
 
   useEffect(() => {
     return () => clearTimers();
