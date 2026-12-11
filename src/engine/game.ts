@@ -472,263 +472,265 @@ function beginDay(s: GameState, day: number): void {
   snapshotDay(s);
 }
 
+type ActionHandlers = {
+  [K in Action['type']]: (
+    s: GameState,
+    action: Extract<Action, { type: K }>,
+  ) => GameState;
+};
+
+const actionHandlers: ActionHandlers = {
+  chooseCharacter: (s, action) => {
+    if (s.phase !== 'character') return s;
+    const name = action.name.trim().replace(/\s+/g, ' ').slice(0, 24) || 'Alex';
+    s.playerName = name;
+    s.playerAvatar = action.avatar || 'alex';
+    s.phase = 'company';
+    addLog(s, `You are ${name}.`, 'story');
+    return s;
+  },
+  continueCompany: (s) => {
+    if (s.phase !== 'company') return s;
+    beginDay(s, 1);
+    addLog(s, 'Monday. Dana is ready with the brief.', 'story');
+    return s;
+  },
+  start: (s) => {
+    if (s.phase !== 'brief') return s;
+    s.danaBriefed = true;
+    s.phase = 'hub';
+    addLog(
+      s,
+      'Dana has set the day. Book two conversations at your desk.',
+      'story',
+    );
+    return s;
+  },
+  scheduleConversations: (s, action) => {
+    if (s.phase !== 'hub' || !s.danaBriefed) return s;
+    const actors = action.actors;
+    if (actors.length !== s.slotsTotal) return s;
+    if (new Set(actors).size !== actors.length) return s;
+    const completed = getCompletedBooked(s);
+    if (
+      actors
+        .slice(0, completed.length)
+        .some((actor, index) => actor !== completed[index])
+    ) {
+      return s;
+    }
+    for (const actor of actors.slice(completed.length)) {
+      if (!getBeatForActor(s, actor)) return s;
+    }
+    s.booked = [...actors];
+    addLog(
+      s,
+      `Calendar booked: ${actors
+        .map((actor) => ACTORS[actor].name)
+        .join(', then ')}.`,
+      'story',
+    );
+    return s;
+  },
+  talk: (s, action) => {
+    if (s.phase !== 'hub') return s;
+    if (!s.danaBriefed) {
+      if (action.actor !== 'dana') return s;
+      s.phase = 'brief';
+      addLog(s, 'Dana is ready with the brief.', 'story');
+      return s;
+    }
+    if (s.slotsLeft <= 0) return s;
+    const actor = action.actor;
+    if (actor === 'dana') return s;
+    if (getNextBooked(s) !== actor) return s;
+    const beat = getBeatForActor(s, actor);
+    if (!beat) return s;
+    s.talked[actor] = (s.talked[actor] ?? 0) + 1;
+    s.slotsLeft -= 1;
+    const beatText = typeof beat.text === 'function' ? beat.text(s) : beat.text;
+    const pending: Pending = {
+      id: beat.id,
+      actor,
+      speaker: ACTORS[actor].name,
+      role: ACTORS[actor].role,
+      text: beatText.replace(/\{name\}/g, s.playerName || 'you'),
+      options: beat.options.map((o, index) => {
+        const response = BEAT_RESPONSES[beat.id]?.[index];
+        return {
+          ...o,
+          label: typeof o.label === 'function' ? o.label(s) : o.label,
+          response: typeof response === 'function' ? response(s) : response,
+        };
+      }),
+    };
+    s.pending = pending;
+    s.phase = 'dialogue';
+    addLog(s, `You talk to ${ACTORS[actor].name}.`, 'info');
+    return s;
+  },
+  option: (s, action) => {
+    if (s.phase !== 'dialogue' || !s.pending) return s;
+    const option = s.pending.options[action.index];
+    if (!option) return s;
+    const speaker = s.pending.speaker;
+    const role = s.pending.role;
+    const actor = s.pending.actor;
+    const wasIgnored = !!s.flags.legal_ignored;
+    const { newFact } = applyEffects(s, option.effects);
+    syncLegalReview(s);
+    const warning =
+      (!wasIgnored && !!s.flags.legal_ignored) ||
+      newFact?.id === 'legal_warning';
+    const debrief = buildDebrief(
+      s,
+      actor,
+      speaker,
+      option.label,
+      newFact,
+      warning,
+    );
+    s.pending = null;
+    if (option.response) {
+      s.response = {
+        actor,
+        speaker,
+        role,
+        text: option.response.replace(/\{name\}/g, s.playerName || 'you'),
+        debrief,
+      };
+      s.phase = 'response';
+    } else {
+      s.debrief = debrief;
+      s.phase = 'debrief';
+    }
+    return s;
+  },
+  finishResponse: (s) => {
+    if (s.phase !== 'response' || !s.response) return s;
+    s.debrief = s.response.debrief;
+    s.response = null;
+    s.phase = 'debrief';
+    return s;
+  },
+  leave: (s) => {
+    if (s.phase !== 'dialogue') return s;
+    s.pending = null;
+    s.phase = 'hub';
+    addLog(s, 'You leave the conversation. The slot is spent.', 'info');
+    return s;
+  },
+  continueAfterDebrief: (s) => {
+    if (s.phase !== 'debrief') return s;
+    s.debrief = null;
+    if (s.slotsLeft > 0) {
+      s.phase = 'hub';
+    } else if (s.day === DEMO_DAY) {
+      s.phase = 'arrival';
+    } else {
+      // Keep the player in the office with the board highlighted. They can
+      // walk there (or use the plan strip) when they are ready.
+      s.phase = 'hub';
+    }
+    return s;
+  },
+  goToWork: (s) => {
+    if (s.phase !== 'hub' || !s.danaBriefed) return s;
+    if (s.slotsLeft > 0 && s.booked.length === 0) return s;
+    if (s.slotsLeft > 0) {
+      addLog(s, 'You leave the remaining conversations on the table.', 'info');
+      s.slotsLeft = 0;
+    }
+    s.phase = s.day === DEMO_DAY ? 'arrival' : 'work';
+    return s;
+  },
+  chooseFocus: (s, action) => {
+    if (s.phase !== 'work') return s;
+    const ids = [...new Set(action.ids)];
+    if (ids.length === 0) return s;
+    const selected = [];
+    for (const id of ids) {
+      const option = WORK_OPTIONS.find((o) => o.id === id);
+      if (!option || !option.available(s)) return s;
+      selected.push(option);
+    }
+    const multiDay = selected.some((o) => plannedDays(o, s) > 1);
+    const totalDays = selected.reduce((sum, o) => sum + plannedDays(o, s), 0);
+    if (multiDay ? selected.length !== 1 : totalDays > 1) return s;
+
+    const titles: string[] = [];
+    const results: string[] = [];
+    for (const option of selected) {
+      const result = option.resolve(s);
+      applyEffects(s, result.effects);
+      if (result.progress) {
+        const next =
+          (s.workProgress[result.progress.id] ?? 0) + result.progress.amount;
+        s.workProgress[result.progress.id] = next;
+      }
+      s.workDone.push(option.id);
+      titles.push(result.title);
+      results.push(result.result);
+    }
+    syncLegalReview(s);
+    s.lastWorkIds = selected.map((option) => option.id);
+    s.dayWorkTitle = titles.join(' + ');
+    s.dayWorkResult = results.join(' ');
+    s.recap = buildRecap(s);
+    s.phase = 'recap';
+    addLog(s, `Team focus committed: ${s.dayWorkTitle}.`, 'story');
+    return s;
+  },
+  nextDay: (s) => {
+    if (s.phase !== 'recap') return s;
+    if (s.day >= DEMO_DAY) return s;
+    beginDay(s, s.day + 1);
+    addLog(
+      s,
+      `${getDayName(s.day)}. ${s.slotsTotal} conversation${s.slotsTotal === 1 ? '' : 's'}.`,
+      'story',
+    );
+    return s;
+  },
+  startDemo: (s) => {
+    if (s.phase !== 'hub' || s.day !== DEMO_DAY || !s.danaBriefed) return s;
+    s.slotsLeft = 0;
+    s.phase = 'arrival';
+    addLog(s, 'The room fills. Cedar & Salt is here.', 'story');
+    return s;
+  },
+  enterDemo: (s) => {
+    if (s.phase !== 'arrival') return s;
+    s.phase = 'demo';
+    addLog(s, 'The demo begins.', 'story');
+    return s;
+  },
+  chooseFraming: (s, action) => {
+    if (s.phase !== 'demo') return s;
+    s.framing = action.id;
+    s.outcome = computeOutcome(s, action.id);
+    s.ended = true;
+    s.phase = 'ended';
+    addLog(s, 'The demo is over. The week is not.', 'story');
+    return s;
+  },
+  // A replay keeps the name and look chosen for the previous run, so the
+  // player lands on the company brief instead of picking a character again.
+  restart: (s, action) =>
+    createGame(
+      action.seed,
+      s.playerName ? { name: s.playerName, avatar: s.playerAvatar } : undefined,
+    ),
+};
+
 export function performAction(state: GameState, action: Action): GameState {
   const s: GameState = structuredClone(state);
   if (s.ended && action.type !== 'restart') return s;
-
-  switch (action.type) {
-    case 'chooseCharacter': {
-      if (s.phase !== 'character') return s;
-      const name =
-        action.name.trim().replace(/\s+/g, ' ').slice(0, 24) || 'Alex';
-      s.playerName = name;
-      s.playerAvatar = action.avatar || 'alex';
-      s.phase = 'company';
-      addLog(s, `You are ${name}.`, 'story');
-      return s;
-    }
-    case 'continueCompany': {
-      if (s.phase !== 'company') return s;
-      beginDay(s, 1);
-      addLog(s, 'Monday. Dana is ready with the brief.', 'story');
-      return s;
-    }
-    case 'start': {
-      if (s.phase !== 'brief') return s;
-      s.danaBriefed = true;
-      s.phase = 'hub';
-      addLog(
-        s,
-        'Dana has set the day. Book two conversations at your desk.',
-        'story',
-      );
-      return s;
-    }
-    case 'scheduleConversations': {
-      if (s.phase !== 'hub' || !s.danaBriefed) return s;
-      const actors = action.actors;
-      if (actors.length !== s.slotsTotal) return s;
-      if (new Set(actors).size !== actors.length) return s;
-      const completed = getCompletedBooked(s);
-      if (
-        actors
-          .slice(0, completed.length)
-          .some((actor, index) => actor !== completed[index])
-      ) {
-        return s;
-      }
-      for (const actor of actors.slice(completed.length)) {
-        if (!getBeatForActor(s, actor)) return s;
-      }
-      s.booked = [...actors];
-      addLog(
-        s,
-        `Calendar booked: ${actors
-          .map((actor) => ACTORS[actor].name)
-          .join(', then ')}.`,
-        'story',
-      );
-      return s;
-    }
-    case 'talk': {
-      if (s.phase !== 'hub') return s;
-      if (!s.danaBriefed) {
-        if (action.actor !== 'dana') return s;
-        s.phase = 'brief';
-        addLog(s, 'Dana is ready with the brief.', 'story');
-        return s;
-      }
-      if (s.slotsLeft <= 0) return s;
-      const actor = action.actor;
-      if (actor === 'dana') return s;
-      if (getNextBooked(s) !== actor) return s;
-      const beat = getBeatForActor(s, actor);
-      if (!beat) return s;
-      s.talked[actor] = (s.talked[actor] ?? 0) + 1;
-      s.slotsLeft -= 1;
-      const beatText =
-        typeof beat.text === 'function' ? beat.text(s) : beat.text;
-      const pending: Pending = {
-        id: beat.id,
-        actor,
-        speaker: ACTORS[actor].name,
-        role: ACTORS[actor].role,
-        text: beatText.replace(/\{name\}/g, s.playerName || 'you'),
-        options: beat.options.map((o, index) => {
-          const response = BEAT_RESPONSES[beat.id]?.[index];
-          return {
-            ...o,
-            label: typeof o.label === 'function' ? o.label(s) : o.label,
-            response: typeof response === 'function' ? response(s) : response,
-          };
-        }),
-      };
-      s.pending = pending;
-      s.phase = 'dialogue';
-      addLog(s, `You talk to ${ACTORS[actor].name}.`, 'info');
-      return s;
-    }
-    case 'option': {
-      if (s.phase !== 'dialogue' || !s.pending) return s;
-      const option = s.pending.options[action.index];
-      if (!option) return s;
-      const speaker = s.pending.speaker;
-      const role = s.pending.role;
-      const actor = s.pending.actor;
-      const wasIgnored = !!s.flags.legal_ignored;
-      const { newFact } = applyEffects(s, option.effects);
-      syncLegalReview(s);
-      const warning =
-        (!wasIgnored && !!s.flags.legal_ignored) ||
-        newFact?.id === 'legal_warning';
-      const debrief = buildDebrief(
-        s,
-        actor,
-        speaker,
-        option.label,
-        newFact,
-        warning,
-      );
-      s.pending = null;
-      if (option.response) {
-        s.response = {
-          actor,
-          speaker,
-          role,
-          text: option.response.replace(/\{name\}/g, s.playerName || 'you'),
-          debrief,
-        };
-        s.phase = 'response';
-      } else {
-        s.debrief = debrief;
-        s.phase = 'debrief';
-      }
-      return s;
-    }
-    case 'finishResponse': {
-      if (s.phase !== 'response' || !s.response) return s;
-      s.debrief = s.response.debrief;
-      s.response = null;
-      s.phase = 'debrief';
-      return s;
-    }
-    case 'leave': {
-      if (s.phase !== 'dialogue') return s;
-      s.pending = null;
-      s.phase = 'hub';
-      addLog(s, 'You leave the conversation. The slot is spent.', 'info');
-      return s;
-    }
-    case 'continueAfterDebrief': {
-      if (s.phase !== 'debrief') return s;
-      s.debrief = null;
-      if (s.slotsLeft > 0) {
-        s.phase = 'hub';
-      } else if (s.day === DEMO_DAY) {
-        s.phase = 'arrival';
-      } else {
-        // Keep the player in the office with the board highlighted. They can
-        // walk there (or use the plan strip) when they are ready.
-        s.phase = 'hub';
-      }
-      return s;
-    }
-    case 'goToWork': {
-      if (s.phase !== 'hub' || !s.danaBriefed) return s;
-      if (s.slotsLeft > 0 && s.booked.length === 0) return s;
-      if (s.slotsLeft > 0) {
-        addLog(
-          s,
-          'You leave the remaining conversations on the table.',
-          'info',
-        );
-        s.slotsLeft = 0;
-      }
-      s.phase = s.day === DEMO_DAY ? 'arrival' : 'work';
-      return s;
-    }
-    case 'chooseFocus': {
-      if (s.phase !== 'work') return s;
-      const ids = [...new Set(action.ids)];
-      if (ids.length === 0) return s;
-      const selected = [];
-      for (const id of ids) {
-        const option = WORK_OPTIONS.find((o) => o.id === id);
-        if (!option || !option.available(s)) return s;
-        selected.push(option);
-      }
-      const multiDay = selected.some((o) => plannedDays(o, s) > 1);
-      const totalDays = selected.reduce((sum, o) => sum + plannedDays(o, s), 0);
-      if (multiDay ? selected.length !== 1 : totalDays > 1) return s;
-
-      const titles: string[] = [];
-      const results: string[] = [];
-      for (const option of selected) {
-        const result = option.resolve(s);
-        applyEffects(s, result.effects);
-        if (result.progress) {
-          const next =
-            (s.workProgress[result.progress.id] ?? 0) + result.progress.amount;
-          s.workProgress[result.progress.id] = next;
-        }
-        s.workDone.push(option.id);
-        titles.push(result.title);
-        results.push(result.result);
-      }
-      syncLegalReview(s);
-      s.lastWorkIds = selected.map((option) => option.id);
-      s.dayWorkTitle = titles.join(' + ');
-      s.dayWorkResult = results.join(' ');
-      s.recap = buildRecap(s);
-      s.phase = 'recap';
-      addLog(s, `Team focus committed: ${s.dayWorkTitle}.`, 'story');
-      return s;
-    }
-    case 'nextDay': {
-      if (s.phase !== 'recap') return s;
-      if (s.day >= DEMO_DAY) return s;
-      beginDay(s, s.day + 1);
-      addLog(
-        s,
-        `${getDayName(s.day)}. ${s.slotsTotal} conversation${s.slotsTotal === 1 ? '' : 's'}.`,
-        'story',
-      );
-      return s;
-    }
-    case 'startDemo': {
-      if (s.phase !== 'hub' || s.day !== DEMO_DAY || !s.danaBriefed) return s;
-      s.slotsLeft = 0;
-      s.phase = 'arrival';
-      addLog(s, 'The room fills. Cedar & Salt is here.', 'story');
-      return s;
-    }
-    case 'enterDemo': {
-      if (s.phase !== 'arrival') return s;
-      s.phase = 'demo';
-      addLog(s, 'The demo begins.', 'story');
-      return s;
-    }
-    case 'chooseFraming': {
-      if (s.phase !== 'demo') return s;
-      s.framing = action.id;
-      s.outcome = computeOutcome(s, action.id);
-      s.ended = true;
-      s.phase = 'ended';
-      addLog(s, 'The demo is over. The week is not.', 'story');
-      return s;
-    }
-    case 'restart':
-      // A replay keeps the name and look chosen for the previous run, so the
-      // player lands on the company brief instead of picking a character again.
-      return createGame(
-        action.seed,
-        state.playerName
-          ? { name: state.playerName, avatar: state.playerAvatar }
-          : undefined,
-      );
-    default:
-      return s;
-  }
+  const handler = actionHandlers[action.type] as (
+    s: GameState,
+    action: Action,
+  ) => GameState;
+  return handler(s, action);
 }
 
 export function getKnownForActor(s: GameState, actor: ActorId): string | null {
