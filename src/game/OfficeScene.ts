@@ -1381,12 +1381,6 @@ export class OfficeScene {
     doorGlass.position.set(8.46, 1.55, -6.565);
     this.scene.add(doorGlass);
     this.scene.add(box(0.04, 0.52, 0.04, '#d8b26e', 7.84, 1.12, -6.54));
-    const doorLabel = document.createElement('div');
-    doorLabel.className = 'wall-label';
-    doorLabel.textContent = 'DANA · CEO';
-    const dl = new CSS2DObject(doorLabel);
-    dl.position.set(8.46, 3.32, -6.56);
-    this.scene.add(dl);
 
     // Northlight poster, on the core rather than floating on glass.
     const posterTex = canvasTexture(512, 340, (ctx) => {

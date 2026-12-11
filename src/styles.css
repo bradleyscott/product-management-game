@@ -91,7 +91,6 @@
 .board-label,
 .coffee-label,
 .desk-label,
-.wall-label,
 .npc-label span,
 .npc-mood,
 .wip-pill,
@@ -256,8 +255,7 @@ button {
 .player-label,
 .board-label,
 .coffee-label,
-.desk-label,
-.wall-label {
+.desk-label {
   background: rgba(6, 13, 17, 0.9);
   border: 1px solid rgba(245, 250, 246, 0.2);
   border-radius: 6px;
@@ -333,13 +331,6 @@ button {
 
 .coffee-label[data-used='true'] {
   opacity: 0.45;
-}
-
-.wall-label {
-  background: transparent;
-  border: none;
-  color: rgba(201, 214, 208, 0.6);
-  font-size: 7px;
 }
 
 @keyframes moodPulse {
@@ -2716,8 +2707,7 @@ button {
 
   .board-label,
   .coffee-label,
-  .desk-label,
-  .wall-label {
+  .desk-label {
     display: none;
   }
 
