@@ -180,6 +180,18 @@ const outcome = await page.evaluate(async () => {
 });
 
 await page.waitForTimeout(600);
+// The ending overlay can mount a beat after the engine reaches 'ended' on a
+// slow runner. Wait for the restart control rather than racing a fixed delay.
+await page
+  .waitForFunction(
+    () =>
+      [...document.querySelectorAll('button')].some(
+        (button) => button.textContent?.trim() === 'Play again',
+      ),
+    null,
+    { timeout: 5000 },
+  )
+  .catch(() => {});
 if (process.env.SMOKE_SCREENSHOT) {
   await page.screenshot({
     path: process.env.SMOKE_SCREENSHOT,

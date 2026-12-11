@@ -67,6 +67,7 @@ interface NpcView {
   phase: number;
   label: HTMLDivElement;
   mood: HTMLDivElement;
+  moodObj: CSS2DObject;
   ring: THREE.Mesh;
   talkable: boolean;
   tone: 'lead' | 'later' | 'done' | 'none';
@@ -2415,9 +2416,12 @@ export class OfficeScene {
 
       const mood = document.createElement('div');
       mood.className = 'npc-mood';
-      mood.textContent = '…';
+      mood.textContent = '';
       const moodObj = new CSS2DObject(mood);
       moodObj.position.set(0, 2.9, 0);
+      // The CSS2D renderer toggles element display from object visibility, so
+      // hide the empty bubble on the object rather than the element.
+      moodObj.visible = false;
       group.add(moodObj);
 
       const ring = new THREE.Mesh(
@@ -2455,6 +2459,7 @@ export class OfficeScene {
         phase: Math.random() * Math.PI * 2,
         label: name,
         mood,
+        moodObj,
         ring,
         talkable,
         tone: 'none',
@@ -3534,7 +3539,7 @@ export class OfficeScene {
       npc.mood.dataset.available = tone !== 'none' ? 'true' : 'false';
       npc.mood.dataset.tone = tone;
       npc.mood.dataset.actor = actor;
-      npc.mood.style.display = marker ? '' : 'none';
+      npc.moodObj.visible = marker !== '';
       npc.label.dataset.focus = tone === 'lead' ? 'true' : 'false';
       const ringMat = npc.ring.material as THREE.MeshBasicMaterial;
       ringMat.color.set(tone === 'later' ? '#8fe0cb' : '#f2c15c');
