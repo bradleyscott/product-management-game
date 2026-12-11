@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ResponseData } from '../engine/types';
 import { Portrait } from './Portrait';
 import { playSfx, playVoice } from './audio';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
+import { useTypewriter } from './useTypewriter';
 
 interface Props {
   data: ResponseData;
@@ -12,25 +14,14 @@ interface Props {
 
 export function Response({ data, reducedMotion, onContinue }: Props) {
   const panel = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(reducedMotion ? data.text.length : 0);
-  const done = visible >= data.text.length;
-  useDialogFocus(panel, true);
-
-  useEffect(() => {
-    if (reducedMotion) {
-      setVisible(data.text.length);
-      return;
-    }
-    setVisible(0);
-    let index = 0;
-    const timer = window.setInterval(() => {
-      index += 1;
-      setVisible(index);
+  const { visible, done, reveal } = useTypewriter(data.text, {
+    reducedMotion,
+    resetKey: data.text,
+    onCharacter: (index) => {
       if (index === 1 || index % 3 === 0) playVoice(data.actor);
-      if (index >= data.text.length) window.clearInterval(timer);
-    }, 16);
-    return () => window.clearInterval(timer);
-  }, [data.text, reducedMotion]);
+    },
+  });
+  useDialogFocus(panel, true);
 
   useEffect(() => {
     if (done) {
@@ -40,37 +31,17 @@ export function Response({ data, reducedMotion, onContinue }: Props) {
     }
   }, [done]);
 
-  const reveal = () => {
-    if (!done) setVisible(data.text.length);
-  };
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey)
-      ) {
-        return;
+  useSurfaceKeys((e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (done) {
+        playSfx('confirm');
+        onContinue();
+      } else {
+        reveal();
       }
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        if (done) {
-          playSfx('confirm');
-          onContinue();
-        } else {
-          reveal();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [done, onContinue]);
+    }
+  });
 
   return (
     <div className="overlay dialogue-overlay">

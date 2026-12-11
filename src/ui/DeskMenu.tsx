@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { getNotebookFacts } from '../engine/game';
 import type { GameState } from '../engine/types';
 import { playSfx } from './audio';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
 
 interface Props {
   state: GameState;
@@ -24,34 +25,18 @@ export function DeskMenu({
   const remaining = state.slotsLeft;
   const notes = getNotebookFacts(state).length;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey)
-      ) {
-        return;
-      }
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      } else if (e.key === '1') {
-        e.preventDefault();
-        onCalendar();
-      } else if (e.key === '2') {
-        e.preventDefault();
-        onNotebook();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCalendar, onClose, onNotebook]);
+  useSurfaceKeys((e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
+    } else if (e.key === '1') {
+      e.preventDefault();
+      onCalendar();
+    } else if (e.key === '2') {
+      e.preventDefault();
+      onNotebook();
+    }
+  });
 
   return (
     <div className="overlay desk-menu-overlay">

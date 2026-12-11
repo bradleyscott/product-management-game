@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { ACTORS } from '../engine/content';
 import type { GameState } from '../engine/types';
 import { Portrait } from './Portrait';
 import { playSfx, playVoice } from './audio';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
+import { useTypewriter } from './useTypewriter';
 
 interface Props {
   state: GameState;
@@ -23,54 +25,27 @@ export function Briefing({
     /\{name\}/g,
     state.playerName || 'you',
   );
-  const [visible, setVisible] = useState(reducedMotion ? fullText.length : 0);
-  const done = visible >= fullText.length;
+  const { visible, done, reveal } = useTypewriter(fullText, {
+    reducedMotion,
+    ms: 12,
+    onCharacter: (index) => {
+      if (index === 1 || index % 3 === 0) playVoice('dana');
+    },
+  });
   useDialogFocus(panel, true);
   const dana = ACTORS.dana;
 
-  useEffect(() => {
-    if (reducedMotion) {
-      setVisible(fullText.length);
-      return;
-    }
-    setVisible(0);
-    let index = 0;
-    const timer = window.setInterval(() => {
-      index += 1;
-      setVisible(index);
-      if (index === 1 || index % 3 === 0) playVoice('dana');
-      if (index >= fullText.length) window.clearInterval(timer);
-    }, 12);
-    return () => window.clearInterval(timer);
-  }, [fullText, reducedMotion]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey)
-      ) {
+  useSurfaceKeys((e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!done) {
+        reveal();
         return;
       }
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        if (!done) {
-          setVisible(fullText.length);
-          return;
-        }
-        playSfx('confirm');
-        onStart();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [done, fullText.length, onStart]);
+      playSfx('confirm');
+      onStart();
+    }
+  });
 
   return (
     <div className="overlay dialogue-overlay briefing-overlay">
@@ -97,7 +72,7 @@ export function Briefing({
           </div>
           <p
             className={`dialogue-text briefing-copy ${done ? '' : 'is-typing'}`}
-            onClick={() => setVisible(fullText.length)}
+            onClick={reveal}
             aria-label={fullText}
           >
             {fullText.slice(0, visible)}

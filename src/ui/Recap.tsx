@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { getDayName } from '../engine/game';
 import type { RecapData } from '../engine/types';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
 
 interface Props {
   recap: RecapData;
@@ -12,25 +13,15 @@ export function Recap({ recap, onContinue }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   useDialogFocus(panel, true);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
+  useSurfaceKeys(
+    (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onContinue();
       }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onContinue]);
+    },
+    { allowModifiers: true },
+  );
 
   return (
     <div className="overlay recap-overlay">

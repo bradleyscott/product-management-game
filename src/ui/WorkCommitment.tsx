@@ -3,6 +3,7 @@ import { getWorkOptions } from '../engine/game';
 import type { GameState } from '../engine/types';
 import { StatusBar } from './StatusBar';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
 import { playSfx } from './audio';
 
 interface Props {
@@ -74,70 +75,54 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
     button?.focus();
   }, [confirming]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey)
-      ) {
-        return;
-      }
-      if (confirming) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          setConfirming(false);
-        }
-        return;
-      }
+  useSurfaceKeys((e) => {
+    if (confirming) {
       if (e.key === 'Escape') {
         e.preventDefault();
-        setSelectedIds([]);
-        return;
+        setConfirming(false);
       }
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        const cards = Array.from(
-          panel.current?.querySelectorAll<HTMLButtonElement>(
-            '[data-work]:not(:disabled)',
-          ) ?? [],
-        );
-        if (cards.length > 0) {
-          e.preventDefault();
-          const index = cards.indexOf(
-            document.activeElement as HTMLButtonElement,
-          );
-          const next =
-            e.key === 'ArrowDown'
-              ? Math.min(cards.length - 1, Math.max(0, index + 1))
-              : Math.max(0, index - 1);
-          cards[next]?.focus();
-        }
-        return;
-      }
-      const n = Number(e.key);
-      if (Number.isInteger(n) && n >= 1 && n <= options.length) {
-        const option = options[n - 1];
-        if (option.available && !option.done) {
-          e.preventDefault();
-          toggle(option.id);
-        } else {
-          playSfx('blocked');
-        }
-      }
-      if ((e.key === 'c' || e.key === 'C') && validFocus) {
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setSelectedIds([]);
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const cards = Array.from(
+        panel.current?.querySelectorAll<HTMLButtonElement>(
+          '[data-work]:not(:disabled)',
+        ) ?? [],
+      );
+      if (cards.length > 0) {
         e.preventDefault();
-        playSfx('select');
-        setConfirming(true);
+        const index = cards.indexOf(
+          document.activeElement as HTMLButtonElement,
+        );
+        const next =
+          e.key === 'ArrowDown'
+            ? Math.min(cards.length - 1, Math.max(0, index + 1))
+            : Math.max(0, index - 1);
+        cards[next]?.focus();
       }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [confirming, options, validFocus]);
+      return;
+    }
+    const n = Number(e.key);
+    if (Number.isInteger(n) && n >= 1 && n <= options.length) {
+      const option = options[n - 1];
+      if (option.available && !option.done) {
+        e.preventDefault();
+        toggle(option.id);
+      } else {
+        playSfx('blocked');
+      }
+    }
+    if ((e.key === 'c' || e.key === 'C') && validFocus) {
+      e.preventDefault();
+      playSfx('select');
+      setConfirming(true);
+    }
+  });
 
   return (
     <div className="work-layer">

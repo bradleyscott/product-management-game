@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   getBookableActors,
   getCompletedBooked,
@@ -14,6 +14,7 @@ import { Portrait } from './Portrait';
 import { StatusBar } from './StatusBar';
 import { playSfx } from './audio';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
 
 interface Props {
   state: GameState;
@@ -80,43 +81,27 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
     onBook(draft as ActorId[]);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey)
-      ) {
-        return;
-      }
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        playSfx('select');
-        onClose();
-        return;
-      }
-      const n = Number(e.key);
-      if (Number.isInteger(n) && n >= 1 && n <= available.length) {
-        e.preventDefault();
-        const actor = available[n - 1];
-        const index = pendingIndices.find((slot) => !draft[slot]);
-        if (index === undefined || draft.includes(actor)) return;
-        playSfx('select');
-        setDraft((current) => {
-          const next = [...current];
-          next[index] = actor;
-          return next;
-        });
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [available, draft, onClose, pendingIndices]);
+  useSurfaceKeys((e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      playSfx('select');
+      onClose();
+      return;
+    }
+    const n = Number(e.key);
+    if (Number.isInteger(n) && n >= 1 && n <= available.length) {
+      e.preventDefault();
+      const actor = available[n - 1];
+      const index = pendingIndices.find((slot) => !draft[slot]);
+      if (index === undefined || draft.includes(actor)) return;
+      playSfx('select');
+      setDraft((current) => {
+        const next = [...current];
+        next[index] = actor;
+        return next;
+      });
+    }
+  });
 
   return (
     <div className="hub-layer">

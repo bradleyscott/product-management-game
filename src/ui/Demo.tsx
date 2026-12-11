@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { DEMO_FRAMINGS } from '../engine/content';
 import { getCurrentWork } from '../engine/game';
 import type { GameState } from '../engine/types';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
 import { playSfx } from './audio';
 
 interface Props {
@@ -16,30 +17,14 @@ export function Demo({ state, showShortcuts, onChoose }: Props) {
   const [selected, setSelected] = useState(DEMO_FRAMINGS[0].id);
   useDialogFocus(panel, true);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey)
-      ) {
-        return;
-      }
-      const n = Number(e.key);
-      if (Number.isInteger(n) && n >= 1 && n <= DEMO_FRAMINGS.length) {
-        e.preventDefault();
-        playSfx('select');
-        setSelected(DEMO_FRAMINGS[n - 1].id);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  useSurfaceKeys((e) => {
+    const n = Number(e.key);
+    if (Number.isInteger(n) && n >= 1 && n <= DEMO_FRAMINGS.length) {
+      e.preventDefault();
+      playSfx('select');
+      setSelected(DEMO_FRAMINGS[n - 1].id);
+    }
+  });
 
   const chosen =
     DEMO_FRAMINGS.find((f) => f.id === selected) ?? DEMO_FRAMINGS[0];

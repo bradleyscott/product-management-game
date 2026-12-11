@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { NOTEBOOK_CEO_SUMMARY } from '../engine/content';
 import { getDayName, getNotebookData } from '../engine/game';
 import type { GameState } from '../engine/types';
 import { playSfx } from './audio';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
 
 interface Props {
   state: GameState;
@@ -15,25 +16,15 @@ export function Notebook({ state, onClose }: Props) {
   useDialogFocus(panel, true);
   const { facts, openQuestions } = getNotebookData(state);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
+  useSurfaceKeys(
+    (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
       }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    },
+    { allowModifiers: true },
+  );
 
   return (
     <div className="overlay notebook-overlay">

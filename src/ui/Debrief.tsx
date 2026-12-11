@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { DebriefData } from '../engine/types';
 import { useDialogFocus } from './useDialogFocus';
+import { useSurfaceKeys } from './useSurfaceKeys';
 import { playSfx } from './audio';
 
 interface Props {
@@ -17,25 +18,15 @@ export function Debrief({ data, onContinue }: Props) {
     else if (data.fact) playSfx('fact');
   }, [data.warning, data.fact?.id]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
+  useSurfaceKeys(
+    (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onContinue();
       }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onContinue]);
+    },
+    { allowModifiers: true },
+  );
 
   return (
     <div className="overlay debrief-overlay">
