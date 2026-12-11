@@ -40,12 +40,18 @@ import {
 
 export type Ambience = 'morning' | 'day' | 'sunset' | 'night' | 'sunrise';
 
+/** A nearby interaction hint. `key` is the keyboard shortcut, or null on touch. */
+export interface InteractPrompt {
+  key: string | null;
+  label: string;
+}
+
 export interface SceneCallbacks {
   onTalk: (actor: ActorId) => void;
   onBoard: () => void;
   onDesk: () => void;
   onCoffee: () => void;
-  onPrompt: (text: string | null) => void;
+  onPrompt: (prompt: InteractPrompt | null) => void;
 }
 
 interface WalkMotion {
@@ -2969,21 +2975,21 @@ export class OfficeScene {
     }
   }
 
-  private promptFor(n: Nearby): string {
+  private promptFor(n: Nearby): InteractPrompt {
     const state = this.stateSnapshot;
-    const touch = this.touch;
+    const prompt = (label: string, tapLabel: string): InteractPrompt =>
+      this.touch ? { key: null, label: tapLabel } : { key: 'E', label };
     if (n.kind === 'talk') {
       const name = ACTORS[n.actor].name;
       if (state && !state.danaBriefed && n.actor === 'dana') {
-        return touch
-          ? 'Tap Dana for the brief'
-          : 'E · Talk to Dana — the brief';
+        return prompt('Talk to Dana — the brief', 'Tap Dana for the brief');
       }
       const next = state ? getNextBooked(state) : null;
       if (state && state.danaBriefed && next === n.actor) {
-        return touch
-          ? `Tap ${name} — 1 conversation`
-          : `E · Talk to ${name} — 1 conversation`;
+        return prompt(
+          `Talk to ${name} — 1 conversation`,
+          `Tap ${name} — 1 conversation`,
+        );
       }
       if (
         state &&
@@ -2991,35 +2997,34 @@ export class OfficeScene {
         state.booked.includes(n.actor) &&
         !getCompletedBooked(state).includes(n.actor)
       ) {
-        return `${name} is scheduled later — edit at your desk`;
+        return {
+          key: null,
+          label: `${name} is scheduled later — edit at your desk`,
+        };
       }
-      return touch ? `Tap ${name} to say hi` : `E · Say hi to ${name} — free`;
+      return prompt(`Say hi to ${name}`, `Tap ${name} to say hi`);
     }
     if (n.kind === 'board') {
       if (state && state.slotsLeft === 0) {
         return state.day === 3
-          ? touch
-            ? 'Tap the board for the demo'
-            : 'E · Go to the demo'
-          : touch
-            ? 'Tap the board to commit the team'
-            : 'E · Commit the team focus';
+          ? prompt('Go to the demo', 'Tap the board for the demo')
+          : prompt('Commit the team focus', 'Tap the board to commit the team');
       }
-      return touch
-        ? 'The board opens after your conversations'
-        : 'E · The board opens after your conversations';
+      return prompt(
+        'The board opens after your conversations',
+        'The board opens after your conversations',
+      );
     }
     if (n.kind === 'coffee') {
-      return touch ? 'Tap the coffee machine' : 'E · Make a coffee';
+      return prompt('Make a coffee', 'Tap the coffee machine');
     }
     if (state && !state.danaBriefed) {
-      return touch
-        ? 'Dana is waiting at the meeting nook'
-        : 'E · Dana is waiting at the meeting nook';
+      return prompt(
+        'Dana is waiting at the meeting nook',
+        'Dana is waiting at the meeting nook',
+      );
     }
-    return touch
-      ? 'Tap your desk for calendar or notebook'
-      : 'E · Open your desk';
+    return prompt('Open your desk', 'Tap your desk for calendar or notebook');
   }
 
   private updateNearby() {
@@ -3063,8 +3068,9 @@ export class OfficeScene {
     }
 
     const prompt = best ? this.promptFor(best) : null;
-    if (prompt !== this.lastPrompt) {
-      this.lastPrompt = prompt;
+    const promptId = prompt ? `${prompt.key ?? ''}\u0000${prompt.label}` : null;
+    if (promptId !== this.lastPrompt) {
+      this.lastPrompt = promptId;
       this.callbacks.onPrompt(prompt);
     }
   }

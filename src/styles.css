@@ -615,7 +615,10 @@ button {
   left: 50%;
   bottom: 34px;
   transform: translateX(-50%);
-  padding: 9px 15px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 15px;
   border-radius: 999px;
   background: rgba(14, 23, 29, 0.9);
   border: 1px solid rgba(127, 208, 194, 0.35);
@@ -625,6 +628,28 @@ button {
   font-weight: 600;
   letter-spacing: 0.02em;
   z-index: 12;
+}
+
+.interact-keycap {
+  display: inline-grid;
+  place-items: center;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 6px 2px;
+  border-radius: 6px;
+  border: 1px solid rgba(9, 24, 22, 0.85);
+  background: linear-gradient(180deg, #f7fffc 0%, #d9ece6 45%, #b9d5cc 100%);
+  box-shadow:
+    0 3px 0 #5f8278,
+    0 5px 8px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  color: #0c1f1b;
+  font-family: 'Nunito', sans-serif;
+  font-size: calc(12px * var(--type-scale));
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 /* ------------------------------------------------------------------ toasts */
