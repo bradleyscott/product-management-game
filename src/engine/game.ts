@@ -726,11 +726,9 @@ const actionHandlers: ActionHandlers = {
 export function performAction(state: GameState, action: Action): GameState {
   const s: GameState = structuredClone(state);
   if (s.ended && action.type !== 'restart') return s;
-  const handler = actionHandlers[action.type] as (
-    s: GameState,
-    action: Action,
-  ) => GameState;
-  return handler(s, action);
+  const handler = actionHandlers[action.type] as
+    ((s: GameState, action: Action) => GameState) | undefined;
+  return handler ? handler(s, action) : s;
 }
 
 export function getKnownForActor(s: GameState, actor: ActorId): string | null {
