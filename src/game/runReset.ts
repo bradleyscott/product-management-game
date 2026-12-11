@@ -1,16 +1,8 @@
-import { ACTORS, type HairStyle, type Outfit } from '../engine/content';
+import { ACTORS } from '../engine/content';
+import type { CharacterLook } from './character';
 import type { ActorId, GameState } from '../engine/types';
 
-export interface DemoGuestLook {
-  bodyColor: string;
-  skin: string;
-  hair: string;
-  hairStyle: HairStyle;
-  build?: number;
-  glasses?: boolean;
-  skirt?: boolean;
-  outfit?: Outfit;
-}
+export type DemoGuestLook = CharacterLook;
 
 export interface DemoGuestDefinition {
   id: string;
