@@ -412,23 +412,21 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                 );
               })}
             </div>
-
-            <footer className="wb-foot calendar-actions">
-              <span className="wb-hint">
-                The first conversation locks slot 1.
-              </span>
-              <div className="calendar-buttons">
-                <button
-                  className="primary-button"
-                  onClick={book}
-                  disabled={!canBook}
-                >
-                  {isEditing ? 'Update booking' : 'Confirm booking'}
-                </button>
-              </div>
-            </footer>
           </section>
         </div>
+
+        <footer className="wb-foot wb-takeover-foot calendar-actions">
+          <span className="wb-hint">The first conversation locks slot 1.</span>
+          <div className="calendar-buttons">
+            <button
+              className="primary-button"
+              onClick={book}
+              disabled={!canBook}
+            >
+              {isEditing ? 'Update booking' : 'Confirm booking'}
+            </button>
+          </div>
+        </footer>
       </div>
     </div>
   );

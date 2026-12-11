@@ -2059,3 +2059,22 @@
     min-height: 220px;
   }
 }
+
+.wb-takeover-foot {
+  flex: 0 0 auto;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--wb-line);
+}
+
+@media (max-width: 760px) {
+  .wb-takeover-foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wb-takeover-foot .calendar-buttons,
+  .wb-takeover-foot .primary-button {
+    width: 100%;
+  }
+}
