@@ -70,6 +70,18 @@ async function enterBrief(page) {
       window.__tableStakes.dispatch({ type: 'continueCompany' });
     }
   });
+  // continueCompany lands in the office with Dana waiting to be approached.
+  await page.waitForFunction(
+    () => window.__tableStakes.state.phase === 'hub',
+    null,
+    { timeout: 5000 },
+  );
+  await page.evaluate(() => {
+    const api = window.__tableStakes;
+    if (api.state.phase === 'hub' && !api.state.danaBriefed) {
+      api.dispatch({ type: 'talk', actor: 'dana' });
+    }
+  });
   await page.waitForFunction(
     () => window.__tableStakes.state.phase === 'brief',
     null,
@@ -90,7 +102,25 @@ async function enterHub(page) {
       timeout: 5000,
     },
   );
-  await page.waitForSelector('.hub-panel');
+  await page.waitForSelector('.day-plan');
+}
+
+async function bookConversations(page, actors = ['nadia', 'priya']) {
+  await page.evaluate((ids) => {
+    const api = window.__tableStakes;
+    if (
+      api.state.phase === 'hub' &&
+      api.state.danaBriefed &&
+      api.state.booked.length === 0
+    ) {
+      api.dispatch({ type: 'scheduleConversations', actors: ids });
+    }
+  }, actors);
+  await page.waitForFunction(
+    (ids) => window.__tableStakes.state.booked.length === ids.length,
+    actors,
+    { timeout: 5000 },
+  );
 }
 
 async function shot(page, name) {
@@ -241,6 +271,7 @@ try {
   await enterHub(page);
   await shot(page, 'office.png');
 
+  await bookConversations(page);
   await page.evaluate(() =>
     window.__tableStakes.dispatch({ type: 'talk', actor: 'nadia' }),
   );
@@ -254,6 +285,7 @@ try {
   await chooseCharacter(page);
   await enterBrief(page);
   await enterHub(page);
+  await bookConversations(page);
   await page.evaluate(() =>
     window.__tableStakes.dispatch({ type: 'goToWork' }),
   );
