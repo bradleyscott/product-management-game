@@ -843,6 +843,7 @@ export class OfficeScene {
   private lastPos = new THREE.Vector3();
   private walkPhase = 0;
   private follow = false;
+  private safeBottom = 0;
   private touch = false;
   private focusActor: ActorId | null = null;
   private stageMode = false;
@@ -2868,8 +2869,12 @@ export class OfficeScene {
 
     this.camera.left = (-view * aspect) / 2;
     this.camera.right = (view * aspect) / 2;
-    this.camera.top = view / 2;
-    this.camera.bottom = -view / 2;
+    // Keep the player in the middle of the map band that is actually visible
+    // above the mobile plan sheet rather than the middle of the whole canvas.
+    const safeShift =
+      this.follow && !this.stageMode ? (this.safeBottom / (2 * h)) * view : 0;
+    this.camera.top = view / 2 - safeShift;
+    this.camera.bottom = -view / 2 - safeShift;
     this.camera.updateProjectionMatrix();
 
     if (!this.player) return;
@@ -3564,6 +3569,19 @@ export class OfficeScene {
     if (this.paused || !this.running) this.renderOnce();
   }
 
+  /**
+   * Reserve space at the bottom of the viewport for the mobile plan sheet.
+   * The follow camera centres the player in the uncovered band.
+   */
+  setSafeBottom(px: number) {
+    const next = Math.max(0, Math.round(px));
+    if (next === this.safeBottom) return;
+    this.safeBottom = next;
+    this.applyCamera();
+    this.renderer.shadowMap.needsUpdate = true;
+    if (this.paused || !this.running) this.renderOnce();
+  }
+
   /** Return the office to the starting full-office framing. */
   resetUserZoom() {
     if (this.userZoom === USER_ZOOM_MIN && !this.userFocus) return;
@@ -3673,6 +3691,7 @@ export class OfficeScene {
       stageMode: this.stageMode,
       stageFocus: this.stageFocus,
       stageZoom: this.stageZoom,
+      safeBottom: this.safeBottom,
       userZoom: this.userZoom,
       userFocus: this.userFocus,
       pinching: this.pinching,

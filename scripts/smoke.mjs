@@ -437,8 +437,159 @@ const pinch = await (async () => {
 })();
 await pinchContext.close();
 
+// Mobile plan peek: the sheet starts collapsed, expands on demand, keeps
+// 44px touch targets, and centres the player in the uncovered map band.
+const mobile = await (async () => {
+  const mobileContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  });
+  const mobilePage = await mobileContext.newPage();
+  mobilePage.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
+  mobilePage.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  await mobilePage.addInitScript(() => {
+    try {
+      localStorage.clear();
+    } catch {}
+  });
+  await mobilePage.goto(`${baseUrl}/?seed=4242`, { waitUntil: 'load' });
+  await mobilePage.waitForFunction(() => Boolean(window.__tableStakes));
+  await mobilePage.evaluate(() => document.fonts.ready);
+  const result = await mobilePage.evaluate(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const api = window.__tableStakes;
+    for (let i = 0; i < 240; i += 1) {
+      const s = api.state;
+      if (
+        s.phase === 'hub' &&
+        s.danaBriefed &&
+        api.getCompletedBooked(s).includes('nadia')
+      ) {
+        break;
+      }
+      if (s.phase === 'character') {
+        api.dispatch({
+          type: 'chooseCharacter',
+          name: 'Tester',
+          avatar: 'alex',
+        });
+      } else if (s.phase === 'company') {
+        api.dispatch({ type: 'continueCompany' });
+      } else if (s.phase === 'brief') {
+        api.dispatch({ type: 'start' });
+      } else if (s.phase === 'hub') {
+        if (!s.danaBriefed) {
+          api.dispatch({ type: 'talk', actor: 'dana' });
+        } else if (s.booked.length === 0) {
+          api.dispatch({
+            type: 'scheduleConversations',
+            actors: ['nadia', 'priya'],
+          });
+        } else {
+          api.dispatch({ type: 'talk', actor: 'nadia' });
+        }
+      } else if (s.phase === 'dialogue') {
+        api.dispatch({ type: 'option', index: 0 });
+      } else if (s.phase === 'response') {
+        api.dispatch({ type: 'finishResponse' });
+      } else if (s.phase === 'debrief') {
+        api.dispatch({ type: 'continueAfterDebrief' });
+      }
+      await sleep(30);
+    }
+    await sleep(300);
+
+    const settle = async (expectedClass) => {
+      let lastHeight = -1;
+      let stable = 0;
+      for (let i = 0; i < 60; i += 1) {
+        const sheet = document.querySelector('.hub-layer.is-compact');
+        if (sheet.className.includes(expectedClass)) {
+          const height = sheet.getBoundingClientRect().height;
+          stable = Math.abs(height - lastHeight) <= 1 ? stable + 1 : 0;
+          lastHeight = height;
+          const scene = api.scene();
+          if (
+            stable >= 2 &&
+            Math.abs(scene.safeBottom - height) <= 2 &&
+            Math.abs(scene.playerScreen.y - (844 - height) / 2) <= 6
+          ) {
+            return;
+          }
+        }
+        await sleep(50);
+      }
+    };
+
+    const measure = () => {
+      const sheet = document.querySelector('.hub-layer.is-compact');
+      const sheetRect = sheet.getBoundingClientRect();
+      const size = (selector) => {
+        const element = document.querySelector(selector);
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        return { w: Math.round(rect.width), h: Math.round(rect.height) };
+      };
+      const prompt = document.querySelector('.interact-prompt');
+      const promptRect = prompt?.getBoundingClientRect();
+      const promptHit = promptRect
+        ? document.elementFromPoint(
+            promptRect.x + promptRect.width / 2,
+            promptRect.y + promptRect.height / 2,
+          )
+        : null;
+      const scene = api.scene();
+      return {
+        className: sheet.className,
+        sheetHeight: Math.round(sheetRect.height),
+        safeBottom: scene.safeBottom,
+        playerScreenY: Math.round(scene.playerScreen.y),
+        expectedCenter: Math.round((844 - sheetRect.height) / 2),
+        expand: size('.day-plan-expand'),
+        go: size('.plan-go'),
+        hit: size('.plan-row-hit'),
+        edit: size('.day-plan-actions .secondary-button'),
+        mobileHead: getComputedStyle(
+          document.querySelector('.day-plan-mobile-head'),
+        ).display,
+        status: getComputedStyle(
+          document.querySelector('.day-plan-wrap > .status-bar'),
+        ).display,
+        desktopHead: getComputedStyle(document.querySelector('.day-plan-head'))
+          .display,
+        inlineSound: getComputedStyle(
+          document.querySelector('.plan-sound-toggle'),
+        ).display,
+        globalSound: getComputedStyle(
+          document.querySelector('.sound-toggle:not(.plan-sound-toggle)'),
+        ).display,
+        promptPointerEvents: prompt
+          ? getComputedStyle(prompt).pointerEvents
+          : null,
+        promptHit: promptHit ? promptHit.className : null,
+      };
+    };
+
+    await settle('is-peek');
+    const peek = measure();
+    document.querySelector('.day-plan-expand').click();
+    await settle('is-expanded');
+    const expanded = measure();
+    document.querySelector('.day-plan-expand').click();
+    await settle('is-peek');
+    const collapsed = measure();
+    return { peek, expanded, collapsed };
+  });
+  await mobileContext.close();
+  return result;
+})();
+
 console.log(
-  JSON.stringify({ errors, outcome, restart, camera, pinch }, null, 2),
+  JSON.stringify({ errors, outcome, restart, camera, pinch, mobile }, null, 2),
 );
 await browser.close();
 
@@ -527,6 +678,83 @@ if (pinch.resetZoom !== 1 || pinch.resetFocus !== null) {
   console.error(
     'Smoke test failed: pinching back in did not restore the starting framing.',
   );
+  process.exit(1);
+}
+const peek = mobile.peek;
+if (!peek?.className.includes('is-peek')) {
+  console.error('Smoke test failed: the mobile plan did not start collapsed.');
+  process.exit(1);
+}
+if (
+  peek.mobileHead !== 'flex' ||
+  peek.status !== 'none' ||
+  peek.desktopHead !== 'none'
+) {
+  console.error(
+    'Smoke test failed: the mobile plan did not use the merged header.',
+  );
+  process.exit(1);
+}
+if (peek.inlineSound !== 'grid' || peek.globalSound !== 'none') {
+  console.error(
+    'Smoke test failed: the sound toggle was not moved into the mobile peek.',
+  );
+  process.exit(1);
+}
+if (
+  !peek.expand ||
+  peek.expand.h < 44 ||
+  !peek.go ||
+  peek.go.h < 44 ||
+  !peek.hit ||
+  peek.hit.h < 56 ||
+  !peek.edit ||
+  peek.edit.h < 44
+) {
+  console.error('Smoke test failed: a mobile plan target is under 44px.');
+  process.exit(1);
+}
+if (Math.abs(peek.safeBottom - peek.sheetHeight) > 2) {
+  console.error(
+    `Smoke test failed: the camera safe bottom (${peek.safeBottom}) did not match the peek (${peek.sheetHeight}).`,
+  );
+  process.exit(1);
+}
+if (Math.abs(peek.playerScreenY - peek.expectedCenter) > 6) {
+  console.error(
+    `Smoke test failed: the player was not centred in the peek band (${peek.playerScreenY} vs ${peek.expectedCenter}).`,
+  );
+  process.exit(1);
+}
+if (
+  peek.promptPointerEvents !== 'none' ||
+  (peek.promptHit && String(peek.promptHit).includes('interact-prompt'))
+) {
+  console.error('Smoke test failed: the interaction prompt still eats taps.');
+  process.exit(1);
+}
+if (!mobile.expanded?.className.includes('is-expanded')) {
+  console.error('Smoke test failed: the mobile plan did not expand.');
+  process.exit(1);
+}
+if (mobile.expanded.sheetHeight <= mobile.peek.sheetHeight) {
+  console.error('Smoke test failed: the expanded plan is not taller.');
+  process.exit(1);
+}
+if (
+  Math.abs(mobile.expanded.playerScreenY - mobile.expanded.expectedCenter) > 6
+) {
+  console.error(
+    'Smoke test failed: the player was not centred above the expanded plan.',
+  );
+  process.exit(1);
+}
+if (!mobile.collapsed?.className.includes('is-peek')) {
+  console.error('Smoke test failed: the mobile plan did not collapse again.');
+  process.exit(1);
+}
+if (Math.abs(mobile.collapsed.sheetHeight - peek.sheetHeight) > 6) {
+  console.error('Smoke test failed: the peek did not return to its height.');
   process.exit(1);
 }
 const staffSpawns = {

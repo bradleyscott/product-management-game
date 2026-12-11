@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import {
   createGame,
   getBeatForActor,
@@ -195,6 +196,12 @@ export default function App() {
 
   const sceneHost = useRef<HTMLDivElement>(null);
   const officeRef = useRef<OfficeScene | null>(null);
+  const [planHeight, setPlanHeight] = useState(0);
+  const handlePlanHeight = useCallback((height: number) => {
+    const next = Math.max(0, Math.round(height));
+    officeRef.current?.setSafeBottom(next);
+    setPlanHeight((current) => (current === next ? current : next));
+  }, []);
   const dispatch = useCallback((action: Action) => {
     if (actionResetsUserZoom(action)) officeRef.current?.resetUserZoom();
     rawDispatch(action);
@@ -783,6 +790,7 @@ export default function App() {
         className={`game-root phase-${state.phase} ${
           stageActive ? 'is-stage' : ''
         } ${state.phase === 'hub' && !calendarOpen ? 'has-compact-plan' : ''}`}
+        style={{ '--plan-height': `${planHeight}px` } as CSSProperties}
       >
         <div ref={sceneHost} className="scene-host" />
 
@@ -835,6 +843,7 @@ export default function App() {
             onTalk={talk}
             onGoToWork={goToWork}
             onGoToDemo={goToDemo}
+            onHeightChange={handlePlanHeight}
           />
         )}
 
