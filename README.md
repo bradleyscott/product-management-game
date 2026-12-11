@@ -255,6 +255,8 @@ The game is split into:
 src/engine/     pure TypeScript, deterministic, no DOM
 src/game/       three.js office, characters and auto-walk interludes
 src/ui/         choice-first React screens
+src/styles/     ordered stylesheets, imported in cascade order from main.tsx
+src/share-page.css  styles inlined into the generated share pages
 tests/          Vitest engine tests
 scripts/sim.ts          seeded policies and the balance report
 scripts/check-state.ts  dialogue/progress consistency checks
