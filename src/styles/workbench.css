@@ -2675,3 +2675,12 @@
     padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
   }
 }
+
+/* Nudge the booking controls in from the panel edge. */
+.wb-bench-add {
+  margin-right: 8px;
+}
+
+.wb-event .wb-slot-remove {
+  right: 10px;
+}
