@@ -15,6 +15,7 @@ interface Props {
 
 export function WorkCommitment({ state, onChoose, onBack }: Props) {
   const panel = useRef<HTMLDivElement>(null);
+  const confirmRow = useRef<HTMLDivElement>(null);
   const options = getWorkOptions(state);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
@@ -67,8 +68,12 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
 
   useEffect(() => {
     if (!confirming) return;
-    // The top exit is the safe escape hatch. A second Enter must not commit.
-    panel.current?.querySelector<HTMLButtonElement>('.wb-exit')?.focus();
+    // Keep the player at the commit area. Focusing the top exit used to snap
+    // the board back to the header and force another long scroll.
+    const row = confirmRow.current;
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest' });
   }, [confirming]);
 
   useSurfaceKeys((e) => {
@@ -347,6 +352,8 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
         {confirming && validFocus ? (
           <div
             className="confirm-row wb-confirm"
+            ref={confirmRow}
+            tabIndex={-1}
             role="alertdialog"
             aria-label="Confirm team focus"
           >

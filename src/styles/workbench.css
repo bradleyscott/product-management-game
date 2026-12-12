@@ -2684,3 +2684,7 @@
 .wb-event .wb-slot-remove {
   right: 10px;
 }
+
+.wb-confirm:focus {
+  outline: none;
+}
