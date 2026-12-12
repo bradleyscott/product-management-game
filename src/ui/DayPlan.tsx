@@ -10,6 +10,7 @@ import type { ActorId, GameState } from '../engine/types';
 import { ACTORS } from '../engine/content';
 import { playSfx } from './audio';
 import { SoundToggle } from './Sound';
+import { NotebookButton } from './NotebookButton';
 import { Portrait } from './Portrait';
 import { StatusBar } from './StatusBar';
 
@@ -17,6 +18,7 @@ interface Props {
   state: GameState;
   onGoToDana: () => void;
   onOpenCalendar: () => void;
+  onOpenNotebook: () => void;
   onTalk: (actor: ActorId) => void;
   onGoToWork: () => void;
   onGoToDemo: () => void;
@@ -31,6 +33,7 @@ export function DayPlan({
   state,
   onGoToDana,
   onOpenCalendar,
+  onOpenNotebook,
   onTalk,
   onGoToWork,
   onGoToDemo,
@@ -125,6 +128,7 @@ export function DayPlan({
       <div className="day-plan-wrap">
         <StatusBar state={state}>
           <SoundToggle className="clock-sound-toggle" />
+          <NotebookButton onClick={onOpenNotebook} />
         </StatusBar>
         <div className="panel day-plan" aria-label="Today's plan">
           <button

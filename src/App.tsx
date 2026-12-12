@@ -29,7 +29,6 @@ import { CompanyBrief } from './ui/CompanyBrief';
 import { Response } from './ui/Response';
 import { DayCalendar } from './ui/DayCalendar';
 import { DayPlan } from './ui/DayPlan';
-import { DeskMenu } from './ui/DeskMenu';
 import { Notebook } from './ui/Notebook';
 import { Dialogue } from './ui/Dialogue';
 import { WorkCommitment } from './ui/WorkCommitment';
@@ -87,7 +86,6 @@ export default function App() {
   const [transition, setTransition] = useState<StageTransition | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [deskMenuOpen, setDeskMenuOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
   const [prompt, setPrompt] = useState<InteractPrompt | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -135,15 +133,11 @@ export default function App() {
   );
 
   const scenePaused =
-    (state.phase !== 'hub' && !interlude) ||
-    calendarOpen ||
-    deskMenuOpen ||
-    notebookOpen;
+    (state.phase !== 'hub' && !interlude) || calendarOpen || notebookOpen;
 
   useEffect(() => {
     if (state.phase !== 'hub') {
       setCalendarOpen(false);
-      setDeskMenuOpen(false);
       setNotebookOpen(false);
     }
   }, [state.phase]);
@@ -286,39 +280,15 @@ export default function App() {
       showToast(conversationsDoneMessage(s), 'story');
       return;
     }
-    setDeskMenuOpen(false);
     setNotebookOpen(false);
     beginInterlude('desk', 'Heading to your desk…', () =>
       setCalendarOpen(true),
     );
   }, [beginInterlude, showToast]);
 
-  const handleDesk = useCallback(() => {
-    const s = stateRef.current;
-    if (s.phase !== 'hub') return;
-    if (!s.danaBriefed) {
-      showToast(DANA_WAITING, 'story');
-      return;
-    }
-    setCalendarOpen(false);
-    setNotebookOpen(false);
-    setDeskMenuOpen(true);
-  }, [showToast]);
-
-  const openCalendarFromDesk = useCallback(() => {
-    const s = stateRef.current;
-    setDeskMenuOpen(false);
-    if (s.slotsLeft <= 0) {
-      showToast(conversationsDoneMessage(s), 'story');
-      return;
-    }
-    setCalendarOpen(true);
-  }, [showToast]);
-
   const openNotebook = useCallback(() => {
     const s = stateRef.current;
-    if (s.phase !== 'hub' || !s.danaBriefed) return;
-    setDeskMenuOpen(false);
+    if (s.phase !== 'hub') return;
     setCalendarOpen(false);
     setNotebookOpen(true);
   }, []);
@@ -360,7 +330,7 @@ export default function App() {
     handlers: {
       onTalk: talkNow,
       onBoard: handleBoard,
-      onDesk: handleDesk,
+      onDesk: openCalendar,
       onCoffee: handleCoffee,
       onPrompt: setPrompt,
     },
@@ -415,7 +385,6 @@ export default function App() {
     const seed = randomSeed();
     officeRef.current?.resetRun();
     setCalendarOpen(false);
-    setDeskMenuOpen(false);
     setNotebookOpen(false);
     dispatch({ type: 'restart', seed });
     const url = new URL(window.location.href);
@@ -507,25 +476,13 @@ export default function App() {
             state={state}
             onGoToDana={goToDana}
             onOpenCalendar={openCalendar}
+            onOpenNotebook={openNotebook}
             onTalk={talk}
             onGoToWork={goToWork}
             onGoToDemo={goToDemo}
             onHeightChange={handlePlanHeight}
           />
         )}
-
-        {showOverlay &&
-          state.phase === 'hub' &&
-          !calendarOpen &&
-          deskMenuOpen &&
-          !notebookOpen && (
-            <DeskMenu
-              state={state}
-              onCalendar={openCalendarFromDesk}
-              onNotebook={openNotebook}
-              onClose={() => setDeskMenuOpen(false)}
-            />
-          )}
 
         {showOverlay &&
           state.phase === 'hub' &&

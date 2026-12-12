@@ -438,13 +438,12 @@
 
 /* ================================================================
    Paper documents
-   Conversations, briefs, the demo, help and the desk menu are part
+   Conversations, briefs, the demo, help and the notebook are part
    of the same working set as the booking calendar.
    ================================================================ */
 
 .panel.paper-panel,
 .dialogue.paper-panel,
-.desk-menu-panel.paper-panel,
 .arrival-card.paper-panel {
   position: relative;
   border: 1px solid rgba(74, 56, 38, 0.3);
@@ -464,7 +463,6 @@
 
 .panel.paper-panel::before,
 .dialogue.paper-panel::before,
-.desk-menu-panel.paper-panel::before,
 .arrival-card.paper-panel::before {
   content: '';
   position: absolute;
@@ -747,35 +745,6 @@
 }
 
 /* Desk menu */
-
-.paper-panel.desk-menu-panel {
-  padding: 20px;
-}
-
-.paper-panel .desk-menu-close {
-  border-color: rgba(36, 72, 60, 0.26);
-  color: #52655b;
-}
-
-.paper-panel .desk-menu-item {
-  border: 1px solid rgba(36, 72, 60, 0.2);
-  background: rgba(255, 251, 241, 0.55);
-  color: #1d2a24;
-}
-
-.paper-panel .desk-menu-item:hover,
-.paper-panel .desk-menu-item:focus-visible {
-  border-color: rgba(167, 123, 63, 0.7);
-  background: #fffaf0;
-}
-
-.paper-panel .desk-menu-copy strong {
-  color: #1d2a24;
-}
-
-.paper-panel .desk-menu-badge {
-  color: #7a5a2e;
-}
 
 /* Cedar & Salt arrival */
 

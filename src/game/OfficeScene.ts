@@ -2681,7 +2681,7 @@ export class OfficeScene {
         'Dana is waiting at the meeting nook',
       );
     }
-    return prompt('Open your desk', 'Tap your desk for calendar or notebook');
+    return prompt('Open your calendar', 'Tap your desk for the calendar');
   }
 
   private updateNearby() {

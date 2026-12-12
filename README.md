@@ -96,9 +96,10 @@ the source of truth; walking is how you execute the plan.
 | --------------------- | ----------------------------------------------- |
 | **W A S D / click**   | Walk the office                                 |
 | **Mouse wheel**       | Zoom the office scene (pointer over the office) |
-| **E**                 | Talk, say hi, or open the desk menu             |
+| **E**                 | Talk, say hi, or open the calendar at your desk |
 | Click / tap a person  | Talk or say hi                                  |
-| Click / tap your desk | Open the desk menu (calendar or notebook)       |
+| Click / tap your desk | Open the calendar at your desk                  |
+| Notebook button       | Open the notebook, beside the clock mute        |
 | **1–5**               | Add someone while the calendar is open          |
 | **1–5**               | Choose a dialogue option or work card           |
 | **↑ / ↓**             | Move focus in a list                            |
@@ -176,7 +177,8 @@ Tom, the designer, is deferred for this sprint.
 - **A walkable office** with five characters plus Dana in the meeting nook.
   After Dana’s brief, the desk calendar books two conversations from the whole
   team. Booked characters are highlighted in scheduled order; everyone else
-  gives free office chat. The desk menu opens the calendar or the notebook.
+  gives free office chat. The desk opens the calendar; the notebook button
+  beside the clock opens the notebook.
   The auto-walk from a plan row is still available, and the office can be
   explored with WASD, click or tap.
 - **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open question are shown. The question is the same one the calendar offers for that person; an unanswered question flags that person on tomorrow’s calendar. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
