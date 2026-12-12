@@ -47,6 +47,11 @@
   pointer-events: none;
 }
 
+/* The compact sidebar is click-through, but the clock mute is a real control. */
+.hub-layer.is-compact .clock-sound-toggle {
+  pointer-events: auto;
+}
+
 .hub-layer.is-compact .day-plan {
   pointer-events: auto;
   width: 100%;

@@ -2653,3 +2653,56 @@
   flex: 1 1 auto;
   min-height: 0;
 }
+
+/* Mobile booking: the week stays put, the bench scrolls under a soft fade,
+   and the confirm action sits below it instead of on top of a BOOK button. */
+@media (max-width: 760px) {
+  .day-calendar {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  .wb-calendar-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .wb-spread {
+    flex: 0 0 auto;
+  }
+
+  .wb-week-grid {
+    min-height: 280px;
+  }
+
+  .wb-bench {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .wb-bench-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: 12px;
+    -webkit-mask-image: linear-gradient(
+      180deg,
+      #000 calc(100% - 16px),
+      transparent
+    );
+    mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent);
+  }
+
+  .wb-bench-card:last-child {
+    border-bottom: 0;
+  }
+
+  .day-calendar .wb-foot.wb-takeover-foot {
+    margin-top: 0;
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  }
+}
