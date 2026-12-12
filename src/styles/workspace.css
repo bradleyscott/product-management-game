@@ -1446,3 +1446,15 @@
   );
   padding-bottom: 4px;
 }
+
+@media (max-width: 760px) {
+  .day-plan-mobile-title {
+    margin-right: auto;
+    color: var(--muted);
+    font-family: 'Fredoka', 'Nunito', sans-serif;
+    font-size: calc(9px * var(--type-scale));
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+}

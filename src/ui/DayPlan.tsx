@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   getBookableActors,
   getCompletedBooked,
-  getDayName,
   getNextBooked,
   getPendingBooked,
   isDanaIntro,
@@ -80,15 +79,7 @@ export function DayPlan({
         <StatusBar state={state} />
         <div className="panel day-plan" aria-label="Today's plan">
           <div className="day-plan-mobile-head">
-            <div className="day-plan-day">
-              <span className="eyebrow">TODAY</span>
-              <strong>{getDayName(state.day)}</strong>
-            </div>
-            <div className="day-plan-mobile-meta">
-              <span className="day-plan-left">
-                {allDone ? 'Done today' : `${state.slotsLeft} left today`}
-              </span>
-            </div>
+            <span className="day-plan-mobile-title">Today</span>
             <SoundToggle className="plan-sound-toggle" />
             <button
               type="button"
