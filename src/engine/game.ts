@@ -457,7 +457,7 @@ function beginDay(s: GameState, day: number): void {
       : day === 2
         ? safeData
           ? reviewed
-            ? 'Tuesday. Two conversations left. The synthetic demo data is built and reviewed. Keep the sample-data label visible and use the test phone. The flagship’s Friday night is still the proof point.'
+            ? 'Tuesday. Two conversations left. The synthetic demo data is built, reviewed and signed off. Keep the sample-data label visible and use the test phone. The flagship’s Friday night is still the proof point.'
             : 'Tuesday. Two conversations left. The synthetic demo data is built. Ruth still needs to review it tonight. Keep the real guest data out of the room. The flagship’s Friday night is still the proof point.'
           : TUESDAY_BRIEF
         : WEDNESDAY_BRIEF;
@@ -576,9 +576,10 @@ const actionHandlers: ActionHandlers = {
     const speaker = s.pending.speaker;
     const role = s.pending.role;
     const actor = s.pending.actor;
+    const beatId = s.pending.id;
     const wasIgnored = !!s.flags.legal_ignored;
     const { newFact } = applyEffects(s, option.effects);
-    syncLegalReview(s);
+    if (option.signOff) syncLegalReview(s);
     const warning =
       (!wasIgnored && !!s.flags.legal_ignored) ||
       newFact?.id === 'legal_warning';
@@ -591,12 +592,18 @@ const actionHandlers: ActionHandlers = {
       warning,
     );
     s.pending = null;
-    if (option.response) {
+    // Responses can depend on state the chosen option just changed, such as
+    // Ruth signing off the dataset. Resolve them after effects have applied.
+    const responseDef = BEAT_RESPONSES[beatId]?.[action.index];
+    const responseText =
+      typeof responseDef === 'function' ? responseDef(s) : responseDef;
+    const response = responseText ?? option.response;
+    if (response) {
       s.response = {
         actor,
         speaker,
         role,
-        text: option.response.replace(/\{name\}/g, s.playerName || 'you'),
+        text: response.replace(/\{name\}/g, s.playerName || 'you'),
         debrief,
       };
       s.phase = 'response';

@@ -432,6 +432,47 @@ describe('legal review', () => {
     expect(s.flags.demo_data_safe).toBe(true);
     expect(s.flags.legal_review).toBeFalsy();
   });
+
+  it('only records review when the player asks Ruth to sign off', () => {
+    let s = focus(base(), ['demo-data']);
+    s = say({ ...s, day: 2 }, 'ruth', 1);
+    expect(s.flags.demo_data_safe).toBe(true);
+    expect(s.flags.legal_review).toBeFalsy();
+  });
+
+  it('names the sign-off action and confirms it in Ruth’s answer', () => {
+    let s = focus(base(), ['demo-data']);
+    s = { ...s, day: 2, talked: { ...s.talked, ruth: 1 } };
+    const talking = performAction(scheduled(s, 'ruth'), {
+      type: 'talk',
+      actor: 'ruth',
+    } as Action);
+    expect(talking.pending?.options[0].label).toBe(
+      'Ask Ruth to review and sign off the synthetic set.',
+    );
+    s = performAction(talking, { type: 'option', index: 0 } as Action);
+    expect(s.flags.legal_review).toBe(true);
+    expect(s.response?.text).toContain('reviewed and signed off');
+  });
+
+  it('has Ruth refuse to sign off after the player ignored legal', () => {
+    let s = focus(
+      { ...base(), flags: { ...base().flags, legal_ignored: true } },
+      ['demo-data'],
+    );
+    s = { ...s, day: 2, talked: { ...s.talked, ruth: 1 } };
+    s = say(s, 'ruth');
+    expect(s.flags.legal_review).toBeFalsy();
+    expect(s.response?.text).toContain('will not sign off');
+  });
+
+  it('tells the player when it is too late to sign off', () => {
+    let s = focus(base(), ['demo-data']);
+    s = { ...s, day: 3, talked: { ...s.talked, ruth: 1 } };
+    s = say(s, 'ruth');
+    expect(s.flags.legal_review).toBeFalsy();
+    expect(s.response?.text).toContain('cannot review it before the demo');
+  });
 });
 
 describe('outcomes', () => {

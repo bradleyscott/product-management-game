@@ -30,6 +30,7 @@ export interface ResolvedOption {
   hint?: string;
   effects: Effect[];
   response?: string;
+  signOff?: boolean;
 }
 
 export interface ResponseData {
