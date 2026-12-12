@@ -89,148 +89,20 @@
   border-radius: 18px;
 }
 
-.game-root.is-stage .hub-layer .status-bar,
-.game-root.is-stage .work-layer .status-bar {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  width: 100%;
-  margin: 0;
-  padding: 9px 12px;
-  gap: 10px;
-  flex-wrap: wrap;
-  border-radius: 13px;
-}
-
-.game-root.is-stage .hub-layer .demo-runway,
-.game-root.is-stage .work-layer .demo-runway {
-  flex: 1 1 100%;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  margin-left: 0;
-  padding-top: 8px;
-  padding-left: 0;
-  border-top: 1px solid rgba(190, 220, 212, 0.14);
-  border-left: 0;
-}
-
-.game-root.is-stage .hub-layer .runway-head,
-.game-root.is-stage .work-layer .runway-head {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-}
-
-.game-root.is-stage .hub-layer .runway-meter,
-.game-root.is-stage .work-layer .runway-meter {
-  flex: 1 1 auto;
-  width: auto;
-  max-width: none;
-  margin: 0 12px;
-}
-
-.game-root.is-stage .hub-layer .runway-caption,
-.game-root.is-stage .work-layer .runway-caption {
-  text-align: right;
-}
-
-.game-root.is-stage .status-day {
-  min-width: 78px;
-}
-
-.game-root.is-stage .status-slots {
-  min-width: 86px;
-  padding-left: 12px;
-}
-
-.game-root.is-stage .status-day strong {
-  font-size: 20px;
-}
-
-.game-root.is-stage .status-slots strong {
-  font-size: 22px;
-}
-
-.game-root.is-stage .status-bar .eyebrow {
-  font-size: 8px;
-}
-
-.game-root.is-stage .status-day > span:last-child,
-.game-root.is-stage .status-slots > span:last-child {
-  font-size: 9.5px;
-}
-
-.game-root.is-stage .hub-head,
-.game-root.is-stage .work-head {
+.game-root.is-stage .hub-head {
   flex-direction: column;
   gap: 8px;
   margin-bottom: 12px;
   padding-bottom: 10px;
 }
 
-.game-root.is-stage .hub-head h2,
-.game-root.is-stage .work-head h2 {
+.game-root.is-stage .hub-head h2 {
   font-size: 25px;
-}
-
-.game-root.is-stage .work-grid {
-  flex: 1 1 auto;
-  grid-template-columns: 1fr;
-  gap: 7px;
-  min-height: 0;
-  padding-right: 4px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(143, 224, 208, 0.36) transparent;
-}
-
-.game-root.is-stage .work-grid::-webkit-scrollbar {
-  width: 6px;
-}
-
-.game-root.is-stage .work-grid::-webkit-scrollbar-thumb {
-  border-radius: 3px;
-  background: rgba(143, 224, 208, 0.32);
-}
-
-.game-root.is-stage .work-foot {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 9px;
-}
-
-.game-root.is-stage .work-actions .primary-button {
-  width: 100%;
-}
-
-.game-root.is-stage .work-actions {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.game-root.is-stage .work-card {
-  padding: 22px 11px 10px;
-}
-
-.game-root.is-stage .work-card h3 {
-  font-size: 14px;
-}
-
-.game-root.is-stage .work-summary {
-  font-size: 10.5px;
-}
-
-.game-root.is-stage .work-meta {
-  gap: 4px 10px;
-  font-size: 9px;
 }
 
 /* Conversation and response share the same right-hand column. */
 .game-root.is-stage.phase-dialogue .dialogue-overlay,
-.game-root.is-stage.phase-response .dialogue-overlay,
-.game-root.is-stage.phase-debrief .debrief-overlay {
+.game-root.is-stage.phase-response .dialogue-overlay {
   position: fixed;
   inset: 16px 16px 16px auto;
   width: min(calc(42% - 24px), 760px);
@@ -262,10 +134,6 @@
   margin-top: auto;
 }
 
-.game-root.is-stage .briefing-dialogue .final-chip {
-  margin-left: auto;
-}
-
 .game-root.is-stage .dialogue {
   width: 100%;
   max-width: none;
@@ -282,27 +150,6 @@
   display: none;
 }
 
-.speaker-avatar {
-  display: none;
-}
-
-.game-root.is-stage .speaker-avatar {
-  display: block;
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
-  overflow: hidden;
-  border-radius: 10px;
-  background: #0d171d;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
-.game-root.is-stage .speaker-avatar .portrait-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .game-root.is-stage .dialogue-main {
   display: flex;
   flex: 1 1 auto;
@@ -315,19 +162,11 @@
   line-height: 1.55;
 }
 
-.game-root.is-stage .dialogue-foot,
-.game-root.is-stage .work-foot {
-  margin-top: auto;
-  padding-right: 0;
-}
-
-.game-root.is-stage.phase-response .dialogue-overlay,
-.game-root.is-stage.phase-debrief .debrief-overlay {
+.game-root.is-stage.phase-response .dialogue-overlay {
   align-items: center;
 }
 
-.game-root.is-stage.phase-response .dialogue,
-.game-root.is-stage .debrief-panel {
+.game-root.is-stage.phase-response .dialogue {
   width: 100%;
   max-width: none;
   height: auto;
@@ -339,8 +178,4 @@
 
 .game-root.is-stage.phase-response .dialogue-main {
   flex: 0 0 auto;
-}
-
-.game-root.is-stage .debrief-actions {
-  padding-right: 0;
 }

@@ -57,18 +57,18 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
     const nextValid =
       nextSelected.length > 0 &&
       (nextMulti ? nextSelected.length === 1 : nextTotal <= 1);
-    if (next.length > selectedIds.length && !nextValid) playSfx('blocked');
-    else playSfx('select');
+    if (next.length > selectedIds.length && !nextValid) {
+      playSfx('blocked');
+      return;
+    }
+    playSfx('select');
     setSelectedIds(next);
   };
 
   useEffect(() => {
     if (!confirming) return;
-    // Focus Cancel, not Commit. A second Enter should never commit the team.
-    const button = panel.current?.querySelector<HTMLButtonElement>(
-      '.confirm-row .secondary-button',
-    );
-    button?.focus();
+    // The top exit is the safe escape hatch. A second Enter must not commit.
+    panel.current?.querySelector<HTMLButtonElement>('.wb-exit')?.focus();
   }, [confirming]);
 
   useSurfaceKeys((e) => {
@@ -145,17 +145,24 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
         <strong>{option.title}</strong>
         <em>{option.effort}</em>
       </span>
-      <span className="wb-plan-block-meta">
-        {kind === 'full'
-          ? option.days > 1
-            ? 'Today + tomorrow'
-            : 'Full day · 09:00–17:00'
-          : kind === 'morning'
-            ? 'Morning · 09:00–13:00'
-            : 'Afternoon · 13:00–17:00'}
-      </span>
+      {kind === 'full' && (
+        <span className="wb-plan-time" aria-hidden="true">
+          <span>09:00</span>
+          <i>
+            <b />
+          </i>
+          <span>{option.days > 1 ? '+1 day' : '17:00'}</span>
+        </span>
+      )}
     </div>
   );
+
+  const statusLabel =
+    selected.length === 0
+      ? 'No focus picked'
+      : validFocus
+        ? 'Ready to commit'
+        : 'Over capacity';
 
   return (
     <div className="work-layer whiteboard-layer">
@@ -167,6 +174,8 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
         ref={panel}
         role="dialog"
         aria-label="Team focus"
+        tabIndex={-1}
+        data-autofocus
       >
         <header className="wb-board-head">
           <div>
@@ -175,33 +184,69 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
               One full day, two halves, or a multi-day focus.
             </p>
           </div>
+          <button
+            type="button"
+            className="wb-exit"
+            aria-label="Leave the board without committing"
+            onClick={() => {
+              playSfx('select');
+              onBack();
+            }}
+          >
+            <span aria-hidden="true">←</span> Back to office
+          </button>
         </header>
 
         <div className="wb-plan-layout">
           <section className="wb-plan-board">
             <div className={`wb-plan-day ${fullTask ? 'is-full-day' : ''}`}>
-              {fullTask ? (
-                renderPlanBlock(fullTask, 'full')
-              ) : (
-                <div className="wb-plan-halves">
-                  <div className="wb-plan-half is-morning">
-                    <span className="wb-plan-half-label">
-                      Morning <em>09:00–13:00</em>
-                    </span>
-                    {morningTask
-                      ? renderPlanBlock(morningTask, 'morning')
-                      : null}
+              <div className="wb-plan-body">
+                {fullTask ? (
+                  renderPlanBlock(fullTask, 'full')
+                ) : (
+                  <div className="wb-plan-halves">
+                    <div className="wb-plan-half is-morning">
+                      <span className="wb-plan-half-label">Morning</span>
+                      {morningTask ? (
+                        renderPlanBlock(morningTask, 'morning')
+                      ) : (
+                        <div className="wb-plan-empty">
+                          <span
+                            className="wb-plan-empty-plus"
+                            aria-hidden="true"
+                          >
+                            +
+                          </span>
+                          <span>Open</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="wb-plan-half is-afternoon">
+                      <span className="wb-plan-half-label">Afternoon</span>
+                      {afternoonTask ? (
+                        renderPlanBlock(afternoonTask, 'afternoon')
+                      ) : (
+                        <div className="wb-plan-empty">
+                          <span
+                            className="wb-plan-empty-plus"
+                            aria-hidden="true"
+                          >
+                            +
+                          </span>
+                          <span>Open</span>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="wb-plan-half is-afternoon">
-                    <span className="wb-plan-half-label">
-                      Afternoon <em>13:00–17:00</em>
-                    </span>
-                    {afternoonTask
-                      ? renderPlanBlock(afternoonTask, 'afternoon')
-                      : null}
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
+              <div className="wb-day-ruler" aria-hidden="true">
+                <span>09:00</span>
+                <span>11:00</span>
+                <span>13:00</span>
+                <span>15:00</span>
+                <span>17:00</span>
+              </div>
             </div>
 
             {hasMultiDay && fullTask && (
@@ -244,7 +289,6 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
                       isLocked ? 'is-locked' : ''
                     } ${isDone ? 'is-done' : ''}`}
                     data-work={option.id}
-                    data-autofocus={index === 0 ? true : undefined}
                     aria-pressed={isSelected}
                     aria-disabled={isLocked}
                     disabled={isDone}
@@ -332,12 +376,6 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
             )}
             <div className="wb-confirm-actions">
               <button
-                className="secondary-button"
-                onClick={() => setConfirming(false)}
-              >
-                Cancel
-              </button>
-              <button
                 className="primary-button"
                 data-confirm
                 onClick={() => {
@@ -352,29 +390,29 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
           </div>
         ) : (
           <footer className="wb-board-foot">
-            <div className="work-actions">
-              <button
-                className="secondary-button wb-back-foot"
-                onClick={() => {
-                  playSfx('select');
-                  onBack();
-                }}
-              >
-                Back
-              </button>
-              <button
-                className="primary-button"
-                disabled={!validFocus}
-                onClick={() => {
-                  playSfx('select');
-                  setConfirming(true);
-                }}
-              >
-                Commit the team
-              </button>
-            </div>
+            <span
+              className={`wb-foot-note ${validFocus ? 'is-ready' : ''}`}
+              aria-live="polite"
+            >
+              {statusLabel}
+            </span>
+            <button
+              className="primary-button"
+              disabled={!validFocus}
+              onClick={() => {
+                playSfx('select');
+                setConfirming(true);
+              }}
+            >
+              Commit the team
+            </button>
           </footer>
         )}
+        <div className="wb-tray" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
       </div>
     </div>
   );
