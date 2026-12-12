@@ -748,7 +748,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         }
         return late
           ? '{name}, the demo is today and the dataset still includes real guest reservations and phone numbers. There is no time to build and clear a synthetic set before 2:30. Pull the guest story, and demo the front desk workflow without guest data.'
-          : "{name}, the demo dataset includes real guest reservations and phone numbers from the flagship. We can't show or text them without consent, and consent won't arrive by Wednesday. Safe means fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone for any text. Get it to me Tuesday night and I will review it. Otherwise we pull the guest story.";
+          : "{name}, the demo dataset includes real guest reservations and phone numbers from the flagship. We can't show or text them without consent, and consent won't arrive by Wednesday. Bring me a version of the data I can sign off on by Tuesday night, or we pull the guest story.";
       },
       options: [
         {
