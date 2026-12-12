@@ -111,12 +111,17 @@ export default function App() {
   const stateRef = useLatestRef(state);
   const prevPhase = useRef(state.phase);
   const timers = useRef<number[]>([]);
+  const interludeFallback = useRef<number | null>(null);
   const afterInterlude = useRef<(() => void) | null>(null);
   const showShortcuts = keyboardMode;
 
   const clearTimers = () => {
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
+    if (interludeFallback.current !== null) {
+      window.clearTimeout(interludeFallback.current);
+      interludeFallback.current = null;
+    }
   };
 
   const showToast = useCallback(
@@ -141,19 +146,6 @@ export default function App() {
       setNotebookOpen(false);
     }
   }, [state.phase]);
-
-  // A sunset beat when the team focus resolves. The recap waits behind it.
-  useEffect(() => {
-    if (state.phase !== 'debrief') return;
-    // The conversation result is already visible in the response and notebook.
-    // Keep the engine's result state, but do not stop the player on a debrief.
-    const timer = window.setTimeout(
-      () => dispatch({ type: 'continueAfterDebrief' }),
-      0,
-    );
-    timers.current.push(timer);
-    return () => window.clearTimeout(timer);
-  }, [dispatch, state.phase]);
 
   useEffect(() => {
     if (state.phase === 'recap' && prevPhase.current === 'work') {
@@ -196,28 +188,38 @@ export default function App() {
     return () => clearTimers();
   }, []);
 
+  const finishInterlude = useCallback(() => {
+    if (interludeFallback.current !== null) {
+      window.clearTimeout(interludeFallback.current);
+      interludeFallback.current = null;
+    }
+    const run = afterInterlude.current;
+    afterInterlude.current = null;
+    setInterlude(null);
+    run?.();
+  }, []);
+
   const beginInterlude = useCallback(
     (target: InterludeState['target'], label: string, after: () => void) => {
       if (reducedMotion) {
         after();
         return;
       }
+      if (interludeFallback.current !== null) {
+        window.clearTimeout(interludeFallback.current);
+        interludeFallback.current = null;
+      }
       afterInterlude.current = after;
       setInterlude({ target, label });
-      officeRef.current?.playInterlude(target, () => {
-        const run = afterInterlude.current;
-        afterInterlude.current = null;
-        setInterlude(null);
-        run?.();
-      });
+      officeRef.current?.playInterlude(target, finishInterlude);
       // If the path is blocked or the scene cannot reach the target, snap to
       // it rather than trapping the player in the transition.
-      const fallback = window.setTimeout(() => {
+      interludeFallback.current = window.setTimeout(() => {
+        interludeFallback.current = null;
         officeRef.current?.finishInterlude();
       }, 3200);
-      timers.current.push(fallback);
     },
-    [reducedMotion],
+    [finishInterlude, reducedMotion],
   );
 
   const enterDemoSequence = useCallback(
@@ -225,10 +227,35 @@ export default function App() {
       // The room fills while the player walks in: Dana, Marcus and the Cedar &
       // Salt guests head for the meeting table before the arrival card lands.
       officeRef.current?.gatherForDemo();
-      beginInterlude('meeting', 'Heading into the room…', after);
+      beginInterlude('meeting', 'Heading into the room…', () => {
+        if (reducedMotion) {
+          after();
+          return;
+        }
+        // Hold on the room for a beat so the walk-ins are not covered by the
+        // arrival card the instant the player reaches the table.
+        const hold = window.setTimeout(after, 900);
+        timers.current.push(hold);
+      });
     },
-    [beginInterlude],
+    [beginInterlude, reducedMotion],
   );
+
+  useEffect(() => {
+    if (state.phase !== 'debrief') return;
+    const s = stateRef.current;
+    const timer = window.setTimeout(() => {
+      // The final Wednesday conversation walks into the room and fills it
+      // before the arrival card. Every other debrief can continue directly.
+      if (s.slotsLeft === 0 && s.day === 3) {
+        enterDemoSequence(() => dispatch({ type: 'continueAfterDebrief' }));
+      } else {
+        dispatch({ type: 'continueAfterDebrief' });
+      }
+    }, 0);
+    timers.current.push(timer);
+    return () => window.clearTimeout(timer);
+  }, [dispatch, enterDemoSequence, state.phase]);
 
   const runApproach = useCallback(
     (actor: ActorId, walk: boolean) => {
