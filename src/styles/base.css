@@ -1249,7 +1249,7 @@ button {
 
   .overlay {
     padding: 8px;
-    align-items: flex-start;
+    align-items: center;
   }
 
   .panel {

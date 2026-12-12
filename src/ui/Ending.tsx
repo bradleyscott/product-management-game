@@ -111,15 +111,15 @@ export function Ending({ state, onRestart }: Props) {
         </div>
 
         <div className="ending-actions">
-          <button className="primary-button" data-autofocus onClick={onRestart}>
-            Play again
-          </button>
           <button className="secondary-button" onClick={share}>
             {copyStatus === 'copied'
               ? 'Link copied'
               : copyStatus === 'failed'
                 ? 'Copy failed'
                 : 'Copy result link'}
+          </button>
+          <button className="primary-button" data-autofocus onClick={onRestart}>
+            Play again
           </button>
           <span className="ending-seed">seed {state.seed}</span>
         </div>

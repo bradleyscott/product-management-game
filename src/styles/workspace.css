@@ -375,7 +375,11 @@
 
   .hub-layer.is-compact.is-peek .day-plan {
     max-height: none;
+    padding: 0;
     overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .hub-layer.is-compact.is-expanded,
