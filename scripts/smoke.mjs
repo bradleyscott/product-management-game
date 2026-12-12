@@ -95,7 +95,13 @@ const outcome = await page.evaluate(async () => {
       const scene = api.scene();
       if (scene) {
         if (s.phase === 'hub' && scene.running) sawHubRunning = true;
-        if (s.phase === 'dialogue' && !scene.running) sawDialoguePaused = true;
+        if (
+          s.phase === 'dialogue' &&
+          scene.paused &&
+          (!scene.running || scene.cameraTween || scene.ambienceTween)
+        ) {
+          sawDialoguePaused = true;
+        }
         sceneCalls = Math.max(sceneCalls, scene.calls);
         sceneTriangles = Math.max(sceneTriangles, scene.triangles);
         contextLost = contextLost || scene.contextLost;
@@ -265,6 +271,8 @@ const camera = await (async () => {
       } else if (s.phase === 'hub') {
         if (!s.danaBriefed) {
           api.dispatch({ type: 'talk', actor: 'dana' });
+        } else if (s.slotsLeft <= 0) {
+          return true;
         } else {
           const next = api.getNextBooked(s);
           if (next) {
@@ -289,13 +297,8 @@ const camera = await (async () => {
     }
     return false;
   });
-  if (!ready) return { error: 'could not reach the final debrief' };
+  if (!ready) return { error: 'could not reach the board' };
 
-  await cameraPage.getByRole('button', { name: 'Continue' }).click();
-  await cameraPage.waitForFunction(
-    () => window.__tableStakes.state.phase === 'hub',
-    { timeout: 10000 },
-  );
   await cameraPage.getByRole('button', { name: /Go to the board/i }).click();
   const samples = [];
   for (let i = 0; i < 100; i++) {
@@ -549,23 +552,15 @@ const mobile = await (async () => {
         safeBottom: scene.safeBottom,
         playerScreenY: Math.round(scene.playerScreen.y),
         expectedCenter: Math.round((844 - sheetRect.height) / 2),
-        expand: size('.day-plan-expand'),
-        go: size('.plan-go'),
-        hit: size('.plan-row-hit'),
-        edit: size('.day-plan-actions .secondary-button'),
-        mobileHead: getComputedStyle(
-          document.querySelector('.day-plan-mobile-head'),
-        ).display,
+        peekCard: size('.day-peek'),
         status: getComputedStyle(
-          document.querySelector('.day-plan-wrap > .status-bar'),
+          document.querySelector('.day-plan-wrap > .status-row'),
         ).display,
-        desktopHead: getComputedStyle(document.querySelector('.day-plan-head'))
-          .display,
         inlineSound: getComputedStyle(
-          document.querySelector('.plan-sound-toggle'),
+          document.querySelector('.clock-sound-toggle'),
         ).display,
         globalSound: getComputedStyle(
-          document.querySelector('.sound-toggle:not(.plan-sound-toggle)'),
+          document.querySelector('.sound-toggle:not(.clock-sound-toggle)'),
         ).display,
         promptPointerEvents: prompt
           ? getComputedStyle(prompt).pointerEvents
@@ -576,13 +571,7 @@ const mobile = await (async () => {
 
     await settle('is-peek');
     const peek = measure();
-    document.querySelector('.day-plan-expand').click();
-    await settle('is-expanded');
-    const expanded = measure();
-    document.querySelector('.day-plan-expand').click();
-    await settle('is-peek');
-    const collapsed = measure();
-    return { peek, expanded, collapsed };
+    return { peek };
   });
   await mobileContext.close();
   return result;
@@ -685,14 +674,8 @@ if (!peek?.className.includes('is-peek')) {
   console.error('Smoke test failed: the mobile plan did not start collapsed.');
   process.exit(1);
 }
-if (
-  peek.mobileHead !== 'flex' ||
-  peek.status !== 'none' ||
-  peek.desktopHead !== 'none'
-) {
-  console.error(
-    'Smoke test failed: the mobile plan did not use the merged header.',
-  );
+if (peek.status !== 'flex') {
+  console.error('Smoke test failed: the mobile clock is missing.');
   process.exit(1);
 }
 if (peek.inlineSound !== 'grid' || peek.globalSound !== 'none') {
@@ -701,17 +684,8 @@ if (peek.inlineSound !== 'grid' || peek.globalSound !== 'none') {
   );
   process.exit(1);
 }
-if (
-  !peek.expand ||
-  peek.expand.h < 44 ||
-  !peek.go ||
-  peek.go.h < 44 ||
-  !peek.hit ||
-  peek.hit.h < 56 ||
-  !peek.edit ||
-  peek.edit.h < 44
-) {
-  console.error('Smoke test failed: a mobile plan target is under 44px.');
+if (!peek.peekCard || peek.peekCard.h < 56) {
+  console.error('Smoke test failed: a mobile peek target is under 44px.');
   process.exit(1);
 }
 if (Math.abs(peek.safeBottom - peek.sheetHeight) > 2) {
@@ -731,30 +705,6 @@ if (
   (peek.promptHit && String(peek.promptHit).includes('interact-prompt'))
 ) {
   console.error('Smoke test failed: the interaction prompt still eats taps.');
-  process.exit(1);
-}
-if (!mobile.expanded?.className.includes('is-expanded')) {
-  console.error('Smoke test failed: the mobile plan did not expand.');
-  process.exit(1);
-}
-if (mobile.expanded.sheetHeight <= mobile.peek.sheetHeight) {
-  console.error('Smoke test failed: the expanded plan is not taller.');
-  process.exit(1);
-}
-if (
-  Math.abs(mobile.expanded.playerScreenY - mobile.expanded.expectedCenter) > 6
-) {
-  console.error(
-    'Smoke test failed: the player was not centred above the expanded plan.',
-  );
-  process.exit(1);
-}
-if (!mobile.collapsed?.className.includes('is-peek')) {
-  console.error('Smoke test failed: the mobile plan did not collapse again.');
-  process.exit(1);
-}
-if (Math.abs(mobile.collapsed.sheetHeight - peek.sheetHeight) > 6) {
-  console.error('Smoke test failed: the peek did not return to its height.');
   process.exit(1);
 }
 const staffSpawns = {

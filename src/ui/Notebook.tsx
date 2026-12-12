@@ -44,11 +44,8 @@ export function Notebook({ state, onClose }: Props) {
 
         <header className="notebook-head">
           <div>
-            <p className="eyebrow">ATTEMPT RECORD</p>
             <h2>Notebook</h2>
-            <p className="notebook-sub">
-              {getDayName(state.day)} · Day {state.day} of 3
-            </p>
+            <p className="notebook-sub">{getDayName(state.day)}</p>
           </div>
         </header>
 
@@ -66,12 +63,7 @@ export function Notebook({ state, onClose }: Props) {
               </span>
             </div>
 
-            {facts.length === 0 ? (
-              <p className="empty-note">
-                Nothing yet. Book conversations at your desk. Each fact you
-                learn lands here in the order you learned it.
-              </p>
-            ) : (
+            {facts.length === 0 ? null : (
               <ol className="notebook-facts">
                 {facts.map((fact, index) => (
                   <li key={fact.id} className="notebook-fact">
@@ -94,11 +86,7 @@ export function Notebook({ state, onClose }: Props) {
               <span>{openQuestions.length} open</span>
             </div>
 
-            {openQuestions.length === 0 ? (
-              <p className="empty-note">
-                You know enough. Or you stopped asking.
-              </p>
-            ) : (
+            {openQuestions.length === 0 ? null : (
               <div className="notebook-unknowns">
                 {openQuestions.map((question) => (
                   <div
@@ -122,7 +110,7 @@ export function Notebook({ state, onClose }: Props) {
               onClose();
             }}
           >
-            Close notebook
+            Close
           </button>
         </footer>
       </article>

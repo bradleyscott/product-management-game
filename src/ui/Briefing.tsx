@@ -11,15 +11,9 @@ interface Props {
   state: GameState;
   reducedMotion: boolean;
   onStart: () => void;
-  showShortcuts: boolean;
 }
 
-export function Briefing({
-  state,
-  reducedMotion,
-  onStart,
-  showShortcuts,
-}: Props) {
+export function Briefing({ state, reducedMotion, onStart }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const fullText = state.briefing.replace(
     /\{name\}/g,
@@ -50,7 +44,7 @@ export function Briefing({
   return (
     <div className="overlay dialogue-overlay briefing-overlay">
       <div
-        className="dialogue briefing-dialogue"
+        className="dialogue briefing-dialogue paper-panel"
         ref={panel}
         role="dialog"
         aria-label="Dana's brief"
@@ -61,14 +55,9 @@ export function Briefing({
           <Portrait actor="dana" />
         </div>
         <div className="dialogue-main">
-          <div className="eyebrow">MONDAY · THE BRIEF</div>
           <div className="speaker-row">
-            <div className="speaker-avatar">
-              <Portrait actor="dana" />
-            </div>
             <strong>{dana.name}</strong>
             <span className="speaker-role">{dana.role}</span>
-            <span className="final-chip">BRIEFING</span>
           </div>
           <p
             className={`dialogue-text briefing-copy ${done ? '' : 'is-typing'}`}
@@ -80,11 +69,6 @@ export function Briefing({
           </p>
           {done && (
             <div className="briefing-actions">
-              <span className="briefing-hint">
-                {showShortcuts
-                  ? 'No slot spent · Enter to start · ? for shortcuts'
-                  : 'No slot spent'}
-              </span>
               <button
                 className="primary-button briefing-start"
                 onClick={() => {

@@ -2,9 +2,7 @@ import { useRef, useState } from 'react';
 import {
   getBookableActors,
   getCompletedBooked,
-  getDayName,
   getDayRequests,
-  getKnownForActor,
   getOpenQuestionForActor,
   getOpenWorkQuestionsForActor,
 } from '../engine/game';
@@ -12,6 +10,7 @@ import { ACTORS } from '../engine/content';
 import type { ActorId, GameState } from '../engine/types';
 import { Portrait } from './Portrait';
 import { StatusBar } from './StatusBar';
+import { SoundToggle } from './Sound';
 import { playSfx } from './audio';
 import { useDialogFocus } from './useDialogFocus';
 import { useSurfaceKeys } from './useSurfaceKeys';
@@ -51,7 +50,7 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
   const slotsFree = pendingIndices.some((index) => !draft[index]);
   const available = options.filter((actor) => !draft.includes(actor));
   const isEditing = completed.length > 0;
-  const title = isEditing ? 'Update the schedule' : 'Today’s conversations';
+  const title = isEditing ? 'Update the day' : 'Book conversations';
 
   const addRequest = (actor: ActorId) => {
     if (draft.includes(actor)) return;
@@ -103,213 +102,300 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
     }
   });
 
+  const weekDays = ['Mon', 'Tue', 'Wed'];
+
+  const slotHours = [10, 13, 15];
+  const hourTop = (hour: number) => `${((hour - 9) / 9) * 100}%`;
+  const hourHeight = (hours: number) => `${(hours / 9) * 100}%`;
+
   return (
-    <div className="hub-layer">
-      <StatusBar state={state} />
+    <div className="hub-layer workbench-layer">
+      <StatusBar state={state}>
+        <SoundToggle className="clock-sound-toggle" />
+      </StatusBar>
       <div
-        className="panel hub-panel day-calendar"
+        className="panel hub-panel day-calendar workbench wb-takeover"
         ref={panel}
         role="dialog"
         aria-label={title}
       >
-        <header className="hub-head calendar-head">
+        <header className="hub-head calendar-head wb-head">
           <div>
-            <div className="eyebrow">
-              {getDayName(state.day).toUpperCase()} · CALENDAR
-            </div>
-            <h2>{title}</h2>
-            <p className="panel-sub">
-              You have {state.slotsTotal}{' '}
-              {state.slotsTotal === 1 ? 'conversation' : 'conversations'}.{' '}
-              {roster.length} {roster.length === 1 ? 'person is' : 'people are'}{' '}
-              around today — pick who gets your time.
-            </p>
+            <h2>
+              {isEditing
+                ? 'Update the day'
+                : `Book ${state.slotsTotal} conversation${
+                    state.slotsTotal === 1 ? '' : 's'
+                  }`}
+            </h2>
           </div>
           <button className="secondary-button calendar-close" onClick={onClose}>
             Close
           </button>
         </header>
 
-        <div className="calendar-page">
-          {state.day === 1 && (
-            <div className="calendar-fixed is-done">
-              <span className="calendar-fixed-dot" />
-              <span>
-                <strong>Dana — CEO brief</strong>
-                <em>Meeting nook · done</em>
-              </span>
-              <span className="calendar-fixed-tag">✓</span>
-            </div>
-          )}
-
-          <div className="calendar-slots">
-            {draft.map((actor, index) => {
-              const done = index < pendingStart;
-              return (
-                <div
-                  key={index}
-                  className={`calendar-slot ${done ? 'is-done' : ''} ${
-                    actor && !done ? 'is-filled' : ''
-                  }`}
-                >
-                  <span className="calendar-slot-order">
-                    {done ? '✓' : index + 1}
-                  </span>
-                  {actor ? (
-                    <>
-                      <span className="calendar-avatar">
-                        <Portrait actor={actor} />
-                      </span>
-                      <span className="calendar-slot-body">
-                        <strong>{ACTORS[actor].name}</strong>
-                        <em>
-                          {ACTORS[actor].home} · {ordinal(index)} conversation
-                        </em>
-                      </span>
-                      {done ? (
-                        <span className="calendar-slot-status">Heard</span>
-                      ) : (
-                        <button
-                          className="calendar-slot-remove"
-                          onClick={() => removeSlot(index)}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </>
-                  ) : (
-                    <span className="calendar-slot-empty">
-                      <strong>Open slot</strong>
-                      <em>Add someone from the team below.</em>
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="calendar-fixed is-locked">
-            <span className="calendar-fixed-dot" />
-            <span>
-              <strong>
-                {state.day === 3
-                  ? 'Cedar & Salt demo'
-                  : 'Team focus — the board'}
-              </strong>
-              <em>
-                {state.day === 3
-                  ? '2:30 · after the conversation'
-                  : 'After the conversations'}
-              </em>
-            </span>
-            <span className="calendar-fixed-tag">Locked</span>
-          </div>
-        </div>
-
-        <section className="calendar-requests-wrap">
-          <div className="calendar-section-head">
-            <div>
-              <div className="eyebrow">THE TEAM</div>
+        <div className="wb-calendar-layout">
+          <aside className="wb-bench">
+            <div className="wb-bench-head">
               <h3>Who gets a slot?</h3>
             </div>
-            <span className="calendar-counter">
-              {filledPending.length}/{pendingIndices.length} booked
-            </span>
-          </div>
-          <div className="calendar-requests">
-            {available.map((actor, index) => {
-              const known = getKnownForActor(state, actor);
-              const openQuestions = getOpenWorkQuestionsForActor(state, actor);
-              const fallbackOpen =
-                openQuestions.length > 0
-                  ? ''
-                  : getOpenQuestionForActor(state, actor);
-              const followUp = (state.talked[actor] ?? 0) > 0;
-              const asked = askedForTime.has(actor);
-              return (
-                <button
-                  key={actor}
-                  className="calendar-request"
-                  disabled={!slotsFree}
-                  onClick={() => addRequest(actor)}
-                  title={`${ACTORS[actor].name} — ${ACTORS[actor].focus}`}
-                >
-                  <span className="calendar-avatar">
-                    <Portrait actor={actor} />
-                  </span>
-                  <span className="calendar-request-body">
-                    <strong>
-                      {showShortcuts && (
-                        <span className="calendar-request-key">
-                          {index + 1}
+            <div className="wb-bench-list">
+              {available.map((actor, index) => {
+                const openQuestions = getOpenWorkQuestionsForActor(
+                  state,
+                  actor,
+                );
+                const fallbackOpen =
+                  openQuestions.length > 0
+                    ? ''
+                    : getOpenQuestionForActor(state, actor);
+                const question = openQuestions[0] ?? fallbackOpen;
+                const moreQuestions =
+                  openQuestions.length > 1
+                    ? ` +${openQuestions.length - 1} more`
+                    : '';
+                const asked = askedForTime.has(actor);
+                return (
+                  <button
+                    key={actor}
+                    className="wb-bench-card"
+                    disabled={!slotsFree}
+                    onClick={() => addRequest(actor)}
+                    title={`${ACTORS[actor].name} — ${ACTORS[actor].focus}`}
+                  >
+                    {showShortcuts && (
+                      <span className="wb-person-key">{index + 1}</span>
+                    )}
+                    <span className="wb-avatar">
+                      <Portrait actor={actor} />
+                    </span>
+                    <span className="wb-bench-main">
+                      <strong>
+                        {ACTORS[actor].name}
+                        <em>{ACTORS[actor].role}</em>
+                      </strong>
+                      <span className="wb-bench-focus">
+                        {ACTORS[actor].focus}
+                      </span>
+                      {question && (
+                        <span className="wb-bench-open">
+                          Open: {question}
+                          {moreQuestions}
                         </span>
                       )}
-                      {ACTORS[actor].name}
-                      <em>{ACTORS[actor].role}</em>
-                    </strong>
-                    <span className="calendar-request-ask">
-                      {ACTORS[actor].focus}
+                      <span className="wb-bench-meta">
+                        {ACTORS[actor].home}
+                        {asked ? ' · Asked for time' : ''}
+                      </span>
                     </span>
-                    <span className="calendar-request-meta">
-                      {ACTORS[actor].home} ·{' '}
-                      {followUp ? 'Follow-up' : 'First conversation'}
+                    <span className="wb-bench-add">
+                      {slotsFree ? 'Book' : 'Full'}
                     </span>
-                    {openQuestions.length > 0 ? (
-                      <span className="calendar-request-open">
-                        {openQuestions.map((question) => (
-                          <span key={question}>Open: {question}</span>
-                        ))}
-                      </span>
-                    ) : fallbackOpen ? (
-                      <span className="calendar-request-open">
-                        Open: {fallbackOpen}
-                      </span>
-                    ) : null}
-                    {known && (
-                      <span className="calendar-request-known">
-                        Known: {known}
-                      </span>
-                    )}
-                    {asked && (
-                      <span className="calendar-request-asked">
-                        Asked for time
-                      </span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {available.length === 0 ? (
-            <p className="calendar-note">
-              Everyone available is already on the calendar. Remove a pending
-              slot to change the plan.
-            </p>
-          ) : (
-            !slotsFree && (
-              <p className="calendar-note">
-                Your slots are full. Remove a pending person to swap them out.
-              </p>
-            )
-          )}
-        </section>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
 
-        <footer className="calendar-actions">
-          <span className="calendar-hint">
-            The first conversation locks slot 1. You can change the pending slot
-            at your desk until you start it.
-          </span>
+          <section className="wb-spread">
+            <div className="wb-week-grid">
+              <div className="wb-time-rail" aria-hidden="true">
+                {Array.from({ length: 9 }, (_, i) => 9 + i).map((hour) => (
+                  <span key={hour} style={{ top: hourTop(hour) }}>
+                    {String(hour).padStart(2, '0')}:00
+                  </span>
+                ))}
+              </div>
+
+              {weekDays.map((label, index) => {
+                const day = index + 1;
+                const isToday = day === state.day;
+                const isPast = day < state.day;
+                return (
+                  <div
+                    key={label}
+                    className={`wb-day-col ${isToday ? 'is-today' : ''} ${
+                      isPast ? 'is-past' : ''
+                    }`}
+                  >
+                    <div className="wb-day-head">
+                      <span>{label}</span>
+                      <strong>
+                        {isToday ? 'Today' : isPast ? 'Done' : 'Upcoming'}
+                      </strong>
+                      {isToday && (
+                        <em>
+                          {filledPending.length}/{pendingIndices.length} booked
+                        </em>
+                      )}
+                    </div>
+                    <div className="wb-day-body">
+                      {isToday ? (
+                        <>
+                          {state.day === 1 && (
+                            <div
+                              className="wb-event is-fixed"
+                              style={{
+                                top: hourTop(9),
+                                height: hourHeight(0.75),
+                              }}
+                            >
+                              <strong>Dana — the brief</strong>
+                              <span>Meeting nook</span>
+                            </div>
+                          )}
+
+                          {draft.map((actor, slotIndex) => {
+                            const done = slotIndex < pendingStart;
+                            const hour = slotHours[slotIndex] ?? 15;
+                            return (
+                              <div
+                                key={slotIndex}
+                                className={`wb-event ${
+                                  actor && !done
+                                    ? 'is-booked'
+                                    : done
+                                      ? 'is-done'
+                                      : 'is-open'
+                                }`}
+                                style={{
+                                  top: hourTop(hour),
+                                  height: hourHeight(1.5),
+                                }}
+                              >
+                                {actor ? (
+                                  <>
+                                    <span className="wb-event-main">
+                                      <span className="wb-avatar">
+                                        <Portrait actor={actor} />
+                                      </span>
+                                      <span>
+                                        <strong>{ACTORS[actor].name}</strong>
+                                        <span>
+                                          {ACTORS[actor].role} ·{' '}
+                                          {ordinal(slotIndex)} conversation
+                                        </span>
+                                      </span>
+                                    </span>
+                                    {done ? (
+                                      <span className="wb-event-tag">
+                                        Heard
+                                      </span>
+                                    ) : (
+                                      <button
+                                        className="wb-slot-remove"
+                                        onClick={() => removeSlot(slotIndex)}
+                                      >
+                                        Remove
+                                      </button>
+                                    )}
+                                  </>
+                                ) : (
+                                  <>
+                                    <strong>Open slot</strong>
+                                  </>
+                                )}
+                              </div>
+                            );
+                          })}
+
+                          <div
+                            className={`wb-event ${
+                              state.day === 3 ? 'is-demo' : 'is-focus'
+                            }`}
+                            style={{
+                              top: hourTop(state.day === 3 ? 14.5 : 16.5),
+                              height: hourHeight(0.75),
+                            }}
+                          >
+                            <strong>
+                              {state.day === 3
+                                ? 'Cedar & Salt demo'
+                                : 'Team focus — the board'}
+                            </strong>
+                            {state.day === 3 && <span>The Wharf · 2:30</span>}
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {isPast ? (
+                            <div
+                              className="wb-event is-past"
+                              style={{
+                                top: hourTop(10),
+                                height: hourHeight(3.5),
+                              }}
+                            >
+                              <strong>Day complete</strong>
+                            </div>
+                          ) : (
+                            <>
+                              <div
+                                className="wb-event is-ghost"
+                                style={{
+                                  top: hourTop(10),
+                                  height: hourHeight(1.5),
+                                }}
+                              >
+                                <strong>
+                                  {day === 3
+                                    ? '1 conversation'
+                                    : 'Conversation 1'}
+                                </strong>
+                              </div>
+                              {day !== 3 ? (
+                                <>
+                                  <div
+                                    className="wb-event is-ghost"
+                                    style={{
+                                      top: hourTop(13),
+                                      height: hourHeight(1.5),
+                                    }}
+                                  >
+                                    <strong>Conversation 2</strong>
+                                  </div>
+                                  <div
+                                    className="wb-event is-focus"
+                                    style={{
+                                      top: hourTop(16.5),
+                                      height: hourHeight(0.75),
+                                    }}
+                                  >
+                                    <strong>Team focus</strong>
+                                  </div>
+                                </>
+                              ) : (
+                                <div
+                                  className="wb-event is-demo"
+                                  style={{
+                                    top: hourTop(14.5),
+                                    height: hourHeight(1),
+                                  }}
+                                >
+                                  <strong>Cedar &amp; Salt demo</strong>
+                                  <span>The Wharf · 2:30</span>
+                                </div>
+                              )}
+                            </>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        <footer className="wb-foot wb-takeover-foot calendar-actions">
           <div className="calendar-buttons">
             <button
               className="primary-button"
               onClick={book}
               disabled={!canBook}
             >
-              {isEditing
-                ? 'Update schedule'
-                : `Book ${state.slotsTotal} conversation${
-                    state.slotsTotal === 1 ? '' : 's'
-                  }`}
+              {isEditing ? 'Update booking' : 'Confirm booking'}
             </button>
           </div>
         </footer>

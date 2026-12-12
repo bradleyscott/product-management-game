@@ -25,18 +25,14 @@ export function CharacterSelect({ onConfirm }: Props) {
   return (
     <div className="overlay character-overlay">
       <div
-        className="panel character-panel"
+        className="panel character-panel paper-panel"
         ref={panel}
         role="dialog"
         aria-label="Choose your character"
       >
         <header className="character-head">
           <div className="game-wordmark">TABLE STAKES</div>
-          <div className="eyebrow">BEFORE THE WEEK</div>
           <h2>Choose your character.</h2>
-          <p className="panel-sub">
-            Pick a look and a name. People in the office will use your name.
-          </p>
         </header>
 
         <label className="character-name">
@@ -69,6 +65,7 @@ export function CharacterSelect({ onConfirm }: Props) {
               type="button"
               role="radio"
               aria-checked={avatarId === avatar.id}
+              aria-label={avatar.label}
               className={`avatar-card ${avatarId === avatar.id ? 'is-selected' : ''}`}
               onClick={() => {
                 playSfx('select');
@@ -76,14 +73,11 @@ export function CharacterSelect({ onConfirm }: Props) {
               }}
             >
               <Portrait look={avatar.look} />
-              <span>{avatar.label}</span>
-              {avatarId === avatar.id && <em>Selected</em>}
             </button>
           ))}
         </div>
 
         <footer className="character-foot">
-          <span className="character-hint">Your name appears in dialogue.</span>
           <div className="character-actions">
             <button
               className="primary-button"

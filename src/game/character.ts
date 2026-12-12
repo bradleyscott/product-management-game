@@ -302,6 +302,31 @@ export function makeCharacter(look: CharacterLook, player = false) {
     headSpace.add(beard);
   }
 
+  // Simple arms give the low-poly people a silhouette and let them gesture.
+  // They share the outfit and skin materials, so they stay cheap and coherent.
+  const sleeveMat = mat(look.bodyColor);
+  const handMat = mat(look.skin);
+  const makeArm = (side: number) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(side * 0.3 * build, 1.02, 0);
+    pivot.rotation.z = side * 0.12;
+    const sleeve = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.055, 0.23, 4, 8),
+      sleeveMat,
+    );
+    sleeve.position.y = -0.14;
+    pivot.add(sleeve);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), handMat);
+    hand.position.y = -0.3;
+    pivot.add(hand);
+    g.add(pivot);
+    return pivot;
+  };
+  const armL = makeArm(-1);
+  const armR = makeArm(1);
+  g.userData.armL = armL;
+  g.userData.armR = armR;
+
   const legMat = mat('#2f3540');
   const shoeMat = mat('#1b1e24');
   const makeLeg = (x: number) => {

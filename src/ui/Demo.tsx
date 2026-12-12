@@ -32,7 +32,7 @@ export function Demo({ state, showShortcuts, onChoose }: Props) {
   return (
     <div className="overlay demo-overlay">
       <div
-        className="panel demo-panel"
+        className="panel demo-panel paper-panel"
         ref={panel}
         role="dialog"
         aria-label="The demo"
@@ -43,16 +43,9 @@ export function Demo({ state, showShortcuts, onChoose }: Props) {
           </div>
           <h2>What story do you open with?</h2>
           <p className="panel-sub">
-            The Cedar & Salt ops director, the flagship front desk lead, Dana
-            and Marcus are in the room. You have{' '}
-            {getCurrentWork(state).toLowerCase()} and{' '}
-            {state.flags.demo_data_safe
-              ? 'a synthetic demo dataset'
-              : 'the raw demo data, which is not cleared'}
-            .{' '}
-            {state.flags.predictor_built
-              ? 'The AI predictor is a demo-quality build.'
-              : 'The AI predictor is a roadmap slide.'}
+            {getCurrentWork(state)}.{' '}
+            {state.flags.demo_data_safe ? 'Synthetic data.' : 'Uncleared data.'}{' '}
+            {state.flags.predictor_built ? 'AI build.' : 'AI roadmap.'}
           </p>
         </header>
 
@@ -78,11 +71,6 @@ export function Demo({ state, showShortcuts, onChoose }: Props) {
         </div>
 
         <footer className="demo-foot">
-          {showShortcuts && (
-            <span className="demo-hint">
-              1–3 choose · Enter select · run when ready
-            </span>
-          )}
           <button
             className="primary-button"
             onClick={() => {

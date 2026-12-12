@@ -260,6 +260,20 @@ describe('team focus capacity', () => {
   });
 });
 
+describe('leaving the board', () => {
+  it('returns to the office without committing a focus', () => {
+    const board = performAction(hub(base(), { slotsLeft: 0 }), {
+      type: 'goToWork',
+    } as Action);
+    expect(board.phase).toBe('work');
+
+    const back = performAction(board, { type: 'leaveWork' } as Action);
+    expect(back.phase).toBe('hub');
+    expect(back.workDone).toEqual(board.workDone);
+    expect(back.slotsLeft).toBe(0);
+  });
+});
+
 describe('unestimated work', () => {
   function option(s: GameState, id: string) {
     const found = getWorkOptions(s).find((o) => o.id === id);

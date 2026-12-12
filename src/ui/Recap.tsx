@@ -30,17 +30,17 @@ export function Recap({ recap, onContinue }: Props) {
         ref={panel}
         role="dialog"
         aria-label="End of day recap"
+        tabIndex={-1}
+        data-autofocus
       >
         <header className="recap-head">
           <div>
             <h2>{getDayName(recap.day)}</h2>
-            <p>Here is what moved.</p>
           </div>
           <div className="recap-stamp stamp-working">END OF DAY</div>
         </header>
 
         <section className="recap-block">
-          <span className="eyebrow">THE WORK</span>
           <h3>{recap.workTitle}</h3>
           <p>{recap.workResult}</p>
         </section>
@@ -51,11 +51,6 @@ export function Recap({ recap, onContinue }: Props) {
               <h3>What you learned</h3>
               <span>{recap.facts.length}</span>
             </div>
-            {recap.facts.length === 0 && (
-              <p className="empty-note">
-                No new facts today. That is a cost of its own.
-              </p>
-            )}
             {recap.facts.map((f) => (
               <div key={f.id} className="recap-fact">
                 <strong>{f.title}</strong>
@@ -69,11 +64,6 @@ export function Recap({ recap, onContinue }: Props) {
               <h3>Still unknown</h3>
               <span>{recap.openQuestions.length}</span>
             </div>
-            {recap.openQuestions.length === 0 && (
-              <p className="empty-note">
-                You know enough. Or you stopped asking.
-              </p>
-            )}
             {recap.openQuestions.map((q) => (
               <div key={`${q.actor}-${q.question}`} className="recap-open">
                 <strong>{q.name}</strong>
@@ -96,11 +86,7 @@ export function Recap({ recap, onContinue }: Props) {
 
         <footer className="recap-foot">
           <div className="recap-actions">
-            <button
-              className="primary-button"
-              data-autofocus
-              onClick={onContinue}
-            >
+            <button className="primary-button" onClick={onContinue}>
               Continue
             </button>
           </div>

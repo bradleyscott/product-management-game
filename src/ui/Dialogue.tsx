@@ -66,7 +66,7 @@ export function Dialogue({
   return (
     <div className="overlay dialogue-overlay">
       <div
-        className="dialogue"
+        className="dialogue paper-panel"
         ref={panel}
         role="dialog"
         aria-label={`Conversation with ${pending.speaker}`}
@@ -76,9 +76,6 @@ export function Dialogue({
         </div>
         <div className="dialogue-main">
           <div className="speaker-row">
-            <div className="speaker-avatar">
-              <Portrait actor={pending.actor} />
-            </div>
             <strong>{pending.speaker}</strong>
             <span className="speaker-role">{pending.role}</span>
             <button
@@ -124,12 +121,6 @@ export function Dialogue({
               ))}
             </div>
           ) : null}
-
-          {done && showShortcuts && (
-            <div className="dialogue-foot dialogue-foot-shortcuts">
-              <span className="dialogue-slots">1–5 choose · Esc leave</span>
-            </div>
-          )}
 
           {confirmLeave && (
             <div

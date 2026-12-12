@@ -46,7 +46,7 @@ export function Response({ data, reducedMotion, onContinue }: Props) {
   return (
     <div className="overlay dialogue-overlay">
       <div
-        className="dialogue response-dialogue"
+        className="dialogue response-dialogue paper-panel"
         ref={panel}
         role="dialog"
         aria-label={`${data.speaker}'s answer`}
@@ -56,12 +56,8 @@ export function Response({ data, reducedMotion, onContinue }: Props) {
         </div>
         <div className="dialogue-main">
           <div className="speaker-row">
-            <div className="speaker-avatar">
-              <Portrait actor={data.actor} />
-            </div>
             <strong>{data.speaker}</strong>
             <span className="speaker-role">{data.role}</span>
-            <span className="slack-chip">ANSWER</span>
           </div>
           <p
             className={`dialogue-text ${done ? '' : 'is-typing'}`}

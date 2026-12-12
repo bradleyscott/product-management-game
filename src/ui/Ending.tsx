@@ -58,31 +58,32 @@ export function Ending({ state, onRestart }: Props) {
   return (
     <div className="ending-layer">
       <div
-        className={`ending grade-${outcome.grade}`}
+        className={`ending retro grade-${outcome.grade}`}
         ref={panel}
         role="dialog"
         aria-label="Week result"
       >
-        <div className="ending-top">
+        <div className="retro-head">
           <div>
-            <div className="eyebrow">
-              THE DEMO · CEDAR & SALT HOSPITALITY · THE WHARF
-            </div>
+            <p className="retro-kicker">Cedar &amp; Salt · week in review</p>
             <div className="ending-archetype">{outcome.archetype}</div>
             <h1>{outcome.headline}</h1>
           </div>
-          <div className={`grade-badge grade-${outcome.grade}`}>
-            <span>WEEK</span>
+          <div
+            className="retro-grade"
+            role="img"
+            aria-label={`Grade ${outcome.grade}, score ${outcome.score}`}
+          >
             <strong>{outcome.grade}</strong>
-            <span>{outcome.score}</span>
+            <em>{outcome.score}</em>
           </div>
         </div>
 
         <p className="ending-demo">{outcome.demoText}</p>
 
-        <div className="ending-columns">
+        <div className="retro-columns">
           <section>
-            <div className="eyebrow">RECAP</div>
+            <h2>What happened</h2>
             <ul>
               {outcome.retro.map((line) => (
                 <li key={line}>{line}</li>
@@ -90,25 +91,35 @@ export function Ending({ state, onRestart }: Props) {
             </ul>
           </section>
           <section>
-            <div className="eyebrow">WHAT YOU LEARNED</div>
+            <h2>What you learned</h2>
             <ul>
               {outcome.lessons.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
           </section>
+          {outcome.nextSteps.length > 0 && (
+            <section>
+              <h2>Next</h2>
+              <ul>
+                {outcome.nextSteps.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
         <div className="ending-actions">
-          <button className="primary-button" data-autofocus onClick={onRestart}>
-            Play again
-          </button>
           <button className="secondary-button" onClick={share}>
             {copyStatus === 'copied'
               ? 'Link copied'
               : copyStatus === 'failed'
                 ? 'Copy failed'
                 : 'Copy result link'}
+          </button>
+          <button className="primary-button" data-autofocus onClick={onRestart}>
+            Play again
           </button>
           <span className="ending-seed">seed {state.seed}</span>
         </div>

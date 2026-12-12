@@ -29,10 +29,8 @@ import { CompanyBrief } from './ui/CompanyBrief';
 import { Response } from './ui/Response';
 import { DayCalendar } from './ui/DayCalendar';
 import { DayPlan } from './ui/DayPlan';
-import { DeskMenu } from './ui/DeskMenu';
 import { Notebook } from './ui/Notebook';
 import { Dialogue } from './ui/Dialogue';
-import { Debrief } from './ui/Debrief';
 import { WorkCommitment } from './ui/WorkCommitment';
 import { Recap } from './ui/Recap';
 import { Demo } from './ui/Demo';
@@ -88,7 +86,6 @@ export default function App() {
   const [transition, setTransition] = useState<StageTransition | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [deskMenuOpen, setDeskMenuOpen] = useState(false);
   const [notebookOpen, setNotebookOpen] = useState(false);
   const [prompt, setPrompt] = useState<InteractPrompt | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -114,12 +111,17 @@ export default function App() {
   const stateRef = useLatestRef(state);
   const prevPhase = useRef(state.phase);
   const timers = useRef<number[]>([]);
+  const interludeFallback = useRef<number | null>(null);
   const afterInterlude = useRef<(() => void) | null>(null);
   const showShortcuts = keyboardMode;
 
   const clearTimers = () => {
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
+    if (interludeFallback.current !== null) {
+      window.clearTimeout(interludeFallback.current);
+      interludeFallback.current = null;
+    }
   };
 
   const showToast = useCallback(
@@ -136,20 +138,15 @@ export default function App() {
   );
 
   const scenePaused =
-    (state.phase !== 'hub' && !interlude) ||
-    calendarOpen ||
-    deskMenuOpen ||
-    notebookOpen;
+    (state.phase !== 'hub' && !interlude) || calendarOpen || notebookOpen;
 
   useEffect(() => {
     if (state.phase !== 'hub') {
       setCalendarOpen(false);
-      setDeskMenuOpen(false);
       setNotebookOpen(false);
     }
   }, [state.phase]);
 
-  // A sunset beat when the team focus resolves. The recap waits behind it.
   useEffect(() => {
     if (state.phase === 'recap' && prevPhase.current === 'work') {
       playSfx('sunset');
@@ -191,28 +188,38 @@ export default function App() {
     return () => clearTimers();
   }, []);
 
+  const finishInterlude = useCallback(() => {
+    if (interludeFallback.current !== null) {
+      window.clearTimeout(interludeFallback.current);
+      interludeFallback.current = null;
+    }
+    const run = afterInterlude.current;
+    afterInterlude.current = null;
+    setInterlude(null);
+    run?.();
+  }, []);
+
   const beginInterlude = useCallback(
     (target: InterludeState['target'], label: string, after: () => void) => {
       if (reducedMotion) {
         after();
         return;
       }
+      if (interludeFallback.current !== null) {
+        window.clearTimeout(interludeFallback.current);
+        interludeFallback.current = null;
+      }
       afterInterlude.current = after;
       setInterlude({ target, label });
-      officeRef.current?.playInterlude(target, () => {
-        const run = afterInterlude.current;
-        afterInterlude.current = null;
-        setInterlude(null);
-        run?.();
-      });
+      officeRef.current?.playInterlude(target, finishInterlude);
       // If the path is blocked or the scene cannot reach the target, snap to
       // it rather than trapping the player in the transition.
-      const fallback = window.setTimeout(() => {
+      interludeFallback.current = window.setTimeout(() => {
+        interludeFallback.current = null;
         officeRef.current?.finishInterlude();
       }, 3200);
-      timers.current.push(fallback);
     },
-    [reducedMotion],
+    [finishInterlude, reducedMotion],
   );
 
   const enterDemoSequence = useCallback(
@@ -220,10 +227,35 @@ export default function App() {
       // The room fills while the player walks in: Dana, Marcus and the Cedar &
       // Salt guests head for the meeting table before the arrival card lands.
       officeRef.current?.gatherForDemo();
-      beginInterlude('meeting', 'Heading into the room…', after);
+      beginInterlude('meeting', 'Heading into the room…', () => {
+        if (reducedMotion) {
+          after();
+          return;
+        }
+        // Hold on the room for a beat so the walk-ins are not covered by the
+        // arrival card the instant the player reaches the table.
+        const hold = window.setTimeout(after, 900);
+        timers.current.push(hold);
+      });
     },
-    [beginInterlude],
+    [beginInterlude, reducedMotion],
   );
+
+  useEffect(() => {
+    if (state.phase !== 'debrief') return;
+    const s = stateRef.current;
+    const timer = window.setTimeout(() => {
+      // The final Wednesday conversation walks into the room and fills it
+      // before the arrival card. Every other debrief can continue directly.
+      if (s.slotsLeft === 0 && s.day === 3) {
+        enterDemoSequence(() => dispatch({ type: 'continueAfterDebrief' }));
+      } else {
+        dispatch({ type: 'continueAfterDebrief' });
+      }
+    }, 0);
+    timers.current.push(timer);
+    return () => window.clearTimeout(timer);
+  }, [dispatch, enterDemoSequence, state.phase]);
 
   const runApproach = useCallback(
     (actor: ActorId, walk: boolean) => {
@@ -275,39 +307,15 @@ export default function App() {
       showToast(conversationsDoneMessage(s), 'story');
       return;
     }
-    setDeskMenuOpen(false);
     setNotebookOpen(false);
     beginInterlude('desk', 'Heading to your desk…', () =>
       setCalendarOpen(true),
     );
   }, [beginInterlude, showToast]);
 
-  const handleDesk = useCallback(() => {
-    const s = stateRef.current;
-    if (s.phase !== 'hub') return;
-    if (!s.danaBriefed) {
-      showToast(DANA_WAITING, 'story');
-      return;
-    }
-    setCalendarOpen(false);
-    setNotebookOpen(false);
-    setDeskMenuOpen(true);
-  }, [showToast]);
-
-  const openCalendarFromDesk = useCallback(() => {
-    const s = stateRef.current;
-    setDeskMenuOpen(false);
-    if (s.slotsLeft <= 0) {
-      showToast(conversationsDoneMessage(s), 'story');
-      return;
-    }
-    setCalendarOpen(true);
-  }, [showToast]);
-
   const openNotebook = useCallback(() => {
     const s = stateRef.current;
-    if (s.phase !== 'hub' || !s.danaBriefed) return;
-    setDeskMenuOpen(false);
+    if (s.phase !== 'hub') return;
     setCalendarOpen(false);
     setNotebookOpen(true);
   }, []);
@@ -349,7 +357,7 @@ export default function App() {
     handlers: {
       onTalk: talkNow,
       onBoard: handleBoard,
-      onDesk: handleDesk,
+      onDesk: openCalendar,
       onCoffee: handleCoffee,
       onPrompt: setPrompt,
     },
@@ -365,6 +373,10 @@ export default function App() {
     enterDemoSequence(() => dispatch({ type: 'startDemo' }));
   }, [enterDemoSequence]);
 
+  const leaveWork = useCallback(() => {
+    dispatch({ type: 'leaveWork' });
+  }, [dispatch]);
+
   const bookConversations = useCallback(
     (actors: ActorId[]) => {
       dispatch({ type: 'scheduleConversations', actors });
@@ -376,17 +388,6 @@ export default function App() {
     },
     [showToast],
   );
-
-  const continueDebrief = useCallback(() => {
-    const s = stateRef.current;
-    if (s.slotsLeft > 0 || s.day !== 3) {
-      // Back to the office. The next booked person, or the board, is already
-      // highlighted there.
-      dispatch({ type: 'continueAfterDebrief' });
-      return;
-    }
-    enterDemoSequence(() => dispatch({ type: 'continueAfterDebrief' }));
-  }, [enterDemoSequence]);
 
   const continueRecap = useCallback(() => {
     playSfx('sunrise');
@@ -411,7 +412,6 @@ export default function App() {
     const seed = randomSeed();
     officeRef.current?.resetRun();
     setCalendarOpen(false);
-    setDeskMenuOpen(false);
     setNotebookOpen(false);
     dispatch({ type: 'restart', seed });
     const url = new URL(window.location.href);
@@ -442,16 +442,23 @@ export default function App() {
   const showOverlay = !interlude && !transition;
   const stageActive = desktopStage && isStagePhase(state.phase);
   const stageCaption = stageActive ? getStageCaption(state) : null;
+  const takingOver = calendarOpen || state.phase === 'work';
 
   return (
     <SoundProvider enabled={soundEnabled} onToggle={toggleSound}>
       <div
         className={`game-root phase-${state.phase} ${
           stageActive ? 'is-stage' : ''
-        } ${state.phase === 'hub' && !calendarOpen ? 'has-compact-plan' : ''}`}
+        } ${state.phase === 'hub' && !calendarOpen ? 'has-compact-plan' : ''} ${
+          takingOver ? 'is-takeover' : ''
+        }`}
         style={{ '--plan-height': `${planHeight}px` } as CSSProperties}
       >
-        <div ref={sceneHost} className="scene-host" />
+        <div ref={sceneHost} className="scene-host">
+          <div className="scene-grade" aria-hidden="true">
+            <div className="scene-grade__tilt" />
+          </div>
+        </div>
 
         {stageCaption && (
           <div className="stage-caption" aria-hidden="true">
@@ -470,7 +477,6 @@ export default function App() {
 
         {showOverlay && state.phase === 'company' && (
           <CompanyBrief
-            playerName={state.playerName}
             onContinue={() => dispatch({ type: 'continueCompany' })}
           />
         )}
@@ -478,7 +484,6 @@ export default function App() {
         {showOverlay && state.phase === 'brief' && (
           <Briefing
             state={state}
-            showShortcuts={showShortcuts}
             reducedMotion={reducedMotion}
             onStart={() => dispatch({ type: 'start' })}
           />
@@ -496,29 +501,15 @@ export default function App() {
         {showOverlay && state.phase === 'hub' && !calendarOpen && (
           <DayPlan
             state={state}
-            showShortcuts={showShortcuts}
             onGoToDana={goToDana}
             onOpenCalendar={openCalendar}
+            onOpenNotebook={openNotebook}
             onTalk={talk}
             onGoToWork={goToWork}
             onGoToDemo={goToDemo}
             onHeightChange={handlePlanHeight}
           />
         )}
-
-        {showOverlay &&
-          state.phase === 'hub' &&
-          !calendarOpen &&
-          deskMenuOpen &&
-          !notebookOpen && (
-            <DeskMenu
-              state={state}
-              showShortcuts={showShortcuts}
-              onCalendar={openCalendarFromDesk}
-              onNotebook={openNotebook}
-              onClose={() => setDeskMenuOpen(false)}
-            />
-          )}
 
         {showOverlay &&
           state.phase === 'hub' &&
@@ -543,15 +534,11 @@ export default function App() {
           />
         )}
 
-        {showOverlay && state.phase === 'debrief' && state.debrief && (
-          <Debrief data={state.debrief} onContinue={continueDebrief} />
-        )}
-
         {showOverlay && state.phase === 'work' && (
           <WorkCommitment
             state={state}
-            showShortcuts={showShortcuts}
             onChoose={(ids) => dispatch({ type: 'chooseFocus', ids })}
+            onBack={leaveWork}
           />
         )}
 
@@ -560,10 +547,7 @@ export default function App() {
         )}
 
         {showOverlay && state.phase === 'arrival' && (
-          <DemoArrival
-            showShortcuts={showShortcuts}
-            onEnter={() => dispatch({ type: 'enterDemo' })}
-          />
+          <DemoArrival onEnter={() => dispatch({ type: 'enterDemo' })} />
         )}
 
         {showOverlay && state.phase === 'demo' && (
