@@ -10,11 +10,11 @@ import type { ActorId, GameState } from '../engine/types';
 import { ACTORS } from '../engine/content';
 import { playSfx } from './audio';
 import { SoundToggle } from './Sound';
+import { Portrait } from './Portrait';
 import { StatusBar } from './StatusBar';
 
 interface Props {
   state: GameState;
-  showShortcuts: boolean;
   onGoToDana: () => void;
   onOpenCalendar: () => void;
   onTalk: (actor: ActorId) => void;
@@ -29,7 +29,6 @@ function actorLabel(actor: ActorId): string {
 
 export function DayPlan({
   state,
-  showShortcuts,
   onGoToDana,
   onOpenCalendar,
   onTalk,
@@ -70,6 +69,58 @@ export function DayPlan({
     };
   }, [onHeightChange]);
 
+  const pendingBooked = booked.filter((actor) => !completed.includes(actor));
+  const peekPortraits: ActorId[] = danaIntro
+    ? ['dana']
+    : booked.length === 0
+      ? roster.slice(0, 5)
+      : allDone
+        ? completed
+        : next
+          ? [next, ...pendingBooked.filter((actor) => actor !== next)]
+          : [];
+  const peekIsStack = booked.length === 0 && !danaIntro;
+  const peekKicker = danaIntro
+    ? 'Brief'
+    : booked.length === 0
+      ? null
+      : allDone
+        ? 'Ready'
+        : 'Next';
+  const peekTitle = danaIntro
+    ? 'Dana has the brief'
+    : booked.length === 0
+      ? 'Book conversations'
+      : allDone
+        ? state.day === 3
+          ? 'The room is ready'
+          : 'The board is ready'
+        : next
+          ? `${actorLabel(next)} is next`
+          : 'Book conversations';
+  const peekSub = danaIntro
+    ? 'Meeting nook'
+    : booked.length === 0
+      ? null
+      : allDone
+        ? state.day === 3
+          ? 'Cedar & Salt · 2:30'
+          : 'Team focus'
+        : next
+          ? `${ACTORS[next].role} · ${ACTORS[next].home}`
+          : null;
+  const peekAction = danaIntro
+    ? onGoToDana
+    : booked.length === 0
+      ? onOpenCalendar
+      : allDone
+        ? state.day === 3
+          ? onGoToDemo
+          : onGoToWork
+        : next
+          ? () => onTalk(next)
+          : onOpenCalendar;
+
   return (
     <div
       ref={sheet}
@@ -79,7 +130,6 @@ export function DayPlan({
         <StatusBar state={state} />
         <div className="panel day-plan" aria-label="Today's plan">
           <div className="day-plan-mobile-head">
-            <span className="day-plan-mobile-title">Today</span>
             <SoundToggle className="plan-sound-toggle" />
             <button
               type="button"
@@ -105,11 +155,53 @@ export function DayPlan({
             </button>
           </div>
 
+          {!expanded && (
+            <button
+              type="button"
+              className="day-peek"
+              onClick={() => {
+                playSfx('select');
+                peekAction();
+              }}
+            >
+              <span
+                className={`day-peek-art ${peekIsStack ? 'is-stack' : ''} ${
+                  allDone ? 'is-done' : ''
+                }`}
+                aria-hidden="true"
+              >
+                {peekPortraits.map((actor, index) => (
+                  <span
+                    key={actor}
+                    className={`day-peek-portrait ${
+                      index === 0 && !peekIsStack ? 'is-lead' : ''
+                    }`}
+                  >
+                    <Portrait actor={actor} />
+                  </span>
+                ))}
+                {allDone && <span className="day-peek-check">✓</span>}
+              </span>
+              <span className="day-peek-copy">
+                {peekKicker && (
+                  <span className="day-peek-kicker">{peekKicker}</span>
+                )}
+                <strong>{peekTitle}</strong>
+                {peekSub && <span className="day-peek-sub">{peekSub}</span>}
+              </span>
+              <span className="day-peek-go" aria-hidden="true">
+                →
+              </span>
+              <span className="day-peek-track" aria-hidden="true">
+                {Array.from({ length: total }, (_, index) => (
+                  <i key={index} className={index < done ? 'is-done' : ''} />
+                ))}
+              </span>
+            </button>
+          )}
+
           <div className="day-plan-head">
-            <div>
-              <div className="eyebrow">TODAY’S CONVERSATIONS</div>
-              <h2>{danaIntro ? 'Dana wants to see you.' : 'Your day.'}</h2>
-            </div>
+            <h2>{danaIntro ? 'Dana wants to see you.' : 'Conversations'}</h2>
             <span className="day-plan-count">
               {done}/{total} heard
             </span>
@@ -118,9 +210,6 @@ export function DayPlan({
           <div id="day-plan-body" className="day-plan-body">
             {danaIntro ? (
               <>
-                <p className="day-plan-copy">
-                  Dana is at the meeting nook with the brief.
-                </p>
                 <div className="calendar-fixed is-now">
                   <span className="calendar-fixed-dot" />
                   <span>
@@ -137,10 +226,6 @@ export function DayPlan({
               </>
             ) : state.booked.length === 0 ? (
               <>
-                <p className="day-plan-copy">
-                  Your calendar is empty. Book {total}{' '}
-                  {total === 1 ? 'conversation' : 'conversations'} at your desk.
-                </p>
                 <button
                   className="primary-button full-width"
                   onClick={onOpenCalendar}
@@ -171,7 +256,7 @@ export function DayPlan({
                             <span className="plan-order">{index + 1}</span>
                             <span className="plan-body">
                               <strong>{actorLabel(actor)}</strong>
-                              <em>{ACTORS[actor].home} · next</em>
+                              <em>{ACTORS[actor].home}</em>
                             </span>
                             <span className="plan-go">
                               Go
@@ -203,10 +288,7 @@ export function DayPlan({
                         </span>
                         <span className="plan-body">
                           <strong>{actorLabel(actor)}</strong>
-                          <em>
-                            {ACTORS[actor].home}
-                            {isDone ? '' : ' · scheduled later'}
-                          </em>
+                          <em>{ACTORS[actor].home}</em>
                         </span>
                       </li>
                     );
@@ -236,9 +318,6 @@ export function DayPlan({
                     </button>
                   )}
                 </div>
-                {showShortcuts && (
-                  <p className="day-plan-hint">? for shortcuts.</p>
-                )}
               </>
             )}
           </div>

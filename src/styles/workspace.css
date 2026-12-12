@@ -1458,3 +1458,204 @@
     text-transform: uppercase;
   }
 }
+
+/* Mobile peek: one ticket for the next move. The clock already carries
+   the day, time and conversation count, so the ticket does not repeat them. */
+.day-peek {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .hub-layer.is-compact.is-peek .day-plan-body {
+    display: none;
+  }
+
+  .hub-layer.is-compact.is-peek .day-plan-mobile-head {
+    justify-content: flex-end;
+    padding-bottom: 4px;
+    border-bottom: 0;
+  }
+
+  .hub-layer.is-compact.is-expanded .day-plan-head {
+    display: flex;
+  }
+
+  .hub-layer.is-compact.is-expanded .day-plan-mobile-head {
+    justify-content: flex-end;
+  }
+
+  .hub-layer.is-compact.is-peek .day-peek {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+    padding: 12px 12px 16px;
+    border: 1px solid rgba(167, 123, 63, 0.55);
+    border-radius: 14px;
+    background:
+      radial-gradient(
+        circle at 10% 0%,
+        rgba(255, 255, 255, 0.7),
+        transparent 42%
+      ),
+      linear-gradient(180deg, #fbf7ee, #f1e5cf);
+    color: #1d2a24;
+    text-align: left;
+    box-shadow:
+      0 12px 30px rgba(0, 0, 0, 0.34),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    transition:
+      transform 0.14s ease,
+      box-shadow 0.14s ease;
+  }
+
+  .day-peek:hover,
+  .day-peek:focus-visible {
+    transform: translateY(-1px);
+    box-shadow:
+      0 16px 36px rgba(0, 0, 0, 0.38),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+    outline: 2px solid rgba(143, 224, 208, 0.72);
+    outline-offset: 2px;
+  }
+
+  .day-peek-art {
+    position: relative;
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    padding-right: 10px;
+    border-right: 1px dashed rgba(36, 72, 60, 0.25);
+  }
+
+  .day-peek-portrait {
+    display: block;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    margin-left: -9px;
+    overflow: hidden;
+    border: 2px solid #fbf7ee;
+    border-radius: 50%;
+    background: #e6d8bf;
+    box-shadow: 0 2px 6px rgba(36, 30, 20, 0.18);
+  }
+
+  .day-peek-portrait:first-child {
+    margin-left: 0;
+  }
+
+  .day-peek-portrait.is-lead {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+    margin-left: 0;
+    border-color: #fbf7ee;
+    box-shadow:
+      0 0 0 3px rgba(167, 123, 63, 0.22),
+      0 3px 9px rgba(36, 30, 20, 0.2);
+  }
+
+  .day-peek-art.is-stack .day-peek-portrait {
+    flex-basis: 24px;
+    width: 24px;
+    height: 24px;
+    margin-left: -8px;
+  }
+
+  .day-peek-art.is-stack .day-peek-portrait:first-child {
+    margin-left: 0;
+  }
+
+  .day-peek-art.is-done .day-peek-portrait {
+    filter: saturate(0.7);
+  }
+
+  .day-peek-check {
+    position: absolute;
+    top: -5px;
+    right: 4px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #fbf7ee;
+    border-radius: 50%;
+    background: #24483c;
+    color: #f6f1e6;
+    font-size: 9px;
+    font-weight: 800;
+  }
+
+  .day-peek-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .day-peek-kicker {
+    color: #7a5a2e;
+    font-family: 'Fredoka', 'Nunito', sans-serif;
+    font-size: calc(7px * var(--type-scale));
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .day-peek-copy strong {
+    overflow: hidden;
+    color: #1d2a24;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: calc(17px * var(--type-scale));
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .day-peek-sub {
+    overflow: hidden;
+    color: #52655b;
+    font-size: calc(9px * var(--type-scale));
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .day-peek-go {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #24483c;
+    color: #f6f1e6;
+    font-size: 18px;
+    line-height: 1;
+    box-shadow: 0 0 0 4px rgba(36, 72, 60, 0.1);
+  }
+
+  .day-peek-track {
+    position: absolute;
+    right: 12px;
+    bottom: 7px;
+    left: 12px;
+    display: flex;
+    gap: 3px;
+  }
+
+  .day-peek-track i {
+    flex: 1 1 auto;
+    height: 2px;
+    border-radius: 99px;
+    background: rgba(36, 72, 60, 0.16);
+  }
+
+  .day-peek-track i.is-done {
+    background: #24483c;
+  }
+}

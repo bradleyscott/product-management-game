@@ -559,6 +559,7 @@ const mobile = await (async () => {
         go: size('.plan-go'),
         hit: size('.plan-row-hit'),
         edit: size('.day-plan-actions .secondary-button'),
+        peekCard: size('.day-peek'),
         mobileHead: getComputedStyle(
           document.querySelector('.day-plan-mobile-head'),
         ).display,
@@ -710,14 +711,10 @@ if (peek.inlineSound !== 'grid' || peek.globalSound !== 'none') {
 if (
   !peek.expand ||
   peek.expand.h < 44 ||
-  !peek.go ||
-  peek.go.h < 44 ||
-  !peek.hit ||
-  peek.hit.h < 56 ||
-  !peek.edit ||
-  peek.edit.h < 44
+  !peek.peekCard ||
+  peek.peekCard.h < 56
 ) {
-  console.error('Smoke test failed: a mobile plan target is under 44px.');
+  console.error('Smoke test failed: a mobile peek target is under 44px.');
   process.exit(1);
 }
 if (Math.abs(peek.safeBottom - peek.sheetHeight) > 2) {

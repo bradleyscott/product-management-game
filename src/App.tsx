@@ -507,7 +507,6 @@ export default function App() {
         {showOverlay && state.phase === 'hub' && !calendarOpen && (
           <DayPlan
             state={state}
-            showShortcuts={showShortcuts}
             onGoToDana={goToDana}
             onOpenCalendar={openCalendar}
             onTalk={talk}
