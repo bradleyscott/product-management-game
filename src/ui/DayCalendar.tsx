@@ -10,6 +10,7 @@ import { ACTORS } from '../engine/content';
 import type { ActorId, GameState } from '../engine/types';
 import { Portrait } from './Portrait';
 import { StatusBar } from './StatusBar';
+import { SoundToggle } from './Sound';
 import { playSfx } from './audio';
 import { useDialogFocus } from './useDialogFocus';
 import { useSurfaceKeys } from './useSurfaceKeys';
@@ -109,7 +110,9 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
 
   return (
     <div className="hub-layer workbench-layer">
-      <StatusBar state={state} />
+      <StatusBar state={state}>
+        <SoundToggle className="clock-sound-toggle" />
+      </StatusBar>
       <div
         className="panel hub-panel day-calendar workbench wb-takeover"
         ref={panel}

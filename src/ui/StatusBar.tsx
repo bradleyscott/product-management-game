@@ -1,8 +1,10 @@
+import type { ReactNode } from 'react';
 import { getDayName } from '../engine/game';
 import type { GameState } from '../engine/types';
 
 interface Props {
   state: GameState;
+  children?: ReactNode;
 }
 
 interface ClockTime {
@@ -38,7 +40,7 @@ function timeLabel({ hours, minutes }: ClockTime): string {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
-export function StatusBar({ state }: Props) {
+export function StatusBar({ state, children }: Props) {
   const time = clockTime(state);
   const label = timeLabel(time);
   const demo = state.day === 3 ? 'Demo 2:30' : 'Wed 2:30';
@@ -91,6 +93,7 @@ export function StatusBar({ state }: Props) {
           ))}
         </span>
       </div>
+      {children}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getWorkOptions } from '../engine/game';
 import type { GameState } from '../engine/types';
 import { StatusBar } from './StatusBar';
+import { SoundToggle } from './Sound';
 import { useDialogFocus } from './useDialogFocus';
 import { useSurfaceKeys } from './useSurfaceKeys';
 import { playSfx } from './audio';
@@ -158,7 +159,9 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
 
   return (
     <div className="work-layer whiteboard-layer">
-      <StatusBar state={state} />
+      <StatusBar state={state}>
+        <SoundToggle className="clock-sound-toggle" />
+      </StatusBar>
       <div
         className="panel work-panel whiteboard wb-board"
         ref={panel}

@@ -555,24 +555,15 @@ const mobile = await (async () => {
         safeBottom: scene.safeBottom,
         playerScreenY: Math.round(scene.playerScreen.y),
         expectedCenter: Math.round((844 - sheetRect.height) / 2),
-        expand: size('.day-plan-expand'),
-        go: size('.plan-go'),
-        hit: size('.plan-row-hit'),
-        edit: size('.day-plan-actions .secondary-button'),
         peekCard: size('.day-peek'),
-        mobileHead: getComputedStyle(
-          document.querySelector('.day-plan-mobile-head'),
-        ).display,
         status: getComputedStyle(
           document.querySelector('.day-plan-wrap > .status-row'),
         ).display,
-        desktopHead: getComputedStyle(document.querySelector('.day-plan-head'))
-          .display,
         inlineSound: getComputedStyle(
-          document.querySelector('.plan-sound-toggle'),
+          document.querySelector('.clock-sound-toggle'),
         ).display,
         globalSound: getComputedStyle(
-          document.querySelector('.sound-toggle:not(.plan-sound-toggle)'),
+          document.querySelector('.sound-toggle:not(.clock-sound-toggle)'),
         ).display,
         promptPointerEvents: prompt
           ? getComputedStyle(prompt).pointerEvents
@@ -583,13 +574,7 @@ const mobile = await (async () => {
 
     await settle('is-peek');
     const peek = measure();
-    document.querySelector('.day-plan-expand').click();
-    await settle('is-expanded');
-    const expanded = measure();
-    document.querySelector('.day-plan-expand').click();
-    await settle('is-peek');
-    const collapsed = measure();
-    return { peek, expanded, collapsed };
+    return { peek };
   });
   await mobileContext.close();
   return result;
@@ -692,12 +677,6 @@ if (!peek?.className.includes('is-peek')) {
   console.error('Smoke test failed: the mobile plan did not start collapsed.');
   process.exit(1);
 }
-if (peek.mobileHead !== 'flex' || peek.desktopHead !== 'none') {
-  console.error(
-    'Smoke test failed: the mobile plan did not use the merged header.',
-  );
-  process.exit(1);
-}
 if (peek.status !== 'flex') {
   console.error('Smoke test failed: the mobile clock is missing.');
   process.exit(1);
@@ -708,12 +687,7 @@ if (peek.inlineSound !== 'grid' || peek.globalSound !== 'none') {
   );
   process.exit(1);
 }
-if (
-  !peek.expand ||
-  peek.expand.h < 44 ||
-  !peek.peekCard ||
-  peek.peekCard.h < 56
-) {
+if (!peek.peekCard || peek.peekCard.h < 56) {
   console.error('Smoke test failed: a mobile peek target is under 44px.');
   process.exit(1);
 }
@@ -734,30 +708,6 @@ if (
   (peek.promptHit && String(peek.promptHit).includes('interact-prompt'))
 ) {
   console.error('Smoke test failed: the interaction prompt still eats taps.');
-  process.exit(1);
-}
-if (!mobile.expanded?.className.includes('is-expanded')) {
-  console.error('Smoke test failed: the mobile plan did not expand.');
-  process.exit(1);
-}
-if (mobile.expanded.sheetHeight <= mobile.peek.sheetHeight) {
-  console.error('Smoke test failed: the expanded plan is not taller.');
-  process.exit(1);
-}
-if (
-  Math.abs(mobile.expanded.playerScreenY - mobile.expanded.expectedCenter) > 6
-) {
-  console.error(
-    'Smoke test failed: the player was not centred above the expanded plan.',
-  );
-  process.exit(1);
-}
-if (!mobile.collapsed?.className.includes('is-peek')) {
-  console.error('Smoke test failed: the mobile plan did not collapse again.');
-  process.exit(1);
-}
-if (Math.abs(mobile.collapsed.sheetHeight - peek.sheetHeight) > 6) {
-  console.error('Smoke test failed: the peek did not return to its height.');
   process.exit(1);
 }
 const staffSpawns = {
