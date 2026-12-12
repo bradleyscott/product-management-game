@@ -2167,3 +2167,135 @@ button {
     font-size: calc(18px * var(--type-scale));
   }
 }
+
+/* ------------------------------------------------------- sim clock */
+
+.status-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  width: min(1120px, 100%);
+  margin: 18px auto 0;
+  z-index: 7;
+}
+
+.sim-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 7px;
+  border: 1px solid rgba(255, 211, 110, 0.34);
+  border-radius: 999px;
+  background: rgba(13, 25, 32, 0.9);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  color: var(--text);
+  backdrop-filter: blur(10px);
+}
+
+.sim-clock-face {
+  position: relative;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 211, 110, 0.5);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 38%,
+    rgba(255, 230, 170, 0.14),
+    rgba(8, 16, 20, 0.3)
+  );
+}
+
+.sim-clock-hand {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  border-radius: 1px;
+  transform-origin: 50% 100%;
+}
+
+.sim-clock-hand.is-hour {
+  width: 2px;
+  height: 7px;
+  margin-left: -1px;
+  background: var(--amber);
+}
+
+.sim-clock-hand.is-minute {
+  width: 1.5px;
+  height: 10px;
+  margin-left: -0.75px;
+  background: var(--teal);
+}
+
+.sim-clock-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+  background: var(--cream);
+}
+
+.sim-clock-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1;
+}
+
+.sim-clock-time {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--text);
+  font-family: 'Fredoka', 'Nunito', sans-serif;
+  font-size: calc(11.5px * var(--type-scale));
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-clock-time span {
+  color: var(--amber);
+  font-size: calc(8px * var(--type-scale));
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.sim-clock-meta {
+  color: var(--muted);
+  font-size: calc(7.5px * var(--type-scale));
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.sim-clock-week {
+  display: flex;
+  gap: 2px;
+  margin-left: 2px;
+}
+
+.sim-clock-week i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.sim-clock-week i.is-on {
+  background: var(--teal);
+}
+
+@media (max-width: 760px) {
+  .status-row {
+    width: 100%;
+    margin: 8px 0 0;
+  }
+
+  .sim-clock {
+    gap: 7px;
+  }
+}

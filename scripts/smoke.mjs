@@ -563,7 +563,7 @@ const mobile = await (async () => {
           document.querySelector('.day-plan-mobile-head'),
         ).display,
         status: getComputedStyle(
-          document.querySelector('.day-plan-wrap > .status-bar'),
+          document.querySelector('.day-plan-wrap > .status-row'),
         ).display,
         desktopHead: getComputedStyle(document.querySelector('.day-plan-head'))
           .display,
@@ -691,14 +691,14 @@ if (!peek?.className.includes('is-peek')) {
   console.error('Smoke test failed: the mobile plan did not start collapsed.');
   process.exit(1);
 }
-if (
-  peek.mobileHead !== 'flex' ||
-  peek.status !== 'none' ||
-  peek.desktopHead !== 'none'
-) {
+if (peek.mobileHead !== 'flex' || peek.desktopHead !== 'none') {
   console.error(
     'Smoke test failed: the mobile plan did not use the merged header.',
   );
+  process.exit(1);
+}
+if (peek.status !== 'flex') {
+  console.error('Smoke test failed: the mobile clock is missing.');
   process.exit(1);
 }
 if (peek.inlineSound !== 'grid' || peek.globalSound !== 'none') {

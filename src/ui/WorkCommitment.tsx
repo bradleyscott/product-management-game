@@ -37,15 +37,6 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
           ? `${totalDays} / 1 day · half day unused`
           : `${totalDays} / 1 day`;
   const capacityFill = hasMultiDay ? 1 : Math.min(1, totalDays);
-  const selectionMessage = !selected.length
-    ? 'Choose a focus that fills one full day.'
-    : validFocus
-      ? selected.map((o) => o.title).join(' + ')
-      : hasUncertain
-        ? 'An unconfirmed estimate must be the only selection.'
-        : hasMultiDay
-          ? 'A multi-day focus must be the only selection.'
-          : 'Overcommitted — remove a task.';
   const openUnknowns = selected
     .flatMap((option) =>
       option.unknown?.open ? [{ ...option.unknown, title: option.title }] : [],
@@ -364,14 +355,6 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
           </div>
         ) : (
           <footer className="wb-board-foot">
-            {selected.length > 0 && (
-              <span className="work-selected">
-                <span className="eyebrow">
-                  {validFocus ? 'Selected focus' : 'Current selection'}
-                </span>
-                <strong>{selectionMessage}</strong>
-              </span>
-            )}
             <div className="work-actions">
               <button
                 className="secondary-button wb-back-foot"

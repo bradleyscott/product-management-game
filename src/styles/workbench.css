@@ -2115,3 +2115,110 @@
 .wb-board-foot > .work-actions {
   margin-left: auto;
 }
+
+/* The clock follows the surface it sits on: paper, whiteboard or HUD. */
+.workbench-layer .status-row,
+.whiteboard-layer .status-row {
+  width: min(1180px, 100%);
+  margin: 0;
+}
+
+.workbench-layer .sim-clock {
+  border-color: rgba(167, 123, 63, 0.55);
+  background: linear-gradient(180deg, #fbf7ee, #f1e6d1);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+  color: var(--wb-ink);
+}
+
+.workbench-layer .sim-clock-face {
+  border-color: rgba(167, 123, 63, 0.65);
+  background: #f8efe0;
+}
+
+.workbench-layer .sim-clock-hand.is-hour {
+  background: var(--wb-forest);
+}
+
+.workbench-layer .sim-clock-hand.is-minute {
+  background: var(--wb-brass);
+}
+
+.workbench-layer .sim-clock-pin {
+  background: var(--wb-signal);
+}
+
+.workbench-layer .sim-clock-time {
+  color: var(--wb-ink);
+}
+
+.workbench-layer .sim-clock-time span {
+  color: #7a5a2e;
+}
+
+.workbench-layer .sim-clock-meta {
+  color: var(--wb-soft);
+}
+
+.workbench-layer .sim-clock-week i {
+  background: rgba(36, 72, 60, 0.18);
+}
+
+.workbench-layer .sim-clock-week i.is-on {
+  background: var(--wb-brass);
+}
+
+.whiteboard-layer .sim-clock {
+  border-color: rgba(47, 111, 143, 0.45);
+  background: linear-gradient(180deg, #fbfcf9, #edf1ec);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.26);
+  color: var(--wb-ink);
+}
+
+.whiteboard-layer .sim-clock-face {
+  border-color: rgba(47, 111, 143, 0.55);
+  background: #f4f7f3;
+}
+
+.whiteboard-layer .sim-clock-hand.is-hour {
+  background: var(--wb-blue);
+}
+
+.whiteboard-layer .sim-clock-hand.is-minute {
+  background: var(--wb-green);
+}
+
+.whiteboard-layer .sim-clock-pin {
+  background: var(--wb-red);
+}
+
+.whiteboard-layer .sim-clock-time {
+  color: var(--wb-ink);
+}
+
+.whiteboard-layer .sim-clock-time span {
+  color: #35657a;
+}
+
+.whiteboard-layer .sim-clock-meta {
+  color: var(--wb-soft);
+}
+
+.whiteboard-layer .sim-clock-week i {
+  background: rgba(36, 72, 60, 0.16);
+}
+
+.whiteboard-layer .sim-clock-week i.is-on {
+  background: var(--wb-blue);
+}
+
+/* The compact hub sheet already has its own width. */
+.hub-layer.is-compact .status-row {
+  width: 100%;
+  margin: 0;
+}
+
+.game-root.is-stage .hub-layer .status-row,
+.game-root.is-stage .work-layer .status-row {
+  width: 100%;
+  margin: 0;
+}
