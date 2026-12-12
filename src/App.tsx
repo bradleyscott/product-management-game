@@ -365,6 +365,10 @@ export default function App() {
     enterDemoSequence(() => dispatch({ type: 'startDemo' }));
   }, [enterDemoSequence]);
 
+  const leaveWork = useCallback(() => {
+    dispatch({ type: 'leaveWork' });
+  }, [dispatch]);
+
   const bookConversations = useCallback(
     (actors: ActorId[]) => {
       dispatch({ type: 'scheduleConversations', actors });
@@ -557,8 +561,8 @@ export default function App() {
         {showOverlay && state.phase === 'work' && (
           <WorkCommitment
             state={state}
-            showShortcuts={showShortcuts}
             onChoose={(ids) => dispatch({ type: 'chooseFocus', ids })}
+            onBack={leaveWork}
           />
         )}
 

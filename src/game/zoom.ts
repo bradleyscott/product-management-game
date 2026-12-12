@@ -71,6 +71,7 @@ const RESET_ACTION_TYPES = new Set<Action['type']>([
   'leave',
   'continueAfterDebrief',
   'goToWork',
+  'leaveWork',
   'chooseFocus',
   'nextDay',
   'startDemo',

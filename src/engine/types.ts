@@ -136,6 +136,7 @@ export type Action =
   | { type: 'leave' }
   | { type: 'continueAfterDebrief' }
   | { type: 'goToWork' }
+  | { type: 'leaveWork' }
   | { type: 'chooseFocus'; ids: string[] }
   | { type: 'nextDay' }
   | { type: 'startDemo' }

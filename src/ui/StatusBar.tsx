@@ -20,7 +20,6 @@ export function StatusBar({ state }: Props) {
             {state.slotsLeft}
             <em>/{state.slotsTotal}</em>
           </strong>
-          <span>before sunset</span>
         </div>
       )}
       <DemoRunway state={state} />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getDayName, getWorkOptions } from '../engine/game';
+import { getWorkOptions } from '../engine/game';
 import type { GameState } from '../engine/types';
 import { StatusBar } from './StatusBar';
 import { useDialogFocus } from './useDialogFocus';
@@ -8,11 +8,11 @@ import { playSfx } from './audio';
 
 interface Props {
   state: GameState;
-  showShortcuts: boolean;
   onChoose: (ids: string[]) => void;
+  onBack: () => void;
 }
 
-export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
+export function WorkCommitment({ state, onChoose, onBack }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const options = getWorkOptions(state);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -89,7 +89,13 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
     }
     if (e.key === 'Escape') {
       e.preventDefault();
-      setSelectedIds([]);
+      if (selectedIds.length > 0) {
+        playSfx('select');
+        setSelectedIds([]);
+      } else {
+        playSfx('select');
+        onBack();
+      }
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -170,12 +176,20 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
       >
         <header className="wb-board-head">
           <div>
-            <p className="eyebrow">{getDayName(state.day)} · team focus</p>
             <h2>What should the team build today?</h2>
             <p className="panel-sub">
               One full day, two halves, or a multi-day focus.
             </p>
           </div>
+          <button
+            className="secondary-button wb-back"
+            onClick={() => {
+              playSfx('select');
+              onBack();
+            }}
+          >
+            Back to office
+          </button>
         </header>
 
         <div className="wb-plan-layout">
@@ -187,19 +201,15 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
                 <div className="wb-plan-halves">
                   <div className="wb-plan-half is-morning">
                     <span className="wb-plan-half-label">Morning</span>
-                    {morningTask ? (
-                      renderPlanBlock(morningTask, 'morning')
-                    ) : (
-                      <span className="wb-plan-empty">Half day open</span>
-                    )}
+                    {morningTask
+                      ? renderPlanBlock(morningTask, 'morning')
+                      : null}
                   </div>
                   <div className="wb-plan-half is-afternoon">
                     <span className="wb-plan-half-label">Afternoon</span>
-                    {afternoonTask ? (
-                      renderPlanBlock(afternoonTask, 'afternoon')
-                    ) : (
-                      <span className="wb-plan-empty">Half day open</span>
-                    )}
+                    {afternoonTask
+                      ? renderPlanBlock(afternoonTask, 'afternoon')
+                      : null}
                   </div>
                 </div>
               )}
@@ -209,7 +219,6 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
               <div className="wb-plan-tomorrow">
                 <span>Tomorrow</span>
                 <strong>{fullTask.title}</strong>
-                <em>Continues</em>
               </div>
             )}
 
@@ -231,8 +240,7 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
 
           <aside className="wb-shelf">
             <div className="wb-shelf-head">
-              <p className="eyebrow">Available work</p>
-              <h3>Pick the tasks</h3>
+              <h3>Available work</h3>
             </div>
             <div className="wb-notes">
               {options.map((option, index) => {
@@ -356,18 +364,24 @@ export function WorkCommitment({ state, showShortcuts, onChoose }: Props) {
           </div>
         ) : (
           <footer className="wb-board-foot">
-            <span className="work-selected">
-              <span className="eyebrow">
-                {validFocus ? 'Selected focus' : 'Current selection'}
-              </span>
-              <strong>{selectionMessage}</strong>
-            </span>
-            <div className="work-actions">
-              {showShortcuts && (
-                <span className="work-hint">
-                  1–5 toggle · C commit · Esc clear
+            {selected.length > 0 && (
+              <span className="work-selected">
+                <span className="eyebrow">
+                  {validFocus ? 'Selected focus' : 'Current selection'}
                 </span>
-              )}
+                <strong>{selectionMessage}</strong>
+              </span>
+            )}
+            <div className="work-actions">
+              <button
+                className="secondary-button wb-back-foot"
+                onClick={() => {
+                  playSfx('select');
+                  onBack();
+                }}
+              >
+                Back
+              </button>
               <button
                 className="primary-button"
                 disabled={!validFocus}

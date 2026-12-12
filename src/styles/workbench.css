@@ -510,13 +510,6 @@
   border-top: 1px solid var(--wb-line);
 }
 
-.wb-hint {
-  max-width: 330px;
-  color: var(--wb-soft);
-  font-size: calc(8.5px * var(--type-scale));
-  line-height: 1.4;
-}
-
 .wb-foot .calendar-buttons {
   flex: 0 0 auto;
 }
@@ -2062,6 +2055,7 @@
 
 .wb-takeover-foot {
   flex: 0 0 auto;
+  justify-content: flex-end;
   margin-top: 10px;
   padding-top: 10px;
   border-top: 1px solid var(--wb-line);
@@ -2094,4 +2088,30 @@
     padding: 4px 8px;
     font-size: calc(8px * var(--type-scale));
   }
+}
+
+.wb-board-head {
+  flex-wrap: wrap;
+}
+
+.wb-board-head > div:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.wb-back {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 7px 11px;
+  font-size: calc(9px * var(--type-scale));
+}
+
+.wb-back-foot {
+  min-height: 34px;
+  padding: 7px 12px;
+  font-size: calc(9px * var(--type-scale));
+}
+
+.wb-board-foot > .work-actions {
+  margin-left: auto;
 }

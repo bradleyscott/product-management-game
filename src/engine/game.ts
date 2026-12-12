@@ -644,6 +644,11 @@ const actionHandlers: ActionHandlers = {
     s.phase = s.day === DEMO_DAY ? 'arrival' : 'work';
     return s;
   },
+  leaveWork: (s) => {
+    if (s.phase !== 'work') return s;
+    s.phase = 'hub';
+    return s;
+  },
   chooseFocus: (s, action) => {
     if (s.phase !== 'work') return s;
     const ids = [...new Set(action.ids)];

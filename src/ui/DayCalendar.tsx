@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import {
   getBookableActors,
   getCompletedBooked,
-  getDayName,
   getDayRequests,
   getOpenQuestionForActor,
   getOpenWorkQuestionsForActor,
@@ -119,7 +118,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
       >
         <header className="hub-head calendar-head wb-head">
           <div>
-            <p className="eyebrow">{getDayName(state.day)} · bookings</p>
             <h2>
               {isEditing
                 ? 'Update the day'
@@ -127,7 +125,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                     state.slotsTotal === 1 ? '' : 's'
                   }`}
             </h2>
-            <p className="panel-sub">{roster.length} people are in today.</p>
           </div>
           <button className="secondary-button calendar-close" onClick={onClose}>
             Close
@@ -137,7 +134,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
         <div className="wb-calendar-layout">
           <aside className="wb-bench">
             <div className="wb-bench-head">
-              <p className="eyebrow">The team</p>
               <h3>Who gets a slot?</h3>
             </div>
             <div className="wb-bench-list">
@@ -155,7 +151,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                   openQuestions.length > 1
                     ? ` +${openQuestions.length - 1} more`
                     : '';
-                const followUp = (state.talked[actor] ?? 0) > 0;
                 const asked = askedForTime.has(actor);
                 return (
                   <button
@@ -188,7 +183,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                       <span className="wb-bench-meta">
                         {ACTORS[actor].home}
                         {asked ? ' · Asked for time' : ''}
-                        {followUp ? ' · Follow-up' : ''}
                       </span>
                     </span>
                     <span className="wb-bench-add">
@@ -201,13 +195,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
           </aside>
 
           <section className="wb-spread">
-            <div className="wb-spread-head">
-              <p className="eyebrow">This week</p>
-              <span>
-                {filledPending.length}/{pendingIndices.length} booked today
-              </span>
-            </div>
-
             <div className="wb-week-grid">
               <div className="wb-time-rail" aria-hidden="true">
                 {Array.from({ length: 9 }, (_, i) => 9 + i).map((hour) => (
@@ -233,15 +220,11 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                       <strong>
                         {isToday ? 'Today' : isPast ? 'Done' : 'Upcoming'}
                       </strong>
-                      <em>
-                        {isToday
-                          ? `${filledPending.length}/${pendingIndices.length} booked`
-                          : isPast
-                            ? '2 conversations'
-                            : day === 3
-                              ? 'Demo 2:30'
-                              : '2 conversations'}
-                      </em>
+                      {isToday && (
+                        <em>
+                          {filledPending.length}/{pendingIndices.length} booked
+                        </em>
+                      )}
                     </div>
                     <div className="wb-day-body">
                       {isToday ? (
@@ -307,7 +290,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                                 ) : (
                                   <>
                                     <strong>Open slot</strong>
-                                    <span>Choose from the team</span>
                                   </>
                                 )}
                               </div>
@@ -328,11 +310,7 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                                 ? 'Cedar & Salt demo'
                                 : 'Team focus — the board'}
                             </strong>
-                            <span>
-                              {state.day === 3
-                                ? 'The Wharf · 2:30'
-                                : 'After the conversations'}
-                            </span>
+                            {state.day === 3 && <span>The Wharf · 2:30</span>}
                           </div>
                         </>
                       ) : (
@@ -346,7 +324,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                               }}
                             >
                               <strong>Day complete</strong>
-                              <span>Conversations and focus</span>
                             </div>
                           ) : (
                             <>
@@ -362,11 +339,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                                     ? '1 conversation'
                                     : 'Conversation 1'}
                                 </strong>
-                                <span>
-                                  {day === 3
-                                    ? 'Before the demo'
-                                    : 'Book at the desk'}
-                                </span>
                               </div>
                               {day !== 3 ? (
                                 <>
@@ -378,7 +350,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                                     }}
                                   >
                                     <strong>Conversation 2</strong>
-                                    <span>Book at the desk</span>
                                   </div>
                                   <div
                                     className="wb-event is-focus"
@@ -388,7 +359,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                                     }}
                                   >
                                     <strong>Team focus</strong>
-                                    <span>After the conversations</span>
                                   </div>
                                 </>
                               ) : (
@@ -416,7 +386,6 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
         </div>
 
         <footer className="wb-foot wb-takeover-foot calendar-actions">
-          <span className="wb-hint">The first conversation locks slot 1.</span>
           <div className="calendar-buttons">
             <button
               className="primary-button"
