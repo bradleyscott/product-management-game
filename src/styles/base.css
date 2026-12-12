@@ -1750,7 +1750,6 @@ button {
 }
 
 @media (max-width: 820px) {
-  .recap-head,
   .recap-foot {
     flex-direction: column;
   }
@@ -1769,6 +1768,9 @@ button {
   }
   .recap-stamp {
     align-self: flex-start;
+    padding: 6px 9px;
+    font-size: calc(10px * var(--type-scale));
+    letter-spacing: 0.1em;
   }
 }
 

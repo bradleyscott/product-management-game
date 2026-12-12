@@ -30,6 +30,8 @@ export function Recap({ recap, onContinue }: Props) {
         ref={panel}
         role="dialog"
         aria-label="End of day recap"
+        tabIndex={-1}
+        data-autofocus
       >
         <header className="recap-head">
           <div>
@@ -84,11 +86,7 @@ export function Recap({ recap, onContinue }: Props) {
 
         <footer className="recap-foot">
           <div className="recap-actions">
-            <button
-              className="primary-button"
-              data-autofocus
-              onClick={onContinue}
-            >
+            <button className="primary-button" onClick={onContinue}>
               Continue
             </button>
           </div>

@@ -950,3 +950,17 @@
     box-shadow: 0 14px 30px rgba(0, 0, 0, 0.34);
   }
 }
+
+@media (max-width: 760px) {
+  /* On phones the clock controls belong at the top of the scene, not in the
+     bottom peek ticket. */
+  .hub-layer.is-compact .status-row {
+    position: fixed;
+    top: calc(10px + env(safe-area-inset-top));
+    right: 10px;
+    left: 10px;
+    width: auto;
+    margin: 0;
+    z-index: 33;
+  }
+}
