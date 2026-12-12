@@ -271,6 +271,8 @@ const camera = await (async () => {
       } else if (s.phase === 'hub') {
         if (!s.danaBriefed) {
           api.dispatch({ type: 'talk', actor: 'dana' });
+        } else if (s.slotsLeft <= 0) {
+          return true;
         } else {
           const next = api.getNextBooked(s);
           if (next) {
@@ -295,13 +297,8 @@ const camera = await (async () => {
     }
     return false;
   });
-  if (!ready) return { error: 'could not reach the final debrief' };
+  if (!ready) return { error: 'could not reach the board' };
 
-  await cameraPage.getByRole('button', { name: 'Continue' }).click();
-  await cameraPage.waitForFunction(
-    () => window.__tableStakes.state.phase === 'hub',
-    { timeout: 10000 },
-  );
   await cameraPage.getByRole('button', { name: /Go to the board/i }).click();
   const samples = [];
   for (let i = 0; i < 100; i++) {

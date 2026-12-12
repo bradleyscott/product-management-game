@@ -32,7 +32,6 @@ import { DayPlan } from './ui/DayPlan';
 import { DeskMenu } from './ui/DeskMenu';
 import { Notebook } from './ui/Notebook';
 import { Dialogue } from './ui/Dialogue';
-import { Debrief } from './ui/Debrief';
 import { WorkCommitment } from './ui/WorkCommitment';
 import { Recap } from './ui/Recap';
 import { Demo } from './ui/Demo';
@@ -150,6 +149,18 @@ export default function App() {
   }, [state.phase]);
 
   // A sunset beat when the team focus resolves. The recap waits behind it.
+  useEffect(() => {
+    if (state.phase !== 'debrief') return;
+    // The conversation result is already visible in the response and notebook.
+    // Keep the engine's result state, but do not stop the player on a debrief.
+    const timer = window.setTimeout(
+      () => dispatch({ type: 'continueAfterDebrief' }),
+      0,
+    );
+    timers.current.push(timer);
+    return () => window.clearTimeout(timer);
+  }, [dispatch, state.phase]);
+
   useEffect(() => {
     if (state.phase === 'recap' && prevPhase.current === 'work') {
       playSfx('sunset');
@@ -381,17 +392,6 @@ export default function App() {
     [showToast],
   );
 
-  const continueDebrief = useCallback(() => {
-    const s = stateRef.current;
-    if (s.slotsLeft > 0 || s.day !== 3) {
-      // Back to the office. The next booked person, or the board, is already
-      // highlighted there.
-      dispatch({ type: 'continueAfterDebrief' });
-      return;
-    }
-    enterDemoSequence(() => dispatch({ type: 'continueAfterDebrief' }));
-  }, [enterDemoSequence]);
-
   const continueRecap = useCallback(() => {
     playSfx('sunrise');
     if (reducedMotion) {
@@ -481,7 +481,6 @@ export default function App() {
 
         {showOverlay && state.phase === 'company' && (
           <CompanyBrief
-            playerName={state.playerName}
             onContinue={() => dispatch({ type: 'continueCompany' })}
           />
         )}
@@ -489,7 +488,6 @@ export default function App() {
         {showOverlay && state.phase === 'brief' && (
           <Briefing
             state={state}
-            showShortcuts={showShortcuts}
             reducedMotion={reducedMotion}
             onStart={() => dispatch({ type: 'start' })}
           />
@@ -523,7 +521,6 @@ export default function App() {
           !notebookOpen && (
             <DeskMenu
               state={state}
-              showShortcuts={showShortcuts}
               onCalendar={openCalendarFromDesk}
               onNotebook={openNotebook}
               onClose={() => setDeskMenuOpen(false)}
@@ -553,10 +550,6 @@ export default function App() {
           />
         )}
 
-        {showOverlay && state.phase === 'debrief' && state.debrief && (
-          <Debrief data={state.debrief} onContinue={continueDebrief} />
-        )}
-
         {showOverlay && state.phase === 'work' && (
           <WorkCommitment
             state={state}
@@ -570,10 +563,7 @@ export default function App() {
         )}
 
         {showOverlay && state.phase === 'arrival' && (
-          <DemoArrival
-            showShortcuts={showShortcuts}
-            onEnter={() => dispatch({ type: 'enterDemo' })}
-          />
+          <DemoArrival onEnter={() => dispatch({ type: 'enterDemo' })} />
         )}
 
         {showOverlay && state.phase === 'demo' && (

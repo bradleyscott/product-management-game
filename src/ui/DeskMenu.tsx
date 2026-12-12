@@ -7,19 +7,12 @@ import { useSurfaceKeys } from './useSurfaceKeys';
 
 interface Props {
   state: GameState;
-  showShortcuts: boolean;
   onCalendar: () => void;
   onNotebook: () => void;
   onClose: () => void;
 }
 
-export function DeskMenu({
-  state,
-  showShortcuts,
-  onCalendar,
-  onNotebook,
-  onClose,
-}: Props) {
+export function DeskMenu({ state, onCalendar, onNotebook, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   useDialogFocus(panel, true);
   const remaining = state.slotsLeft;
@@ -41,18 +34,16 @@ export function DeskMenu({
   return (
     <div className="overlay desk-menu-overlay">
       <div
-        className="desk-menu-panel"
+        className="desk-menu-panel paper-panel"
         ref={panel}
         role="dialog"
         aria-label="Your desk"
       >
         <header className="desk-menu-head">
           <div>
-            <span className="eyebrow">YOUR DESK</span>
-            <h2>What do you need?</h2>
+            <h2>Desk</h2>
           </div>
           <div className="desk-menu-head-right">
-            <span className="desk-menu-count">2 actions</span>
             <button
               className="desk-menu-close"
               type="button"
@@ -93,7 +84,6 @@ export function DeskMenu({
           </span>
           <span className="desk-menu-copy">
             <strong>Calendar</strong>
-            <small>Book today’s conversations</small>
           </span>
           <span className="desk-menu-badge">
             {remaining > 0 ? `${remaining} left` : 'Done today'}
@@ -120,23 +110,11 @@ export function DeskMenu({
           </span>
           <span className="desk-menu-copy">
             <strong>Notebook</strong>
-            <small>Read what you’ve learned</small>
           </span>
           <span className="desk-menu-badge">
             {notes} {notes === 1 ? 'note' : 'notes'}
           </span>
         </button>
-
-        <p className="desk-menu-hint">
-          {showShortcuts ? (
-            <>
-              Tap a row · <kbd>1</kbd> calendar · <kbd>2</kbd> notebook ·{' '}
-              <kbd>Esc</kbd> to close
-            </>
-          ) : (
-            'Tap a row to choose.'
-          )}
-        </p>
       </div>
     </div>
   );

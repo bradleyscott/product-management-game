@@ -149,10 +149,10 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
         {kind === 'full'
           ? option.days > 1
             ? 'Today + tomorrow'
-            : 'Full day'
+            : 'Full day · 09:00–17:00'
           : kind === 'morning'
-            ? 'Morning'
-            : 'Afternoon'}
+            ? 'Morning · 09:00–13:00'
+            : 'Afternoon · 13:00–17:00'}
       </span>
     </div>
   );
@@ -175,15 +175,6 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
               One full day, two halves, or a multi-day focus.
             </p>
           </div>
-          <button
-            className="secondary-button wb-back"
-            onClick={() => {
-              playSfx('select');
-              onBack();
-            }}
-          >
-            Back to office
-          </button>
         </header>
 
         <div className="wb-plan-layout">
@@ -194,13 +185,17 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
               ) : (
                 <div className="wb-plan-halves">
                   <div className="wb-plan-half is-morning">
-                    <span className="wb-plan-half-label">Morning</span>
+                    <span className="wb-plan-half-label">
+                      Morning <em>09:00–13:00</em>
+                    </span>
                     {morningTask
                       ? renderPlanBlock(morningTask, 'morning')
                       : null}
                   </div>
                   <div className="wb-plan-half is-afternoon">
-                    <span className="wb-plan-half-label">Afternoon</span>
+                    <span className="wb-plan-half-label">
+                      Afternoon <em>13:00–17:00</em>
+                    </span>
                     {afternoonTask
                       ? renderPlanBlock(afternoonTask, 'afternoon')
                       : null}
@@ -277,7 +272,6 @@ export function WorkCommitment({ state, onChoose, onBack }: Props) {
                       )}
                     </span>
                     <strong>{option.title}</strong>
-                    <p>{option.summary}</p>
                     <span className="wb-note-meta">Risk · {option.risk}</span>
                     {option.unknown && (
                       <span

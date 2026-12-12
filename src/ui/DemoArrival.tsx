@@ -4,11 +4,10 @@ import { useSurfaceKeys } from './useSurfaceKeys';
 import { playSfx } from './audio';
 
 interface Props {
-  showShortcuts: boolean;
   onEnter: () => void;
 }
 
-export function DemoArrival({ showShortcuts, onEnter }: Props) {
+export function DemoArrival({ onEnter }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const fired = useRef(false);
   useDialogFocus(panel, true);
@@ -32,7 +31,7 @@ export function DemoArrival({ showShortcuts, onEnter }: Props) {
       <div className="arrival-vignette" />
       <div className="arrival-sweep" />
       <div
-        className="arrival-card"
+        className="arrival-card paper-panel"
         ref={panel}
         role="dialog"
         aria-label="Cedar and Salt arrives"
@@ -43,10 +42,6 @@ export function DemoArrival({ showShortcuts, onEnter }: Props) {
         <div className="arrival-company">HOSPITALITY · THE WHARF</div>
         <div className="arrival-time">WEDNESDAY · 2:30</div>
         <h2>The room is filling.</h2>
-        <p>
-          The ops director opens a notebook. The flagship front desk lead is at
-          the back. Dana and Marcus are already seated.
-        </p>
         <div className="arrival-people">
           <span>OPS DIRECTOR</span>
           <span>FLAGSHIP GM</span>
@@ -57,9 +52,6 @@ export function DemoArrival({ showShortcuts, onEnter }: Props) {
           <button className="primary-button" data-autofocus onClick={go}>
             Join the meeting →
           </button>
-          {showShortcuts && (
-            <span className="arrival-hint">Enter to continue</span>
-          )}
         </div>
       </div>
     </div>

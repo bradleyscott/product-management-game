@@ -31,19 +31,19 @@
 }
 
 :root {
-  --bg: #0e171d;
-  --panel-2: #20343f;
-  --line: rgba(190, 220, 212, 0.22);
-  --line-strong: rgba(143, 224, 208, 0.5);
-  --text: #f5faf6;
-  --muted: #c2d2cc;
-  --muted-2: #9fb4ae;
-  --teal: #8fe0d0;
-  --teal-deep: #5fb8a8;
-  --amber: #ffd36e;
-  --coral: #ff92a3;
+  --bg: #0b1512;
+  --panel-2: #1b3026;
+  --line: rgba(201, 163, 107, 0.22);
+  --line-strong: rgba(201, 163, 107, 0.55);
+  --text: #f4efe2;
+  --muted: #c9c2b1;
+  --muted-2: #a7a28f;
+  --teal: #c9a36b;
+  --teal-deep: #a77b3f;
+  --amber: #f2c15c;
+  --coral: #d06a4f;
   --purple: #b8a6ff;
-  --green: #a6e38a;
+  --green: #9fc7a3;
   --cream: #f6f1e6;
   /* One dial for the UI type scale. Font sizes are written as
      calc(<size> * var(--type-scale)), so the desktop layout can read larger

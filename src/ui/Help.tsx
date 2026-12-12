@@ -11,13 +11,12 @@ export function Help({ onClose }: Props) {
   return (
     <div className="overlay help-overlay" onClick={onClose}>
       <div
-        className="panel help-panel"
+        className="panel help-panel paper-panel"
         ref={panel}
         role="dialog"
         aria-label="Keyboard shortcuts"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="eyebrow">KEYBOARD</div>
         <h2>Shortcuts</h2>
         <dl className="help-list">
           <div>
@@ -30,11 +29,7 @@ export function Help({ onClose }: Props) {
           </div>
           <div>
             <dt>1–5</dt>
-            <dd>Add someone while the calendar is open</dd>
-          </div>
-          <div>
-            <dt>1–5</dt>
-            <dd>Choose a dialogue option or work card</dd>
+            <dd>Choose or toggle</dd>
           </div>
           <div>
             <dt>Up / Down</dt>
@@ -65,11 +60,6 @@ export function Help({ onClose }: Props) {
             <dd>Show this help</dd>
           </div>
         </dl>
-        <p className="help-note">
-          Your day has two conversation slots. Book them at your desk. Only
-          people on the calendar have a real conversation; everyone else is
-          office chat. Shortcuts never fire while typing.
-        </p>
         <button className="primary-button" data-autofocus onClick={onClose}>
           Close
         </button>
