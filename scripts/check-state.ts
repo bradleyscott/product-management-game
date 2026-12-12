@@ -242,19 +242,25 @@ check(
 );
 check(
   'ruth-1 after review says reviewed',
-  /built and reviewed/.test(
+  /built, reviewed and signed off/.test(
     textOf(s, 'ruth', { demo_data_safe: true, legal_review: true }),
   ),
 );
 check(
-  'ruth-1 safe response says review before demo',
-  /review it before the demo/.test(
+  'ruth-1 safe label names sign-off',
+  /review and sign off/.test(
+    labelsOf(s, 'ruth', { demo_data_safe: true })[0] ?? '',
+  ),
+);
+check(
+  'ruth-1 safe response signs off',
+  /reviewed and signed off/.test(
     responseOf(s, 'ruth', 0, { demo_data_safe: true }),
   ),
 );
 check(
   'ruth-1 reviewed response says reviewed',
-  /built and reviewed/.test(
+  /reviewed and signed off/.test(
     responseOf(s, 'ruth', 0, { demo_data_safe: true, legal_review: true }),
   ),
 );
@@ -270,7 +276,7 @@ check(
 );
 check(
   'ruth-2 after review says reviewed',
-  /built and reviewed/.test(
+  /built, reviewed and signed off/.test(
     textOf(
       s,
       'ruth',
@@ -280,14 +286,14 @@ check(
   ),
 );
 check(
-  'ruth-2 safe label says built',
-  /is built/.test(
+  'ruth-2 safe label names sign-off',
+  /review and sign off/.test(
     labelsOf(s, 'ruth', { demo_data_safe: true }, { ruth: 1 })[0] ?? '',
   ),
 );
 check(
-  'ruth-2 review label says reviewed',
-  /is reviewed/.test(
+  'ruth-2 review label says signed off',
+  /is signed off/.test(
     labelsOf(
       s,
       'ruth',
@@ -297,14 +303,14 @@ check(
   ),
 );
 check(
-  'ruth-2 safe response says review before demo',
-  /review it before the demo/.test(
+  'ruth-2 safe response signs off',
+  /reviewed and signed off/.test(
     responseOf(s, 'ruth', 0, { demo_data_safe: true }, { ruth: 1 }),
   ),
 );
 check(
-  'ruth-2 review response says reviewed',
-  /It is reviewed/.test(
+  'ruth-2 review response says signed off',
+  /reviewed and signed off/.test(
     responseOf(
       s,
       'ruth',
@@ -347,7 +353,7 @@ check(
 const tueReviewed = tuesday({ demo_data_safe: true, legal_review: true });
 check(
   'tuesday reviewed says reviewed',
-  /built and reviewed/.test(tueReviewed.briefing),
+  /built, reviewed and signed off/.test(tueReviewed.briefing),
 );
 check(
   'tuesday reviewed interruption signed off',
