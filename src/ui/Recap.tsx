@@ -88,19 +88,6 @@ export function Recap({ recap, onContinue }: Props) {
           </div>
         </section>
 
-        {recap.tomorrow.length > 0 && (
-          <section className="recap-assets">
-            <span className="eyebrow">TOMORROW</span>
-            <div>
-              {recap.tomorrow.map((person) => (
-                <span key={person.actor} className="recap-asset">
-                  {person.name} asked for time
-                </span>
-              ))}
-            </div>
-          </section>
-        )}
-
         <footer className="recap-foot">
           <div className="recap-actions">
             <button className="primary-button" onClick={onContinue}>

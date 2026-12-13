@@ -139,7 +139,6 @@ export function getNotebookData(s: GameState) {
     openQuestions: getOpenQuestions(s),
     assets: getDemoAssets(s),
     focus: s.dayWorkTitle,
-    tomorrow: getTomorrowRequests(s),
   };
 }
 
@@ -457,20 +456,6 @@ export function getDemoAssets(s: GameState): string[] {
   return assets;
 }
 
-export function getTomorrowRequests(
-  s: GameState,
-): { actor: ActorId; name: string }[] {
-  if (s.day >= DEMO_DAY) return [];
-  const nextDay = s.day + 1;
-  const nextSlots = nextDay === DEMO_DAY ? 1 : 2;
-  return getDayRequests({
-    ...s,
-    day: nextDay,
-    slotsTotal: nextSlots,
-    slotsLeft: nextSlots,
-  }).map((actor) => ({ actor, name: ACTORS[actor].name }));
-}
-
 function buildRecap(s: GameState): RecapData {
   const facts = s.dayFacts
     .map((id) => {
@@ -497,7 +482,6 @@ function buildRecap(s: GameState): RecapData {
     facts,
     openQuestions: getOpenQuestions(s),
     assets: getDemoAssets(s),
-    tomorrow: getTomorrowRequests(s),
   };
 }
 

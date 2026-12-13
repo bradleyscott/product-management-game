@@ -81,9 +81,9 @@ export function Ending({ state, onRestart }: Props) {
 
         <p className="ending-demo">{outcome.demoText}</p>
 
-        <section className="recap-assets">
+        <section className="ending-score">
           <span className="eyebrow">SCORE</span>
-          <div>
+          <div className="ending-score-chips">
             {outcome.breakdown
               .filter((part) => part.label !== 'Base')
               .map((part) => (

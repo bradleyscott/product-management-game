@@ -78,7 +78,6 @@ export interface RecapData {
   facts: FactRecord[];
   openQuestions: { actor: ActorId; name: string; question: string }[];
   assets: string[];
-  tomorrow: { actor: ActorId; name: string }[];
 }
 
 export interface ScorePart {

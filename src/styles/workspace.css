@@ -642,20 +642,6 @@
   line-height: 1.5;
 }
 
-.notebook-tomorrow {
-  margin-top: 14px;
-  padding: 10px 14px;
-  border-radius: 5px;
-  background: rgba(47, 125, 107, 0.07);
-}
-
-.notebook-tomorrow p {
-  margin: 3px 0 0;
-  color: #3f352a;
-  font-size: calc(12px * var(--type-scale));
-  font-weight: 600;
-}
-
 .notebook-columns {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;

@@ -15,8 +15,7 @@ interface Props {
 export function Notebook({ state, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   useDialogFocus(panel, true);
-  const { facts, openQuestions, assets, focus, tomorrow } =
-    getNotebookData(state);
+  const { facts, openQuestions, assets, focus } = getNotebookData(state);
 
   useSurfaceKeys(
     (e) => {
@@ -132,15 +131,6 @@ export function Notebook({ state, onClose }: Props) {
             ))}
           </ul>
         </section>
-
-        {tomorrow.length > 0 && (
-          <section className="notebook-tomorrow">
-            <span className="eyebrow">TOMORROW</span>
-            <p>
-              {tomorrow.map((person) => person.name).join(', ')} asked for time.
-            </p>
-          </section>
-        )}
 
         <footer className="notebook-foot">
           <button
