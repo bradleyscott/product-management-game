@@ -633,13 +633,27 @@ describe('work cards', () => {
 });
 
 describe('desk notebook', () => {
-  it('starts empty and shows the current unknown questions', () => {
+  it('starts empty and shows one open question per person', () => {
     const s = base();
     expect(s.factsLearned).toEqual([]);
     const notebook = getNotebookData(s);
     expect(notebook.facts).toEqual([]);
-    expect(notebook.openQuestions.length).toBeGreaterThan(0);
     expect(notebook.openQuestions.some((q) => q.actor === 'nadia')).toBe(true);
+    expect(notebook.openQuestions.some((q) => q.actor === 'ruth')).toBe(true);
+    expect(new Set(notebook.openQuestions.map((q) => q.actor)).size).toBe(
+      notebook.openQuestions.length,
+    );
+  });
+
+  it('adds provenance and a correction marker to learned facts', () => {
+    let s = say(base(), 'marcus', 0);
+    s = say({ ...s, talked: { ...s.talked, marcus: 1 } }, 'marcus', 0);
+    const fact = getNotebookData(s).facts.find(
+      (entry) => entry.id === 'buyer_real_need',
+    );
+    expect(fact?.source).toBe('Marcus');
+    expect(fact?.day).toBe(1);
+    expect(fact?.updatedFrom).toContain('Sales is selling live AI');
   });
 
   it('keeps learned facts in the order they were learned', () => {
@@ -675,7 +689,7 @@ describe('desk notebook', () => {
   it('matches the end-of-day open-question source', () => {
     const s = base();
     const notebook = getNotebookData(s);
-    expect(notebook.openQuestions).toEqual(getOpenQuestions(s).slice(0, 5));
+    expect(notebook.openQuestions).toEqual(getOpenQuestions(s));
   });
 
   it('resets the notebook when the player starts again', () => {

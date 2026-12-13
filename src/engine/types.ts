@@ -61,13 +61,24 @@ export interface DebriefData {
   next: string;
 }
 
+export interface FactRecord {
+  id: string;
+  title: string;
+  body: string;
+  actor: ActorId;
+  source: string;
+  day?: number;
+  updatedFrom?: string;
+}
+
 export interface RecapData {
   day: number;
   workTitle: string;
   workResult: string;
-  facts: { id: string; title: string; body: string }[];
+  facts: FactRecord[];
   openQuestions: { actor: ActorId; name: string; question: string }[];
   assets: string[];
+  tomorrow: { actor: ActorId; name: string }[];
 }
 
 export interface ScorePart {
@@ -109,6 +120,8 @@ export interface GameState {
   facts: Record<string, boolean>;
   /** Facts in the order the player learned them, for the desk notebook. */
   factsLearned: string[];
+  /** The day each fact was learned, for notebook provenance. */
+  factDays?: Record<string, number>;
   flags: Record<string, boolean | number | string>;
   /** How many times you have heard each person. 0 = first, 1 = follow-up. */
   talked: Record<string, number>;

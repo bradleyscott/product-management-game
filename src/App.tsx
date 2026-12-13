@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
 import type { CSSProperties } from 'react';
 import {
   createGame,
@@ -29,11 +37,9 @@ import { CompanyBrief } from './ui/CompanyBrief';
 import { Response } from './ui/Response';
 import { DayCalendar } from './ui/DayCalendar';
 import { DayPlan } from './ui/DayPlan';
-import { Notebook } from './ui/Notebook';
 import { Dialogue } from './ui/Dialogue';
 import { WorkCommitment } from './ui/WorkCommitment';
 import { Recap } from './ui/Recap';
-import { Demo } from './ui/Demo';
 import { DemoArrival } from './ui/DemoArrival';
 import { Ending } from './ui/Ending';
 import { Interlude } from './ui/Interlude';
@@ -41,6 +47,13 @@ import { PhaseTransition } from './ui/PhaseTransition';
 import { Help } from './ui/Help';
 import { SoundProvider, SoundToggle } from './ui/Sound';
 import { ToastStack, type ToastItem } from './ui/ToastStack';
+
+const Notebook = lazy(() =>
+  import('./ui/Notebook').then((module) => ({ default: module.Notebook })),
+);
+const Demo = lazy(() =>
+  import('./ui/Demo').then((module) => ({ default: module.Demo })),
+);
 import { PwaUpdate } from './ui/PwaUpdate';
 import { useSurfaceKeys } from './ui/useSurfaceKeys';
 import { useGamePersistence } from './ui/useGamePersistence';
@@ -516,7 +529,11 @@ export default function App() {
         {showOverlay &&
           state.phase === 'hub' &&
           !calendarOpen &&
-          notebookOpen && <Notebook state={state} onClose={closeNotebook} />}
+          notebookOpen && (
+            <Suspense fallback={null}>
+              <Notebook state={state} onClose={closeNotebook} />
+            </Suspense>
+          )}
 
         {showOverlay && state.phase === 'dialogue' && state.pending && (
           <Dialogue
@@ -553,11 +570,13 @@ export default function App() {
         )}
 
         {showOverlay && state.phase === 'demo' && (
-          <Demo
-            state={state}
-            showShortcuts={showShortcuts}
-            onChoose={(id) => dispatch({ type: 'chooseFraming', id })}
-          />
+          <Suspense fallback={null}>
+            <Demo
+              state={state}
+              showShortcuts={showShortcuts}
+              onChoose={(id) => dispatch({ type: 'chooseFraming', id })}
+            />
+          </Suspense>
         )}
 
         {showOverlay && state.phase === 'ended' && state.outcome && (

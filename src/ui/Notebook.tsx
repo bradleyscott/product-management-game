@@ -15,7 +15,8 @@ interface Props {
 export function Notebook({ state, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   useDialogFocus(panel, true);
-  const { facts, openQuestions } = getNotebookData(state);
+  const { facts, openQuestions, assets, focus, tomorrow } =
+    getNotebookData(state);
 
   useSurfaceKeys(
     (e) => {
@@ -58,6 +59,13 @@ export function Notebook({ state, onClose }: Props) {
           </p>
         </section>
 
+        {focus && (
+          <section className="notebook-focus">
+            <span className="eyebrow">TODAY’S FOCUS</span>
+            <p>{focus}</p>
+          </section>
+        )}
+
         <div className="notebook-columns">
           <section>
             <div className="notebook-section-head">
@@ -76,6 +84,13 @@ export function Notebook({ state, onClose }: Props) {
                     </span>
                     <div>
                       <h4>{fact.title}</h4>
+                      <p className="notebook-fact-meta">
+                        {fact.source}
+                        {fact.day ? ` · ${getDayName(fact.day)}` : ''}
+                        {fact.updatedFrom
+                          ? ` · updated after “${fact.updatedFrom}”`
+                          : ''}
+                      </p>
                       <p>{fact.body}</p>
                     </div>
                   </li>
@@ -105,6 +120,27 @@ export function Notebook({ state, onClose }: Props) {
             )}
           </section>
         </div>
+
+        <section className="notebook-assets">
+          <div className="notebook-section-head">
+            <h3>Demo assets so far</h3>
+            <span>{assets.length}</span>
+          </div>
+          <ul>
+            {assets.map((asset) => (
+              <li key={asset}>{asset}</li>
+            ))}
+          </ul>
+        </section>
+
+        {tomorrow.length > 0 && (
+          <section className="notebook-tomorrow">
+            <span className="eyebrow">TOMORROW</span>
+            <p>
+              {tomorrow.map((person) => person.name).join(', ')} asked for time.
+            </p>
+          </section>
+        )}
 
         <footer className="notebook-foot">
           <button

@@ -262,7 +262,7 @@ export const PERSON_ORDER: ActorId[] = [
 
 export const FACT_INFO: Record<
   string,
-  { title: string; body: string; actor: ActorId }
+  { title: string; body: string; actor: ActorId; supersedes?: string }
 > = {
   buyer_ai: {
     title: 'Sales is selling live AI',
@@ -273,6 +273,7 @@ export const FACT_INFO: Record<
     title: 'The buyer may not need live AI',
     body: 'Marcus admitted he never confirmed live AI with Cedar & Salt. The board deck says AI, but the renewal is driven by no-shows and table turns. A roadmap may be enough, if Sales can give a date.',
     actor: 'marcus',
+    supersedes: 'buyer_ai',
   },
   roadmap_agreed: {
     title: 'A dated AI roadmap',

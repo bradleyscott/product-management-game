@@ -54,6 +54,7 @@ export function createGame(
     danaBriefed: false,
     facts: {},
     factsLearned: [],
+    factDays: {},
     flags: {},
     talked: {},
     pending: null,
@@ -98,41 +99,47 @@ export function hasNewBeat(s: GameState, actor: ActorId): boolean {
 export function getOpenQuestions(s: GameState) {
   return PERSON_ORDER.flatMap((actor) => {
     const workQuestions = getOpenWorkQuestionsForActor(s, actor);
-    if (workQuestions.length > 0) {
-      return workQuestions.map((question) => ({
-        actor,
-        name: ACTORS[actor].name,
-        question,
-      }));
-    }
     const fact = ACTORS[actor].openFact;
-    if (!fact || s.facts[fact]) return [];
-    return [
-      {
-        actor,
-        name: ACTORS[actor].name,
-        question: ACTORS[actor].openQuestion,
-      },
-    ];
+    const question =
+      workQuestions[0] ??
+      (fact && !s.facts[fact] ? ACTORS[actor].openQuestion : '');
+    if (!question) return [];
+    return [{ actor, name: ACTORS[actor].name, question }];
   });
 }
 
 /**
  * The notebook is a read-only view of the whole attempt. Facts are shown in
- * the order they were learned; open questions are the current state, taken
- * from the same helper as the end-of-day brief.
+ * the order they were learned, with provenance; open questions are the current
+ * state, one actionable question per person, taken from the same helper as the
+ * end-of-day brief.
  */
 export function getNotebookFacts(s: GameState) {
   return s.factsLearned.flatMap((id) => {
     const info = FACT_INFO[id];
-    return info ? [{ id, ...info }] : [];
+    if (!info) return [];
+    return [
+      {
+        id,
+        ...info,
+        source: ACTORS[info.actor].name,
+        day: s.factDays?.[id],
+        updatedFrom:
+          info.supersedes && s.facts[info.supersedes]
+            ? FACT_INFO[info.supersedes]?.title
+            : undefined,
+      },
+    ];
   });
 }
 
 export function getNotebookData(s: GameState) {
   return {
     facts: getNotebookFacts(s),
-    openQuestions: getOpenQuestions(s).slice(0, 5),
+    openQuestions: getOpenQuestions(s),
+    assets: getDemoAssets(s),
+    focus: s.dayWorkTitle,
+    tomorrow: getTomorrowRequests(s),
   };
 }
 
@@ -362,6 +369,8 @@ function applyEffects(
       if (!s.facts[e.id]) {
         s.facts[e.id] = true;
         s.factsLearned.push(e.id);
+        s.factDays = s.factDays ?? {};
+        s.factDays[e.id] = s.day;
         s.dayFacts.push(e.id);
         const info = FACT_INFO[e.id];
         if (info) {
@@ -405,11 +414,7 @@ function buildDebrief(
   };
 }
 
-function buildRecap(s: GameState): RecapData {
-  const facts = s.dayFacts
-    .map((id) => ({ id, ...FACT_INFO[id] }))
-    .filter((f) => f.title);
-  const openQuestions = getOpenQuestions(s).slice(0, 5);
+export function getDemoAssets(s: GameState): string[] {
   const assets: string[] = [];
   if (s.flags.waitlist_fixed) assets.push('Waitlist and quote fix shipped.');
   if (s.flags.predictor_built)
@@ -433,8 +438,13 @@ function buildRecap(s: GameState): RecapData {
   if (legalTier === 'ignored')
     assets.push('Real guest data risk; legal has not cleared the demo.');
   if (legalTier === 'none') assets.push('No safe demo data yet.');
-  if (s.flags.portfolio_case)
-    assets.push('Forty-location no-show and table-turn slide ready.');
+  if (s.flags.portfolio_case) {
+    assets.push(
+      s.facts.portfolio_data
+        ? 'Forty-location no-show and table-turn slide ready.'
+        : 'Flagship slide ready; no group numbers.',
+    );
+  }
   if (s.flags.host_story_ready)
     assets.push('Nadia’s front desk story is ready for the room.');
   if (s.flags.fix_recommended)
@@ -444,13 +454,50 @@ function buildRecap(s: GameState): RecapData {
   if (s.flags.portfolio_suppressed)
     assets.push('Forty-location numbers kept out of the demo.');
   if (assets.length === 0) assets.push('No demo assets built yet.');
+  return assets;
+}
+
+export function getTomorrowRequests(
+  s: GameState,
+): { actor: ActorId; name: string }[] {
+  if (s.day >= DEMO_DAY) return [];
+  const nextDay = s.day + 1;
+  const nextSlots = nextDay === DEMO_DAY ? 1 : 2;
+  return getDayRequests({
+    ...s,
+    day: nextDay,
+    slotsTotal: nextSlots,
+    slotsLeft: nextSlots,
+  }).map((actor) => ({ actor, name: ACTORS[actor].name }));
+}
+
+function buildRecap(s: GameState): RecapData {
+  const facts = s.dayFacts
+    .map((id) => {
+      const info = FACT_INFO[id];
+      if (!info) return null;
+      return {
+        id,
+        title: info.title,
+        body: info.body,
+        actor: info.actor,
+        source: ACTORS[info.actor].name,
+        day: s.day,
+        updatedFrom:
+          info.supersedes && s.facts[info.supersedes]
+            ? FACT_INFO[info.supersedes]?.title
+            : undefined,
+      };
+    })
+    .filter((fact): fact is NonNullable<typeof fact> => !!fact);
   return {
     day: s.day,
     workTitle: s.dayWorkTitle ?? 'No team focus',
     workResult: s.dayWorkResult ?? 'The team did not get to a focus.',
     facts,
-    openQuestions,
-    assets,
+    openQuestions: getOpenQuestions(s),
+    assets: getDemoAssets(s),
+    tomorrow: getTomorrowRequests(s),
   };
 }
 

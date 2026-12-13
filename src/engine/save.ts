@@ -50,6 +50,9 @@ export function loadGame(): GameState | null {
     if (!Array.isArray(s.factsLearned)) {
       s.factsLearned = Object.keys(s.facts);
     }
+    if (!s.factDays || typeof s.factDays !== 'object') {
+      s.factDays = {};
+    }
     return s;
   } catch {
     return null;
