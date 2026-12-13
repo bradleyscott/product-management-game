@@ -26,6 +26,8 @@ export const DEMO_TEXT = {
   vision:
     'You open with the AI roadmap. The buyer leans forward. Then you show the front desk fix as the foundation. The room believes the fix, but the AI is clearly a slide. The ops director asks for a date; you do not have one. They agree to a pilot and a data working session.',
   host: 'You open with the front desk workflow. A walk-in party is seated in twelve minutes. The room believes it. Then the AI roadmap goes up as the next step. The ops director asks whether the AI will be live; Sales is exposed. They agree to a pilot, not a signed renewal.',
+  pulled:
+    'You pull the guest story. The front desk workflow lands without guest data; the room believes the fix, but the case is thinner. Legal is satisfied, and the renewal is still a pilot conversation.',
 } as const;
 
 export const RETRO = {
@@ -37,6 +39,10 @@ export const RETRO = {
     'Ruth’s synthetic dataset kept the demo safe without weakening the front desk story.',
   legalUnsafe:
     'The demo data was never fully cleared. That is now a legal conversation, not a demo detail.',
+  legalPulled:
+    'You pulled the guest story. No guest data was shown, but the demo lost its human proof point.',
+  legalClean:
+    'The synthetic set was built to Ruth’s requirements but never signed off.',
   noBuyerNeed:
     'You never renegotiated the buyer’s AI expectation with Marcus. Sales carried that alone.',
   noPortfolio:

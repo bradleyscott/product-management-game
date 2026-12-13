@@ -344,12 +344,12 @@ check(
   /synthetic demo data is built/.test(tueSafe.briefing),
 );
 check(
-  'tuesday safe review pending',
-  /still needs to review/.test(tueSafe.briefing),
+  'tuesday safe says Ruth can sign it off',
+  /can sign it off/.test(tueSafe.briefing),
 );
 check(
-  'tuesday safe interruption review pending',
-  /still needs to review/.test(tueSafe.interruption ?? ''),
+  'tuesday safe interruption says Ruth can sign it off',
+  /can sign off/.test(tueSafe.interruption ?? ''),
 );
 const tueReviewed = tuesday({ demo_data_safe: true, legal_review: true });
 check(
@@ -370,17 +370,15 @@ check(
 );
 check(
   'ruth-2 wednesday no data says no time',
-  /no time to build and review/.test(textOf(wed, 'ruth', {}, { ruth: 1 })),
+  /no time to build a synthetic set/.test(textOf(wed, 'ruth', {}, { ruth: 1 })),
 );
 check(
-  'ruth-1 wednesday safe says cannot review',
-  /cannot review it before the demo/.test(
-    textOf(wed, 'ruth', { demo_data_safe: true }),
-  ),
+  'ruth-1 wednesday safe offers sign-off',
+  /Sign it off with me now/.test(textOf(wed, 'ruth', { demo_data_safe: true })),
 );
 check(
-  'ruth-2 wednesday safe says cannot review',
-  /cannot review it before the demo/.test(
+  'ruth-2 wednesday safe offers sign-off',
+  /Sign it off with me now/.test(
     textOf(wed, 'ruth', { demo_data_safe: true }, { ruth: 1 }),
   ),
 );
@@ -389,8 +387,8 @@ check(
   /Pull the guest story/.test(responseOf(wed, 'ruth', 0)),
 );
 check(
-  'ruth-1 wednesday safe response cannot review',
-  /cannot review it before the demo/.test(
+  'ruth-1 wednesday safe response signs off',
+  /reviewed and signed off/.test(
     responseOf(wed, 'ruth', 0, { demo_data_safe: true }),
   ),
 );
@@ -433,14 +431,25 @@ function buildThenTalkRuth(day: number, ignored = false) {
 }
 const reviewAfterTalk = buildThenTalkRuth(2);
 check(
-  'legal review syncs when safe data was built before Ruth',
+  'legal review records when Ruth signs off after build',
   !!reviewAfterTalk.flags.legal_review &&
     !!reviewAfterTalk.flags.demo_data_safe,
 );
 const lateReview = buildThenTalkRuth(3);
 check(
-  'legal review does not sync after the Tuesday deadline',
-  !lateReview.flags.legal_review,
+  'legal review records on Wednesday before the demo',
+  !!lateReview.flags.legal_review,
+);
+let unsignedState = scheduled(s, 'ruth');
+unsignedState = performAction(unsignedState, { type: 'talk', actor: 'ruth' });
+unsignedState = performAction(unsignedState, { type: 'option', index: 0 });
+const unsigned = performAction(
+  { ...unsignedState, phase: 'work', slotsLeft: 0 },
+  { type: 'chooseFocus', ids: ['demo-data'] },
+);
+check(
+  'building a clean set alone does not sign it off',
+  !!unsigned.flags.demo_data_safe && !unsigned.flags.legal_review,
 );
 const ignoredReview = buildThenTalkRuth(2, true);
 check(

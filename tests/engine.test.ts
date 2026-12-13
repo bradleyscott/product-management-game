@@ -402,10 +402,13 @@ describe('open questions', () => {
 });
 
 describe('legal review', () => {
-  it('records review when Ruth is talked to before building', () => {
+  it('keeps a clean set unsigned until Ruth explicitly signs it off', () => {
     let s = say(base(), 'ruth');
     s = focus(s, ['demo-data']);
     expect(s.flags.demo_data_safe).toBe(true);
+    expect(s.flags.legal_review).toBeFalsy();
+
+    s = say({ ...s, day: 2, talked: { ...s.talked, ruth: 1 } }, 'ruth');
     expect(s.flags.legal_review).toBe(true);
   });
 
@@ -416,10 +419,10 @@ describe('legal review', () => {
     expect(s.flags.legal_review).toBe(true);
   });
 
-  it('does not record review after the Tuesday deadline', () => {
+  it('allows sign-off on Wednesday before the demo', () => {
     let s = focus(base(), ['demo-data']);
     s = say({ ...s, day: 3 }, 'ruth');
-    expect(s.flags.legal_review).toBeFalsy();
+    expect(s.flags.legal_review).toBe(true);
   });
 
   it('does not mark data reviewed after the player ignores legal', () => {
@@ -466,12 +469,16 @@ describe('legal review', () => {
     expect(s.response?.text).toContain('will not sign off');
   });
 
-  it('tells the player when it is too late to sign off', () => {
-    let s = focus(base(), ['demo-data']);
-    s = { ...s, day: 3, talked: { ...s.talked, ruth: 1 } };
+  it('pulls the guest story on Wednesday when no set was built', () => {
+    let s: GameState = {
+      ...base(),
+      day: 3,
+      talked: { ...base().talked, ruth: 1 },
+    };
     s = say(s, 'ruth');
     expect(s.flags.legal_review).toBeFalsy();
-    expect(s.response?.text).toContain('cannot review it before the demo');
+    expect(s.flags.no_guest_story).toBe(true);
+    expect(s.response?.text).toContain('front desk workflow');
   });
 });
 
@@ -501,7 +508,7 @@ describe('outcomes', () => {
     expect(outcome.archetype).toBe('The Closer');
   });
 
-  it('makes unsafe data The Gambler', () => {
+  it('treats clean data without sign-off as safe, not The Gambler', () => {
     const state: GameState = {
       ...base(),
       flags: {
@@ -518,7 +525,47 @@ describe('outcomes', () => {
       },
     };
     const outcome = computeOutcome(state, 'problem-first');
+    expect(outcome.archetype).toBe('The Closer');
+    expect(outcome.retro).toContain(
+      'The synthetic set was built to Ruth’s requirements but never signed off.',
+    );
+  });
+
+  it('makes no safe data The Gambler', () => {
+    const state: GameState = {
+      ...base(),
+      flags: {
+        ...base().flags,
+        waitlist_fixed: true,
+        demo_data_safe: false,
+        legal_review: false,
+        portfolio_case: true,
+      },
+      facts: {
+        ...base().facts,
+        host_story: true,
+        legal_safe_path: true,
+      },
+    };
+    const outcome = computeOutcome(state, 'problem-first');
     expect(outcome.archetype).toBe('The Gambler');
+  });
+
+  it('treats a pulled guest story as safe but thinner', () => {
+    const state: GameState = {
+      ...base(),
+      flags: {
+        ...base().flags,
+        waitlist_fixed: true,
+        no_guest_story: true,
+        demo_data_safe: true,
+        legal_review: true,
+      },
+      facts: { ...base().facts, host_story: true },
+    };
+    const outcome = computeOutcome(state, 'problem-first');
+    expect(outcome.archetype).not.toBe('The Gambler');
+    expect(outcome.demoText).toContain('You pull the guest story');
   });
 });
 

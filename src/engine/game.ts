@@ -11,6 +11,7 @@ import {
   type WorkOptionDef,
   type WorkUnknownDef,
 } from './content';
+import { getLegalTier } from './legal';
 import { computeOutcome } from './score';
 import type {
   Action,
@@ -377,18 +378,6 @@ function applyEffects(
   return { newFact };
 }
 
-function syncLegalReview(s: GameState): void {
-  if (s.flags.legal_review || s.flags.legal_ignored) return;
-  if (!s.flags.demo_data_safe || !s.facts.legal_safe_path) return;
-  if (s.day >= DEMO_DAY) return;
-  s.flags.legal_review = true;
-  addLog(s, 'Ruth reviewed the synthetic demo dataset.', 'good');
-  if (s.day === 2) {
-    s.interruption =
-      'Ruth has reviewed the synthetic demo data. Keep the sample-data label visible and the test phone ready.';
-  }
-}
-
 function nextLabel(s: GameState): string {
   if (s.slotsLeft > 0) {
     return `${s.slotsLeft} ${s.slotsLeft === 1 ? 'conversation' : 'conversations'} left today.`;
@@ -427,8 +416,21 @@ function buildRecap(s: GameState): RecapData {
     assets.push('AI predictor demo ready (demo-quality).');
   else if (s.flags.predictor_spiked)
     assets.push('Predictor effort and data dependency mapped; not built.');
-  if (s.flags.demo_data_safe) assets.push('Synthetic demo data ready.');
-  if (s.flags.legal_review) assets.push('Legal review complete.');
+  const legalTier = getLegalTier(s);
+  if (s.flags.demo_data_safe) {
+    assets.push(
+      legalTier === 'signed-off'
+        ? 'Synthetic demo data ready and signed off.'
+        : legalTier === 'clean'
+          ? 'Synthetic demo data ready; Ruth has not signed it off.'
+          : 'Synthetic demo data ready.',
+    );
+  }
+  if (legalTier === 'pulled')
+    assets.push('Guest story pulled; no guest data in the demo.');
+  if (legalTier === 'ignored')
+    assets.push('Real guest data risk; legal has not cleared the demo.');
+  if (legalTier === 'none') assets.push('No safe demo data yet.');
   if (s.flags.portfolio_case)
     assets.push('Forty-location no-show and table-turn slide ready.');
   if (s.flags.host_story_ready)
@@ -437,8 +439,6 @@ function buildRecap(s: GameState): RecapData {
     assets.push('Engineering recommends the fix before the AI.');
   if (s.flags.demo_trick)
     assets.push('Predictor demo can be dressed up, but it is still guessing.');
-  if (s.flags.no_guest_story)
-    assets.push('Guest story pulled; the demo will be thinner.');
   if (s.flags.portfolio_suppressed)
     assets.push('Forty-location numbers kept out of the demo.');
   if (assets.length === 0) assets.push('No demo assets built yet.');
@@ -462,25 +462,28 @@ function beginDay(s: GameState, day: number): void {
   s.pending = null;
   s.debrief = null;
   s.recap = null;
-  const safeData = !!s.flags.demo_data_safe;
-  const reviewed = !!s.flags.legal_review;
+  const legalTier = getLegalTier(s);
   s.briefing =
     day === 1
       ? DANA_BRIEF
       : day === 2
-        ? safeData
-          ? reviewed
-            ? 'Tuesday. Two conversations left. The synthetic demo data is built, reviewed and signed off. Keep the sample-data label visible and use the test phone. The flagship’s Friday night is still the proof point.'
-            : 'Tuesday. Two conversations left. The synthetic demo data is built. Ruth still needs to review it tonight. Keep the real guest data out of the room. The flagship’s Friday night is still the proof point.'
-          : TUESDAY_BRIEF
+        ? legalTier === 'signed-off'
+          ? 'Tuesday. Two conversations left. The synthetic demo data is built, reviewed and signed off. Keep the sample-data label visible and use the test phone. The flagship’s Friday night is still the proof point.'
+          : legalTier === 'clean'
+            ? 'Tuesday. Two conversations left. The synthetic demo data is built. Ruth can sign it off any time before the demo. Keep the sample-data label visible and use the test phone. The flagship’s Friday night is still the proof point.'
+            : legalTier === 'pulled'
+              ? 'Tuesday. Two conversations left. You are demoing without the guest story. No guest data will be shown, and the front desk workflow is still the proof point.'
+              : TUESDAY_BRIEF
         : WEDNESDAY_BRIEF;
   s.interruption =
     day === 2
-      ? safeData
-        ? reviewed
-          ? 'Ruth signed off on the synthetic demo data. Keep the sample-data label visible and the test phone in the demo.'
-          : 'Ruth still needs to review the synthetic demo data before the demo. Keep the sample-data label visible and the test phone ready.'
-        : 'Ruth flagged the demo data: real guest names and phone numbers cannot be shown or texted.'
+      ? legalTier === 'signed-off'
+        ? 'Ruth signed off on the synthetic demo data. Keep the sample-data label visible and the test phone in the demo.'
+        : legalTier === 'clean'
+          ? 'Ruth can sign off the synthetic demo data any time before the demo. Keep the sample-data label visible and the test phone ready.'
+          : legalTier === 'pulled'
+            ? 'You are demoing without the guest story. Keep it that way; no guest data in the room.'
+            : 'Ruth flagged the demo data: real guest names and phone numbers cannot be shown or texted.'
       : undefined;
   snapshotDay(s);
 }
@@ -591,8 +594,29 @@ const actionHandlers: ActionHandlers = {
     const actor = s.pending.actor;
     const beatId = s.pending.id;
     const wasIgnored = !!s.flags.legal_ignored;
-    const { newFact } = applyEffects(s, option.effects);
-    if (option.signOff) syncLegalReview(s);
+    const effects = [...option.effects];
+    // On demo day, the only Ruth action left without a synthetic set is to
+    // pull the guest story. Keep that state tied to the actual action.
+    if (
+      actor === 'ruth' &&
+      s.day >= DEMO_DAY &&
+      !s.flags.demo_data_safe &&
+      !s.flags.legal_ignored &&
+      option.signOff
+    ) {
+      effects.push({ t: 'flag', key: 'no_guest_story' });
+    }
+    const { newFact } = applyEffects(s, effects);
+    // Sign-off is explicit and can happen any time before the demo. Building
+    // the set alone is the middle safe tier, never the signed-off tier.
+    if (option.signOff && s.flags.demo_data_safe && !s.flags.legal_ignored) {
+      s.flags.legal_review = true;
+      addLog(
+        s,
+        'Ruth reviewed and signed off the synthetic demo dataset.',
+        'good',
+      );
+    }
     const warning =
       (!wasIgnored && !!s.flags.legal_ignored) ||
       newFact?.id === 'legal_warning';
@@ -697,7 +721,6 @@ const actionHandlers: ActionHandlers = {
       titles.push(result.title);
       results.push(result.result);
     }
-    syncLegalReview(s);
     s.lastWorkIds = selected.map((option) => option.id);
     s.dayWorkTitle = titles.join(' + ');
     s.dayWorkResult = results.join(' ');

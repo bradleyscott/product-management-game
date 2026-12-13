@@ -795,12 +795,12 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         }
         if (s.flags.demo_data_safe) {
           return late
-            ? '{name}, the synthetic demo set is built. Keep the sample-data label visible and use the test phone for any text. I cannot review it before the demo now, so it stays unreviewed. Real guest data stays out of the room.'
-            : '{name}, the synthetic demo set is built. Ask me to review and sign it off now. Keep the sample-data label visible and use the test phone for any text. Real guest data stays out of the room.';
+            ? '{name}, the synthetic demo set is built. Sign it off with me now, before 2:30. Keep the sample-data label visible and use the test phone for any text. Real guest data stays out of the room.'
+            : '{name}, the synthetic demo set is built. Ask me to review and sign it off before the demo. Keep the sample-data label visible and use the test phone for any text. Real guest data stays out of the room.';
         }
         return late
-          ? '{name}, the demo is today and the dataset still includes real guest reservations and phone numbers. There is no time to build and clear a synthetic set before 2:30. Pull the guest story, and demo the front desk workflow without guest data.'
-          : "{name}, the demo dataset includes real guest reservations and phone numbers from the flagship. We can't show or text them without consent, and consent won't arrive by Wednesday. Bring me a version of the data I can sign off on by Tuesday night, or we pull the guest story.";
+          ? '{name}, the demo is today and the dataset still includes real guest reservations and phone numbers. There is no time to build a synthetic set before 2:30. Pull the guest story, and demo the front desk workflow without guest data.'
+          : "{name}, the demo dataset includes real guest reservations and phone numbers from the flagship. We can't show or text them without consent, and consent won't arrive by Wednesday. Bring me a version of the data I can sign off on by Tuesday night, or pull the guest story. I can sign it off before the demo.";
       },
       options: [
         {
@@ -810,10 +810,10 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : s.flags.demo_data_safe
                 ? s.flags.legal_ignored
                   ? 'Ask Ruth to reconsider the synthetic set.'
-                  : s.day < 3
-                    ? 'Ask Ruth to review and sign off the synthetic set.'
-                    : 'Ask Ruth what to do without a review.'
-                : 'What does safe look like?',
+                  : 'Ask Ruth to review and sign off the synthetic set.'
+                : s.day >= 3
+                  ? 'Pull the guest story.'
+                  : 'What does safe look like?',
           signOff: true,
           effects: [
             { t: 'fact', id: 'legal_warning' },
@@ -866,12 +866,12 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         }
         if (s.flags.demo_data_safe) {
           return late
-            ? 'Consent will not arrive. The synthetic set is built, but I cannot review it before the demo now. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.'
-            : 'Consent will not arrive. The synthetic set is built. Ask me to review and sign it off now — this is the last chance before the demo. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.';
+            ? 'Consent will not arrive. The synthetic set is built. Sign it off with me now, before 2:30. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.'
+            : 'Consent will not arrive. The synthetic set is built. Ask me to review and sign it off before the demo. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.';
         }
         return late
-          ? 'Consent will not arrive. There is no time to build and review a synthetic set before the demo. If you pull the guest story, we can still demo the front desk workflow.'
-          : 'Consent will not arrive. If you build the synthetic set, I need it Tuesday night. If you show a text, use a test phone we control. If you pull the guest story, we can still demo the front desk workflow.';
+          ? 'Consent will not arrive. There is no time to build a synthetic set before the demo. If you pull the guest story, we can still demo the front desk workflow.'
+          : 'Consent will not arrive. If you build the synthetic set, I need it Tuesday night; I can sign it off before the demo. If you show a text, use a test phone we control. If you pull the guest story, we can still demo the front desk workflow.';
       },
       options: [
         {
@@ -881,12 +881,10 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : s.flags.demo_data_safe
                 ? s.flags.legal_ignored
                   ? 'Ask Ruth to reconsider the synthetic set.'
-                  : s.day < 3
-                    ? 'Ask Ruth to review and sign off the synthetic set.'
-                    : 'Ask Ruth what to do without a review.'
-                : s.day < 3
-                  ? 'We will build the synthetic set.'
-                  : 'Pull the guest story.',
+                  : 'Ask Ruth to review and sign off the synthetic set.'
+                : s.day >= 3
+                  ? 'Pull the guest story.'
+                  : 'We will build the synthetic set.',
           signOff: true,
           effects: [
             { t: 'fact', id: 'legal_safe_path' },
@@ -1030,13 +1028,13 @@ export const BEAT_RESPONSES: Record<
       }
       if (s.flags.demo_data_safe) {
         return s.day >= 3
-          ? 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. I cannot review it before the demo now, so it stays unreviewed. If you pull the guest story, we can still demo the front desk workflow.'
-          : 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. I will review it before the demo.';
+          ? 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. Sign it off with me now, before 2:30. If you pull the guest story, we can still demo the front desk workflow.'
+          : 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. I can sign it off before the demo.';
       }
       if (s.day >= 3) {
-        return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone. But there is no time to build and review that before 2:30. Pull the guest story.';
+        return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone. But there is no time to build a synthetic set before 2:30. Pull the guest story.';
       }
-      return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone for any text. Get it to me Tuesday night and I will review it.';
+      return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone for any text. Get it to me Tuesday night and I can sign it off before the demo.';
     },
     (s) =>
       s.day >= 3 && !s.flags.demo_data_safe
@@ -1057,13 +1055,13 @@ export const BEAT_RESPONSES: Record<
       }
       if (s.flags.demo_data_safe) {
         return s.day >= 3
-          ? 'Good. Keep the sample-data label visible and use the test phone. I cannot review it before the demo now, so it stays unreviewed. Then we can do this.'
-          : 'Good. Keep the sample-data label visible and use the test phone. I will review it before the demo. Then we can do this.';
+          ? 'Good. Keep the sample-data label visible and use the test phone. Sign it off with me now, before 2:30. Then we can do this.'
+          : 'Good. Keep the sample-data label visible and use the test phone. I can sign it off before the demo. Then we can do this.';
       }
       if (s.day >= 3) {
         return 'Then we demo the front desk workflow without guest data. It is safer and thinner. I can live with it.';
       }
-      return 'Good. Keep the sample-data label visible and use the test phone. I will review it before the demo. Then we can do this.';
+      return 'Good. Keep the sample-data label visible and use the test phone. I can sign it off before the demo. Then we can do this.';
     },
     'No. Names are enough to identify a guest. Use the synthetic set.',
     'Then we demo the front desk workflow without guest data. It is safer and thinner. I can live with it.',
@@ -1282,8 +1280,7 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
   {
     id: 'demo-data',
     title: 'Build a safe synthetic demo dataset',
-    summary:
-      'Fake guests, fake numbers, a visible sample-data label, a test phone.',
+    summary: 'Prepare a demo dataset Ruth can sign off before the demo.',
     days: 0.5,
     effort: () => 'Half a day',
     risk: () => 'Legal-safe; doesn’t fix the product.',
@@ -1298,14 +1295,17 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     available: (s) => !s.flags.demo_data_safe,
     resolve: (s) => ({
       title: 'Synthetic demo dataset',
-      result:
-        'The demo runs on synthetic reservations: fake names, fake phone numbers, a visible sample-data label, and a test phone for any text.',
+      result: s.flags.legal_ignored
+        ? 'The demo runs on synthetic reservations: fake names, fake phone numbers, a visible sample-data label, and a test phone for any text. Ruth will not sign it off after you chose the real data.'
+        : 'The demo runs on synthetic reservations: fake names, fake phone numbers, a visible sample-data label, and a test phone for any text. Ruth can sign it off before the demo.',
       effects: [
         flag('demo_data_safe'),
-        ...(s.facts.legal_safe_path && !s.flags.legal_ignored
-          ? [flag('legal_review')]
-          : []),
-        log('The synthetic demo dataset is ready.', 'good'),
+        log(
+          s.flags.legal_ignored
+            ? 'The synthetic demo dataset is ready, but Ruth will not sign it off.'
+            : 'The synthetic demo dataset is ready. Ruth can sign it off before the demo.',
+          'good',
+        ),
       ],
     }),
   },

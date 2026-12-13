@@ -1,3 +1,4 @@
+import { getLegalTier, isLegalSafe } from './legal';
 import {
   DEMO_TEXT,
   HEADLINES,
@@ -22,10 +23,11 @@ export function computeOutcome(s: GameState, framing: string): Outcome {
   const fixed = !!s.flags.waitlist_fixed;
   const predictor = !!s.flags.predictor_built;
   const spiked = !!s.flags.predictor_spiked;
-  const safeData = !!s.flags.demo_data_safe;
-  const legalReview = !!s.flags.legal_review;
-  const legalSafe = safeData && legalReview;
-  const legalIgnored = !!s.flags.legal_ignored;
+  const legalTier = getLegalTier(s);
+  const legalSafe = isLegalSafe(legalTier);
+  const legalIgnored = legalTier === 'ignored';
+  const legalPulled = legalTier === 'pulled';
+  const legalClean = legalTier === 'clean';
   const portfolio = !!s.flags.portfolio_case;
   const buyerRealNeed = !!s.facts.buyer_real_need;
   const hostStory = !!s.facts.host_story;
@@ -79,6 +81,7 @@ export function computeOutcome(s: GameState, framing: string): Outcome {
 
   const demoCases: Array<[boolean, keyof typeof DEMO_TEXT]> = [
     [legalIgnored, 'ignored'],
+    [legalPulled, 'pulled'],
     [!fixed && !predictor, 'nothing'],
     [predictor && !fixed, 'predictor'],
     [fixed && !legalSafe, 'unsafe'],
@@ -90,7 +93,9 @@ export function computeOutcome(s: GameState, framing: string): Outcome {
   const retro: string[] = [];
   if (fixed && hostStory) retro.push(RETRO.fixedWithStory);
   else if (fixed) retro.push(RETRO.fixed);
-  retro.push(legalSafe ? RETRO.legalSafe : RETRO.legalUnsafe);
+  if (legalPulled) retro.push(RETRO.legalPulled);
+  else if (legalClean) retro.push(RETRO.legalClean);
+  else retro.push(legalSafe ? RETRO.legalSafe : RETRO.legalUnsafe);
   if (!buyerRealNeed) retro.push(RETRO.noBuyerNeed);
   if (!portfolio) retro.push(RETRO.noPortfolio);
   if (!predictor && !spiked) retro.push(RETRO.noPredictor);
