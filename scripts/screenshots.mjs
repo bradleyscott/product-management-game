@@ -60,7 +60,7 @@ async function chooseCharacter(page) {
   await page.waitForFunction(
     () => window.__tableStakes.state.phase === 'company',
     null,
-    { timeout: 5000 },
+    { timeout: 15000 },
   );
 }
 
