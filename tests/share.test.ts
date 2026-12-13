@@ -50,6 +50,15 @@ describe('share result links', () => {
     expect(outcomeFromShareToken(token)).toEqual(state.outcome);
   });
 
+  it('resolves an older v1 result link with a legacy note', () => {
+    const payload = decodeShareToken('v1.I5');
+    expect(payload?.legacy).toBe(true);
+    expect(payload?.framing).toBe('host-first');
+    const outcome = outcomeFromShareToken('v1.I5');
+    expect(outcome).toBeTruthy();
+    expect(outcome?.retro[0]).toContain('older build');
+  });
+
   it('rejects malformed, outdated and out-of-range tokens', () => {
     expect(decodeShareToken('')).toBeNull();
     expect(decodeShareToken('v2.AA')).toBeNull();
