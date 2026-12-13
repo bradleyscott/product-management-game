@@ -236,6 +236,11 @@ check(
   /demo dataset includes real guest/.test(textOf(s, 'ruth')),
 );
 check(
+  'ruth-1 before data separates build and sign-off',
+  /build it by Tuesday night/.test(textOf(s, 'ruth')) &&
+    /before the demo/.test(textOf(s, 'ruth')),
+);
+check(
   'ruth-1 after safe says built',
   /synthetic demo set is built/.test(
     textOf(s, 'ruth', { demo_data_safe: true }),
@@ -266,8 +271,10 @@ check(
   ),
 );
 check(
-  'ruth-2 before data says if build',
-  /If you build the synthetic set/.test(textOf(s, 'ruth', {}, { ruth: 1 })),
+  'ruth-2 before data separates build and sign-off',
+  /Build the synthetic set by Tuesday night/.test(
+    textOf(s, 'ruth', {}, { ruth: 1 }),
+  ) && /before the demo/.test(textOf(s, 'ruth', {}, { ruth: 1 })),
 );
 check(
   'ruth-2 after safe says built',

@@ -801,7 +801,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         }
         return late
           ? '{name}, the demo is today and the dataset still includes real guest reservations and phone numbers. There is no time to build a synthetic set before 2:30. Pull the guest story, and demo the front desk workflow without guest data.'
-          : "{name}, the demo dataset includes real guest reservations and phone numbers from the flagship. We can't show or text them without consent, and consent won't arrive by Wednesday. Bring me a version of the data I can sign off on by Tuesday night, or pull the guest story. I can sign it off before the demo.";
+          : "{name}, the demo dataset includes real guest reservations and phone numbers from the flagship. We can't show or text them without consent, and consent won't arrive by Wednesday. I can sign off a synthetic set any time before the demo, but the team has to build it by Tuesday night. Bring me that, or pull the guest story.";
       },
       options: [
         {
@@ -872,7 +872,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         }
         return late
           ? 'Consent will not arrive. There is no time to build a synthetic set before the demo. If you pull the guest story, we can still demo the front desk workflow.'
-          : 'Consent will not arrive. If you build the synthetic set, I need it Tuesday night; I can sign it off before the demo. If you show a text, use a test phone we control. If you pull the guest story, we can still demo the front desk workflow.';
+          : 'Consent will not arrive. Build the synthetic set by Tuesday night, then bring it to me before the demo and I can sign it off. If you show a text, use a test phone we control. If you pull the guest story, we can still demo the front desk workflow.';
       },
       options: [
         {
@@ -1035,7 +1035,7 @@ export const BEAT_RESPONSES: Record<
       if (s.day >= 3) {
         return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone. But there is no time to build a synthetic set before 2:30. Pull the guest story.';
       }
-      return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone for any text. Get it to me Tuesday night and I can sign it off before the demo.';
+      return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone for any text. Build it by Tuesday night, then bring it to me before the demo and I can sign it off.';
     },
     (s) =>
       s.day >= 3 && !s.flags.demo_data_safe
