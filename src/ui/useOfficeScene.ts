@@ -106,8 +106,6 @@ export function useOfficeScene({
   ]);
 
   useEffect(() => {
-    officeRef.current?.setAmbience(
-      ambienceFor(state.phase, state.day, transition),
-    );
-  }, [officeRef, state.day, state.phase, transition]);
+    officeRef.current?.setAmbience(ambienceFor(state.phase, transition));
+  }, [officeRef, state.phase, transition]);
 }

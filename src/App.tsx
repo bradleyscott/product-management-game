@@ -226,6 +226,8 @@ export default function App() {
     (after: () => void) => {
       // The room fills while the player walks in: Dana, Marcus and the Cedar &
       // Salt guests head for the meeting table before the arrival card lands.
+      // Wednesday stays neutral until this beat, then warms into the demo.
+      officeRef.current?.setAmbience('sunset');
       officeRef.current?.gatherForDemo();
       beginInterlude('meeting', 'Heading into the room…', () => {
         if (reducedMotion) {

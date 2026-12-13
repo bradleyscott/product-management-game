@@ -70,19 +70,13 @@ export function isStagePhase(phase: GameState['phase']): boolean {
 
 export function ambienceFor(
   phase: GameState['phase'],
-  day: number,
   transition: StageTransition | null,
 ): Ambience {
   if (transition === 'sunset') return 'sunset';
   if (transition === 'night') return 'night';
   if (transition === 'sunrise') return 'sunrise';
   if (phase === 'brief') return 'morning';
-  if (
-    phase === 'recap' ||
-    phase === 'arrival' ||
-    phase === 'demo' ||
-    day === 3
-  ) {
+  if (phase === 'recap' || phase === 'arrival' || phase === 'demo') {
     return 'sunset';
   }
   if (phase === 'ended') return 'night';
