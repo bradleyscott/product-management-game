@@ -262,7 +262,7 @@ export const PERSON_ORDER: ActorId[] = [
 
 export const FACT_INFO: Record<
   string,
-  { title: string; body: string; actor: ActorId }
+  { title: string; body: string; actor: ActorId; supersedes?: string }
 > = {
   buyer_ai: {
     title: 'Sales is selling live AI',
@@ -273,15 +273,41 @@ export const FACT_INFO: Record<
     title: 'The buyer may not need live AI',
     body: 'Marcus admitted he never confirmed live AI with Cedar & Salt. The board deck says AI, but the renewal is driven by no-shows and table turns. A roadmap may be enough, if Sales can give a date.',
     actor: 'marcus',
+    supersedes: 'buyer_ai',
+  },
+  roadmap_agreed: {
+    title: 'A dated AI roadmap',
+    body: 'Marcus and the PM agreed to sell the fix first and a roadmap second, with a date Sales can stand behind.',
+    actor: 'marcus',
+  },
+  buyer_reset: {
+    title: 'Sales will reset the buyer',
+    body: 'Marcus will reset the buyer’s AI expectation before Wednesday rather than promise a date the team cannot hit.',
+    actor: 'marcus',
+  },
+  buyer_date_pressure: {
+    title: 'The buyer wants an AI date',
+    body: 'Cedar & Salt want a date before the end of the quarter. Engineering has not committed to one.',
+    actor: 'marcus',
   },
   host_pain: {
     title: 'The front desk was drowning',
     body: 'The flagship was double-booking tables and quoting wrong waits. Regulars were walking out.',
     actor: 'nadia',
   },
+  host_scale: {
+    title: 'A dozen tables a night',
+    body: 'About a dozen tables a night at the flagship, worse on weekends. It is not every table. It is every table that gets the wrong quote.',
+    actor: 'nadia',
+  },
+  host_blame: {
+    title: 'The front desk was blamed',
+    body: 'Nadia says the front desk was doing exactly what the system told them. Treating it as a training problem would miss the point.',
+    actor: 'nadia',
+  },
   host_story: {
     title: 'The map has to be true',
-    body: "A walk-in party of four: the old system quoted forty minutes; a true map quotes fifteen and seats them in twelve. The front desk lead said: 'I don't need a prediction. I need the map to be true.'",
+    body: "A walk-in party of four: the old system quoted forty minutes; with a true map the quote becomes fifteen and the party is seated in twelve. The front desk lead said: 'I don't need a prediction. I need the map to be true.'",
     actor: 'nadia',
   },
   eng_estimates: {
@@ -294,9 +320,29 @@ export const FACT_INFO: Record<
     body: 'The predictor depends on historical turn-time data. The waitlist fix generates that data. The honest path is fix first, then the predictor.',
     actor: 'priya',
   },
+  predictor_effort: {
+    title: 'Demo versus reliable',
+    body: 'The predictor demo is two days of work. A reliable model would take weeks and the group’s turn-time history. Priya would not promise reliable by Wednesday.',
+    actor: 'priya',
+  },
+  scope_limit: {
+    title: 'Not both by Wednesday',
+    body: 'Priya says the fix and the predictor demo cannot both ship by Wednesday. The scope has to choose.',
+    actor: 'priya',
+  },
   portfolio_insight: {
     title: 'The forty-location revenue leak',
     body: 'No-shows and table turns are the group’s revenue leak, not wait-time accuracy.',
+    actor: 'iris',
+  },
+  demo_proof: {
+    title: 'What the demo has to prove',
+    body: 'Iris: the map updates when a party is seated, the quote stops offering a taken table, and no-shows and table turns move. The AI can come later.',
+    actor: 'iris',
+  },
+  adoption_metric: {
+    title: 'The trust test',
+    body: 'A front desk lead using the fix twice without calling support. That is the metric that proves trust.',
     actor: 'iris',
   },
   portfolio_data: {
@@ -356,13 +402,13 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'Is the AI live, or is a roadmap enough?',
+          label:
+            'Does the demo need the AI actually working, or is a roadmap enough?',
           hint: 'Test the assumption.',
           effects: [
-            { t: 'fact', id: 'buyer_ai' },
             {
               t: 'log',
-              text: 'Marcus doubles down: live AI is the wow. A roadmap is a slide.',
+              text: 'Marcus repeats the live-AI line, but this time it sounds like his assumption, not the buyer’s words.',
               tone: 'info',
             },
           ],
@@ -389,7 +435,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Then we sell the fix and the roadmap.',
           effects: [
             { t: 'fact', id: 'buyer_real_need' },
-            { t: 'flag', key: 'roadmap_ok' },
+            { t: 'fact', id: 'roadmap_agreed' },
             {
               t: 'log',
               text: 'Marcus nods. “Fix first, roadmap second. I can work with that.”',
@@ -401,6 +447,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'I am not promising a date.',
           effects: [
             { t: 'fact', id: 'buyer_real_need' },
+            { t: 'fact', id: 'buyer_reset' },
             {
               t: 'log',
               text: 'Marcus exhales. “Then I need to reset the buyer before Wednesday.”',
@@ -412,7 +459,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What date do they need?',
           effects: [
             { t: 'fact', id: 'buyer_real_need' },
-            { t: 'flag', key: 'buyer_date_pressure' },
+            { t: 'fact', id: 'buyer_date_pressure' },
             {
               t: 'log',
               text: 'Marcus gives you a date that is not realistic.',
@@ -450,6 +497,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : 'How many tables a night?',
           effects: [
             { t: 'fact', id: 'host_pain' },
+            { t: 'fact', id: 'host_scale' },
             {
               t: 'log',
               text: 'Nadia starts listing the Friday complaints.',
@@ -464,6 +512,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : 'Is this a training problem?',
           effects: [
             { t: 'fact', id: 'host_pain' },
+            { t: 'fact', id: 'host_blame' },
             {
               t: 'log',
               text: 'Nadia’s face says this was not a training problem.',
@@ -545,7 +594,6 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What can we actually ship by Wednesday?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
-            { t: 'fact', id: 'data_dependency' },
             {
               t: 'log',
               text: 'Priya writes two numbers on the whiteboard: 1 day, 2 days.',
@@ -557,7 +605,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What about the AI?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
-            { t: 'fact', id: 'data_dependency' },
+            { t: 'fact', id: 'predictor_effort' },
             {
               t: 'log',
               text: '“Two days for a demo. Weeks for something reliable.”',
@@ -569,7 +617,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Can we do both?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
-            { t: 'fact', id: 'data_dependency' },
+            { t: 'fact', id: 'scope_limit' },
             {
               t: 'log',
               text: 'Priya laughs, once. “By Wednesday? No.”',
@@ -665,6 +713,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What should the demo prove?',
           effects: [
             { t: 'fact', id: 'portfolio_insight' },
+            { t: 'fact', id: 'demo_proof' },
             {
               t: 'log',
               text: '“Prove the waitlist and quote fix works: the map updates when a party is seated, the quote stops offering a table that is already taken, and no-shows and table turns move. That is evidence the front desk can act on. The AI can come later. A model that only says how sure it is does not fix a wrong table map.”',
@@ -675,11 +724,9 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         {
           label: 'Just give me a number for the room.',
           effects: [
-            { t: 'fact', id: 'portfolio_insight' },
-            { t: 'flag', key: 'metric_theater' },
             {
               t: 'log',
-              text: 'Iris gives you a number that is technically true and useless.',
+              text: 'Iris gives you a number that is technically true and useless. You do not get the insight that would unlock the portfolio slide.',
               tone: 'bad',
             },
           ],
@@ -701,7 +748,6 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : 'Use the forty-location numbers in the demo.',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
-            { t: 'flag', key: 'portfolio_case_hint' },
             {
               t: 'log',
               text: 'Iris points at the group slide. It is the only one you will need.',
@@ -713,6 +759,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Keep the forty-location numbers out of the demo.',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
+            { t: 'flag', key: 'portfolio_suppressed' },
             {
               t: 'log',
               text: 'Iris closes the chart without saying anything.',
@@ -724,6 +771,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What would prove the front desk trusts the fix?',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
+            { t: 'fact', id: 'adoption_metric' },
             {
               t: 'log',
               text: '“A front desk lead using it twice without calling support.”',
@@ -748,12 +796,12 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         }
         if (s.flags.demo_data_safe) {
           return late
-            ? '{name}, the synthetic demo set is built. Keep the sample-data label visible and use the test phone for any text. I cannot review it before the demo now, so it stays unreviewed. Real guest data stays out of the room.'
-            : '{name}, the synthetic demo set is built. Ask me to review and sign it off now. Keep the sample-data label visible and use the test phone for any text. Real guest data stays out of the room.';
+            ? '{name}, the synthetic demo set is built. Sign it off with me now, before 2:30. Keep the sample-data label visible and use the test phone for any text. Real guest data stays out of the room.'
+            : '{name}, the synthetic demo set is built. Ask me to review and sign it off before the demo. Keep the sample-data label visible and use the test phone for any text. Real guest data stays out of the room.';
         }
         return late
-          ? '{name}, the demo is today and the dataset still includes real guest reservations and phone numbers. There is no time to build and clear a synthetic set before 2:30. Pull the guest story, and demo the front desk workflow without guest data.'
-          : "{name}, the demo dataset includes real guest reservations and phone numbers from the flagship. We can't show or text them without consent, and consent won't arrive by Wednesday. Bring me a version of the data I can sign off on by Tuesday night, or we pull the guest story.";
+          ? '{name}, the demo is today and the dataset still includes real guest reservations and phone numbers. There is no time to build a synthetic set before 2:30. Pull the guest story, and demo the front desk workflow without guest data.'
+          : "{name}, the demo dataset includes real guest reservations and phone numbers from the flagship. We can't show or text them without consent, and consent won't arrive by Wednesday. I can sign off a synthetic set any time before the demo, but the team has to build it by Tuesday night. Bring me that, or pull the guest story.";
       },
       options: [
         {
@@ -763,15 +811,14 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : s.flags.demo_data_safe
                 ? s.flags.legal_ignored
                   ? 'Ask Ruth to reconsider the synthetic set.'
-                  : s.day < 3
-                    ? 'Ask Ruth to review and sign off the synthetic set.'
-                    : 'Ask Ruth what to do without a review.'
-                : 'What does safe look like?',
+                  : 'Ask Ruth to review and sign off the synthetic set.'
+                : s.day >= 3
+                  ? 'Pull the guest story.'
+                  : 'What does safe look like?',
           signOff: true,
           effects: [
             { t: 'fact', id: 'legal_warning' },
             { t: 'fact', id: 'legal_safe_path' },
-            { t: 'flag', key: 'legal_question' },
             {
               t: 'log',
               text: 'Ruth opens the folder and starts with the sample-data label.',
@@ -783,10 +830,9 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Can we anonymise it?',
           effects: [
             { t: 'fact', id: 'legal_warning' },
-            { t: 'fact', id: 'legal_safe_path' },
             {
               t: 'log',
-              text: '“Anonymisation still needs the group’s sign-off. Use the synthetic set instead.”',
+              text: '“Anonymisation still needs the group’s sign-off. Use the synthetic set instead. Ask me what safe looks like.”',
               tone: 'info',
             },
           ],
@@ -798,7 +844,6 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : 'We will use it anyway.',
           effects: [
             { t: 'fact', id: 'legal_warning' },
-            { t: 'fact', id: 'legal_safe_path' },
             { t: 'flag', key: 'legal_ignored' },
             {
               t: 'log',
@@ -822,12 +867,12 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         }
         if (s.flags.demo_data_safe) {
           return late
-            ? 'Consent will not arrive. The synthetic set is built, but I cannot review it before the demo now. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.'
-            : 'Consent will not arrive. The synthetic set is built. Ask me to review and sign it off now — this is the last chance before the demo. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.';
+            ? 'Consent will not arrive. The synthetic set is built. Sign it off with me now, before 2:30. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.'
+            : 'Consent will not arrive. The synthetic set is built. Ask me to review and sign it off before the demo. Keep the sample-data label visible and use the test phone. If you pull the guest story, we can still demo the front desk workflow.';
         }
         return late
-          ? 'Consent will not arrive. There is no time to build and review a synthetic set before the demo. If you pull the guest story, we can still demo the front desk workflow.'
-          : 'Consent will not arrive. If you build the synthetic set, I need it Tuesday night. If you show a text, use a test phone we control. If you pull the guest story, we can still demo the front desk workflow.';
+          ? 'Consent will not arrive. There is no time to build a synthetic set before the demo. If you pull the guest story, we can still demo the front desk workflow.'
+          : 'Consent will not arrive. Build the synthetic set by Tuesday night, then bring it to me before the demo and I can sign it off. If you show a text, use a test phone we control. If you pull the guest story, we can still demo the front desk workflow.';
       },
       options: [
         {
@@ -837,16 +882,13 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : s.flags.demo_data_safe
                 ? s.flags.legal_ignored
                   ? 'Ask Ruth to reconsider the synthetic set.'
-                  : s.day < 3
-                    ? 'Ask Ruth to review and sign off the synthetic set.'
-                    : 'Ask Ruth what to do without a review.'
-                : s.day < 3
-                  ? 'We will build the synthetic set.'
-                  : 'Pull the guest story.',
+                  : 'Ask Ruth to review and sign off the synthetic set.'
+                : s.day >= 3
+                  ? 'Pull the guest story.'
+                  : 'We will build the synthetic set.',
           signOff: true,
           effects: [
             { t: 'fact', id: 'legal_safe_path' },
-            { t: 'flag', key: 'safe_path' },
             {
               t: 'log',
               text: 'Ruth nods. “Then we can do this.”',
@@ -885,7 +927,7 @@ export const BEAT_RESPONSES: Record<
 > = {
   'marcus-1': [
     "The ops director said the predictor is the centrepiece, {name}. 'Show the room the AI catching a wait time before it happens.' That is the line I am carrying.",
-    'Live. A roadmap is a slide, and slides do not renew contracts. They need to see it catch a wait time in the room.',
+    'They said AI. Actually working in the demo is my read. I have not got it in writing, so treat it as my assumption, not their words.',
     'Good. Keep it live. If you are taking the story, make the room feel the AI working.',
   ],
   'marcus-2': [
@@ -987,13 +1029,13 @@ export const BEAT_RESPONSES: Record<
       }
       if (s.flags.demo_data_safe) {
         return s.day >= 3
-          ? 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. I cannot review it before the demo now, so it stays unreviewed. If you pull the guest story, we can still demo the front desk workflow.'
-          : 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. I will review it before the demo.';
+          ? 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. Sign it off with me now, before 2:30. If you pull the guest story, we can still demo the front desk workflow.'
+          : 'The synthetic set is built. Keep the sample-data label visible and the test phone in the demo. I can sign it off before the demo.';
       }
       if (s.day >= 3) {
-        return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone. But there is no time to build and review that before 2:30. Pull the guest story.';
+        return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone. But there is no time to build a synthetic set before 2:30. Pull the guest story.';
       }
-      return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone for any text. Get it to me Tuesday night and I will review it.';
+      return 'Fake names, fake numbers, fake reservations, a visible sample-data label, and a test phone for any text. Build it by Tuesday night, then bring it to me before the demo and I can sign it off.';
     },
     (s) =>
       s.day >= 3 && !s.flags.demo_data_safe
@@ -1014,13 +1056,13 @@ export const BEAT_RESPONSES: Record<
       }
       if (s.flags.demo_data_safe) {
         return s.day >= 3
-          ? 'Good. Keep the sample-data label visible and use the test phone. I cannot review it before the demo now, so it stays unreviewed. Then we can do this.'
-          : 'Good. Keep the sample-data label visible and use the test phone. I will review it before the demo. Then we can do this.';
+          ? 'Good. Keep the sample-data label visible and use the test phone. Sign it off with me now, before 2:30. Then we can do this.'
+          : 'Good. Keep the sample-data label visible and use the test phone. I can sign it off before the demo. Then we can do this.';
       }
       if (s.day >= 3) {
         return 'Then we demo the front desk workflow without guest data. It is safer and thinner. I can live with it.';
       }
-      return 'Good. Keep the sample-data label visible and use the test phone. I will review it before the demo. Then we can do this.';
+      return 'Good. Keep the sample-data label visible and use the test phone. I can sign it off before the demo. Then we can do this.';
     },
     'No. Names are enough to identify a guest. Use the synthetic set.',
     'Then we demo the front desk workflow without guest data. It is safer and thinner. I can live with it.',
@@ -1196,15 +1238,15 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
   {
     id: 'predictor-build',
     title: 'Build the AI predictor demo',
-    summary: 'A convincing demo model, not a reliable product.',
-    days: 2,
+    summary: 'A one-day demo model, not a reliable product.',
+    days: 1,
     unestimatedDays: 2,
     effort: (s) =>
       s.facts.eng_estimates
-        ? '2 days demo-quality; weeks reliable'
-        : '2+ days · Priya can narrow this down',
+        ? '1 day demo-quality; weeks reliable'
+        : '1–2 days · reserves 2 until Priya estimates',
     risk: () =>
-      'Doesn’t fix the front desk’s problem. On synthetic data it is even less reliable.',
+      'Uses the day you could spend on the portfolio slide or dataset.',
     unknown: {
       fact: 'data_dependency',
       actor: 'priya',
@@ -1218,7 +1260,8 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     available: (s) => !s.flags.predictor_built,
     resolve: (s) => {
       const next = (s.workProgress['predictor-build'] ?? 0) + 1;
-      const done = next >= 2;
+      const needed = s.facts.eng_estimates ? 1 : 2;
+      const done = next >= needed;
       return {
         title: done ? 'AI predictor demo ready' : 'AI predictor demo started',
         result: done
@@ -1239,8 +1282,7 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
   {
     id: 'demo-data',
     title: 'Build a safe synthetic demo dataset',
-    summary:
-      'Fake guests, fake numbers, a visible sample-data label, a test phone.',
+    summary: 'Prepare a demo dataset Ruth can sign off before the demo.',
     days: 0.5,
     effort: () => 'Half a day',
     risk: () => 'Legal-safe; doesn’t fix the product.',
@@ -1255,14 +1297,17 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     available: (s) => !s.flags.demo_data_safe,
     resolve: (s) => ({
       title: 'Synthetic demo dataset',
-      result:
-        'The demo runs on synthetic reservations: fake names, fake phone numbers, a visible sample-data label, and a test phone for any text.',
+      result: s.flags.legal_ignored
+        ? 'The demo runs on synthetic reservations: fake names, fake phone numbers, a visible sample-data label, and a test phone for any text. Ruth will not sign it off after you chose the real data.'
+        : 'The demo runs on synthetic reservations: fake names, fake phone numbers, a visible sample-data label, and a test phone for any text. Ruth can sign it off before the demo.',
       effects: [
         flag('demo_data_safe'),
-        ...(s.facts.legal_safe_path && !s.flags.legal_ignored
-          ? [flag('legal_review')]
-          : []),
-        log('The synthetic demo dataset is ready.', 'good'),
+        log(
+          s.flags.legal_ignored
+            ? 'The synthetic demo dataset is ready, but Ruth will not sign it off.'
+            : 'The synthetic demo dataset is ready. Ruth can sign it off before the demo.',
+          'good',
+        ),
       ],
     }),
   },

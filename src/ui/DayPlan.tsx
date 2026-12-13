@@ -177,7 +177,7 @@ export function DayPlan({
           <div className="day-plan-head">
             <h2>{danaIntro ? 'Dana wants to see you.' : 'Conversations'}</h2>
             <span className="day-plan-count">
-              {done}/{total} heard
+              {done}/{total} used
             </span>
           </div>
 

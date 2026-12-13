@@ -158,10 +158,10 @@ Tom, the designer, is deferred for this sprint.
   conversation requests, typewriter dialogue and answers, team focus, sunset
   recap, demo framing and ending.
 - **Three in-game days** with **five conversation slots** (2 / 2 / 1), a Tuesday
-  legal interruption, and a Wednesday demo for **Cedar & Salt Hospitality — The
+  legal warning, and a Wednesday demo for **Cedar & Salt Hospitality — The
   Wharf**.
-- **A demo runway** in the HUD: a progress meter toward the Wednesday Cedar &
-  Salt demo, the current day, and the conversations left.
+- **A demo runway** in the HUD: a week clock, the current day, and the
+  conversations left before the Wednesday Cedar & Salt demo.
 - **A skippable arrival sequence** when the last Wednesday conversation ends:
   the title card, Dana, Marcus, the Cedar & Salt guests and the player gathering
   at the meeting table, and then the demo-framing decision.
@@ -173,7 +173,7 @@ Tom, the designer, is deferred for this sprint.
 - **Streaming character dialogue**: lines type in real time; a click or tap
   reveals the full line before the options appear. After you choose, the
   character answers in the same streaming style, and that answer is the lesson
-  the debrief records.
+  the notebook records.
 - **A walkable office** with five characters plus Dana in the meeting nook.
   After Dana’s brief, the desk calendar books two conversations from the whole
   team. Booked characters are highlighted in scheduled order; everyone else
@@ -183,10 +183,12 @@ Tom, the designer, is deferred for this sprint.
   explored with WASD, click or tap.
 - **One team focus per day**: a full-day task, two half-day tasks, one half-day task with the remaining half unused, or one multi-day focus. Effort, risk and the open question are shown. The question is the same one the calendar offers for that person; an unanswered question flags that person on tomorrow’s calendar. Until Priya has estimated it, a task reserves its upper-bound effort and will not finish in one day.
 - **A desk notebook** that keeps the opening CEO brief, every fact learned in
-  the order you learned it, and the current open questions for the attempt. It
-  is read-only and resets when you play again.
-- **Synthetic demo data** and a **legal review** path; the AI predictor can be
-  built as a demo-quality model or left as a roadmap item.
+  the order you learned it with its source and day, the current open questions,
+  today’s focus, the demo assets so far and tomorrow’s requests. It is read-only
+  and resets when you play again.
+- **Synthetic demo data** with signed-off, safe-unsigned and pulled-story legal
+  outcomes; the AI predictor can be built as a one-day demo model or left as a
+  roadmap item.
 - **Demo outcomes earned by choices**: the fix, the front desk story, the buyer’s real
   need, Iris’s forty-location numbers slide, the safe data and the framing all matter.
 - **Autosave/resume**, desktop keyboard shortcuts, mobile tap flows, reduced
@@ -330,10 +332,11 @@ checks). Agent-specific rules are in `AGENTS.md`; vulnerability reporting is in
 
 This is a playable first sprint, not a finished game. The restaurant scenario,
 choice UI and three-day demo are implemented. The simulator is a structure check,
-not a fun check: in the current report only the random policy ever reaches The
-Closer, while the PM and careful policies land as The Gambler and The Ghost. The
-next step is human playtesting: does the first standup read, does the estimate
-delay feel fair, and can a player find the safe route?
+not a fun check: the balanced policy lands as The Closer, the PM as The Operator,
+the careful policy as The Ghost, and the AI-first policies as The Visionary. A
+near-perfect run can reach S. The next step is human playtesting: does the first
+standup read, does the estimate delay feel fair, and can a player find the safe
+route?
 
 Northlight and Cedar & Salt are fictional.
 

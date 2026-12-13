@@ -128,7 +128,10 @@ export function Dialogue({
               role="alertdialog"
               aria-label="Leave conversation"
             >
-              <p>Leave this conversation? The slot is already spent.</p>
+              <p>
+                Leave this conversation? The slot is spent and you will not get
+                it back.
+              </p>
               <div>
                 <button
                   className="secondary-button"

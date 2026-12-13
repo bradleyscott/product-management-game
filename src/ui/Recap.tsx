@@ -48,12 +48,16 @@ export function Recap({ recap, onContinue }: Props) {
         <div className="recap-columns">
           <section>
             <div className="recap-section-head">
-              <h3>What you learned</h3>
+              <h3>What you learned today</h3>
               <span>{recap.facts.length}</span>
             </div>
             {recap.facts.map((f) => (
               <div key={f.id} className="recap-fact">
                 <strong>{f.title}</strong>
+                <p className="recap-fact-meta">
+                  {f.source} · today
+                  {f.updatedFrom ? ` · updated after “${f.updatedFrom}”` : ''}
+                </p>
                 <p>{f.body}</p>
               </div>
             ))}
@@ -74,7 +78,7 @@ export function Recap({ recap, onContinue }: Props) {
         </div>
 
         <section className="recap-assets">
-          <span className="eyebrow">DEMO ASSETS</span>
+          <span className="eyebrow">DEMO ASSETS SO FAR</span>
           <div>
             {recap.assets.map((a) => (
               <span key={a} className="recap-asset">

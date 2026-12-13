@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { NOTEBOOK_CEO_SUMMARY } from '../engine/content';
 import { getDayName, getNotebookData } from '../engine/game';
+import { getLegalTier, legalStatusLabel } from '../engine/legal';
 import type { GameState } from '../engine/types';
 import { playSfx } from './audio';
 import { useDialogFocus } from './useDialogFocus';
@@ -14,7 +15,7 @@ interface Props {
 export function Notebook({ state, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   useDialogFocus(panel, true);
-  const { facts, openQuestions } = getNotebookData(state);
+  const { facts, openQuestions, assets, focus } = getNotebookData(state);
 
   useSurfaceKeys(
     (e) => {
@@ -52,12 +53,22 @@ export function Notebook({ state, onClose }: Props) {
         <section className="notebook-brief">
           <span className="eyebrow">THE CEO BRIEF</span>
           <p>{NOTEBOOK_CEO_SUMMARY}</p>
+          <p className="notebook-legal">
+            Demo data: {legalStatusLabel(getLegalTier(state))}
+          </p>
         </section>
+
+        {focus && (
+          <section className="notebook-focus">
+            <span className="eyebrow">TODAY’S FOCUS</span>
+            <p>{focus}</p>
+          </section>
+        )}
 
         <div className="notebook-columns">
           <section>
             <div className="notebook-section-head">
-              <h3>What you learned</h3>
+              <h3>What you have learned</h3>
               <span>
                 {facts.length} {facts.length === 1 ? 'entry' : 'entries'}
               </span>
@@ -72,6 +83,13 @@ export function Notebook({ state, onClose }: Props) {
                     </span>
                     <div>
                       <h4>{fact.title}</h4>
+                      <p className="notebook-fact-meta">
+                        {fact.source}
+                        {fact.day ? ` · ${getDayName(fact.day)}` : ''}
+                        {fact.updatedFrom
+                          ? ` · updated after “${fact.updatedFrom}”`
+                          : ''}
+                      </p>
                       <p>{fact.body}</p>
                     </div>
                   </li>
@@ -101,6 +119,18 @@ export function Notebook({ state, onClose }: Props) {
             )}
           </section>
         </div>
+
+        <section className="notebook-assets">
+          <div className="notebook-section-head">
+            <h3>Demo assets so far</h3>
+            <span>{assets.length}</span>
+          </div>
+          <ul>
+            {assets.map((asset) => (
+              <li key={asset}>{asset}</li>
+            ))}
+          </ul>
+        </section>
 
         <footer className="notebook-foot">
           <button

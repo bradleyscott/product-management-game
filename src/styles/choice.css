@@ -231,6 +231,125 @@
   line-height: 1.45;
 }
 
+.demo-readiness {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(143, 224, 208, 0.2);
+  border-radius: 8px;
+  background: rgba(20, 36, 45, 0.5);
+}
+
+.demo-readiness-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.demo-readiness-legal {
+  font-size: calc(10px * var(--type-scale));
+  font-weight: 700;
+}
+
+.demo-readiness-legal.is-safe {
+  color: #8fe0d0;
+}
+
+.demo-readiness-legal.is-risk {
+  color: #ffb4a2;
+}
+
+.demo-asset-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.demo-asset-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: calc(10px * var(--type-scale));
+  line-height: 1.35;
+}
+
+.demo-asset-list li strong {
+  color: #e9f1ed;
+  font-size: calc(10.5px * var(--type-scale));
+}
+
+.demo-asset-list li.is-ready strong::before {
+  content: '✓ ';
+  color: #8fe0d0;
+}
+
+.demo-asset-list li.is-missing {
+  opacity: 0.72;
+}
+
+.demo-asset-list li.is-missing strong::before {
+  content: '· ';
+  color: #ffb4a2;
+}
+
+.demo-asset-list li span {
+  color: #aebfb8;
+}
+
+.demo-option-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.demo-option-head strong {
+  margin-top: 8px;
+}
+
+.demo-readiness-badge {
+  flex: 0 0 auto;
+  margin-top: 8px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: calc(9px * var(--type-scale));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.demo-readiness-badge.is-ready {
+  background: rgba(143, 224, 208, 0.16);
+  color: #8fe0d0;
+}
+
+.demo-readiness-badge.is-workable {
+  background: rgba(255, 211, 110, 0.16);
+  color: #ffd36e;
+}
+
+.demo-readiness-badge.is-risk {
+  background: rgba(255, 180, 162, 0.16);
+  color: #ffb4a2;
+}
+
+.demo-option-tradeoff {
+  color: #c7d6d0;
+  font-size: calc(10.5px * var(--type-scale));
+  line-height: 1.45;
+}
+
+.demo-readiness-note {
+  color: #9fb2ab;
+  font-size: calc(9.5px * var(--type-scale));
+  line-height: 1.4;
+}
+
 /* Interlude, help, transitions */
 
 .interlude-layer {
@@ -352,6 +471,12 @@
   color: #5b4d3c;
   font-size: calc(10px * var(--type-scale));
   line-height: 1.45;
+}
+
+.recap-fact p.recap-fact-meta {
+  color: #7a6a56;
+  font-size: calc(9.5px * var(--type-scale));
+  font-weight: 600;
 }
 
 .recap-open {

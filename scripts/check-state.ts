@@ -1,3 +1,4 @@
+import { BEATS } from '../src/engine/content';
 import {
   createGame,
   getDayRequests,
@@ -235,6 +236,11 @@ check(
   /demo dataset includes real guest/.test(textOf(s, 'ruth')),
 );
 check(
+  'ruth-1 before data separates build and sign-off',
+  /build it by Tuesday night/.test(textOf(s, 'ruth')) &&
+    /before the demo/.test(textOf(s, 'ruth')),
+);
+check(
   'ruth-1 after safe says built',
   /synthetic demo set is built/.test(
     textOf(s, 'ruth', { demo_data_safe: true }),
@@ -265,8 +271,10 @@ check(
   ),
 );
 check(
-  'ruth-2 before data says if build',
-  /If you build the synthetic set/.test(textOf(s, 'ruth', {}, { ruth: 1 })),
+  'ruth-2 before data separates build and sign-off',
+  /Build the synthetic set by Tuesday night/.test(
+    textOf(s, 'ruth', {}, { ruth: 1 }),
+  ) && /before the demo/.test(textOf(s, 'ruth', {}, { ruth: 1 })),
 );
 check(
   'ruth-2 after safe says built',
@@ -343,12 +351,12 @@ check(
   /synthetic demo data is built/.test(tueSafe.briefing),
 );
 check(
-  'tuesday safe review pending',
-  /still needs to review/.test(tueSafe.briefing),
+  'tuesday safe says Ruth can sign it off',
+  /can sign it off/.test(tueSafe.briefing),
 );
 check(
-  'tuesday safe interruption review pending',
-  /still needs to review/.test(tueSafe.interruption ?? ''),
+  'tuesday safe interruption says Ruth can sign it off',
+  /can sign off/.test(tueSafe.interruption ?? ''),
 );
 const tueReviewed = tuesday({ demo_data_safe: true, legal_review: true });
 check(
@@ -369,17 +377,15 @@ check(
 );
 check(
   'ruth-2 wednesday no data says no time',
-  /no time to build and review/.test(textOf(wed, 'ruth', {}, { ruth: 1 })),
+  /no time to build a synthetic set/.test(textOf(wed, 'ruth', {}, { ruth: 1 })),
 );
 check(
-  'ruth-1 wednesday safe says cannot review',
-  /cannot review it before the demo/.test(
-    textOf(wed, 'ruth', { demo_data_safe: true }),
-  ),
+  'ruth-1 wednesday safe offers sign-off',
+  /Sign it off with me now/.test(textOf(wed, 'ruth', { demo_data_safe: true })),
 );
 check(
-  'ruth-2 wednesday safe says cannot review',
-  /cannot review it before the demo/.test(
+  'ruth-2 wednesday safe offers sign-off',
+  /Sign it off with me now/.test(
     textOf(wed, 'ruth', { demo_data_safe: true }, { ruth: 1 }),
   ),
 );
@@ -388,8 +394,8 @@ check(
   /Pull the guest story/.test(responseOf(wed, 'ruth', 0)),
 );
 check(
-  'ruth-1 wednesday safe response cannot review',
-  /cannot review it before the demo/.test(
+  'ruth-1 wednesday safe response signs off',
+  /reviewed and signed off/.test(
     responseOf(wed, 'ruth', 0, { demo_data_safe: true }),
   ),
 );
@@ -432,14 +438,25 @@ function buildThenTalkRuth(day: number, ignored = false) {
 }
 const reviewAfterTalk = buildThenTalkRuth(2);
 check(
-  'legal review syncs when safe data was built before Ruth',
+  'legal review records when Ruth signs off after build',
   !!reviewAfterTalk.flags.legal_review &&
     !!reviewAfterTalk.flags.demo_data_safe,
 );
 const lateReview = buildThenTalkRuth(3);
 check(
-  'legal review does not sync after the Tuesday deadline',
-  !lateReview.flags.legal_review,
+  'legal review records on Wednesday before the demo',
+  !!lateReview.flags.legal_review,
+);
+let unsignedState = scheduled(s, 'ruth');
+unsignedState = performAction(unsignedState, { type: 'talk', actor: 'ruth' });
+unsignedState = performAction(unsignedState, { type: 'option', index: 0 });
+const unsigned = performAction(
+  { ...unsignedState, phase: 'work', slotsLeft: 0 },
+  { type: 'chooseFocus', ids: ['demo-data'] },
+);
+check(
+  'building a clean set alone does not sign it off',
+  !!unsigned.flags.demo_data_safe && !unsigned.flags.legal_review,
 );
 const ignoredReview = buildThenTalkRuth(2, true);
 check(
@@ -528,6 +545,14 @@ check(
   'focus: estimated full day accepted',
   fixEstimated.phase === 'recap' && !!fixEstimated.flags.waitlist_fixed,
 );
+const predictorEstimated = focus({}, { eng_estimates: true }, [
+  'predictor-build',
+]);
+check(
+  'focus: estimated predictor finishes in one day',
+  predictorEstimated.phase === 'recap' &&
+    !!predictorEstimated.flags.predictor_built,
+);
 const halfOnly = focus({}, {}, ['demo-data']);
 check(
   'focus: half day alone accepted',
@@ -571,6 +596,30 @@ check(
   'labels resolved to strings',
   (forLabels.pending?.options ?? []).every((o) => typeof o.label === 'string'),
 );
+
+// Every dialogue beat must offer choices that can change the outcome. A beat
+// whose options only change the response text is a fake choice.
+for (const beats of Object.values(BEATS)) {
+  if (!beats) continue;
+  for (const beat of beats) {
+    const signatures = new Set(
+      beat.options.map((option) => {
+        const parts = option.effects.flatMap((effect) => {
+          if (effect.t === 'fact' && effect.id) return `fact:${effect.id}`;
+          if (effect.t === 'flag' && effect.key) return `flag:${effect.key}`;
+          return [];
+        });
+        if (option.signOff) parts.push('sign-off');
+        return [...new Set(parts)].sort().join('|');
+      }),
+    );
+    check(
+      `dialogue ${beat.id} has distinct outcomes`,
+      signatures.size > 1,
+      `(${signatures.size} signature${signatures.size === 1 ? '' : 's'})`,
+    );
+  }
+}
 
 if (failures > 0) {
   console.log(`\n${failures} state checks failed`);

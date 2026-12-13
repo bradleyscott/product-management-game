@@ -42,7 +42,16 @@ describe('resolveApproach', () => {
   it('explains that the day is spent instead of starting a conversation', () => {
     expect(resolveApproach(hub({ slotsLeft: 0 }), 'nadia')).toEqual({
       kind: 'message',
-      text: 'No conversations left today. The board is next.',
+      text: 'The conversations are done. The board is next.',
+    });
+  });
+
+  it('names the demo after the Wednesday conversation', () => {
+    expect(
+      resolveApproach(hub({ day: 3, slotsTotal: 1, slotsLeft: 0 }), 'nadia'),
+    ).toEqual({
+      kind: 'message',
+      text: 'The conversations are done. Cedar & Salt is next.',
     });
   });
 

@@ -647,6 +647,47 @@
   color: #7a5a2e;
 }
 
+.paper-panel .demo-readiness {
+  border-color: rgba(36, 72, 60, 0.16);
+  background: rgba(36, 72, 60, 0.05);
+}
+
+.paper-panel .demo-readiness-legal.is-safe {
+  color: #1f6b5a;
+}
+
+.paper-panel .demo-readiness-legal.is-risk {
+  color: #9b3d2c;
+}
+
+.paper-panel .demo-asset-list li strong {
+  color: #1d2a24;
+}
+
+.paper-panel .demo-asset-list li span,
+.paper-panel .demo-option-tradeoff {
+  color: #52655b;
+}
+
+.paper-panel .demo-readiness-note {
+  color: #6b5d4b;
+}
+
+.paper-panel .demo-readiness-badge.is-ready {
+  background: rgba(31, 107, 90, 0.12);
+  color: #1f6b5a;
+}
+
+.paper-panel .demo-readiness-badge.is-workable {
+  background: rgba(151, 104, 28, 0.12);
+  color: #7a5a1e;
+}
+
+.paper-panel .demo-readiness-badge.is-risk {
+  background: rgba(155, 61, 44, 0.12);
+  color: #9b3d2c;
+}
+
 /* Help */
 
 .paper-panel.help-panel {

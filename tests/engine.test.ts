@@ -254,9 +254,18 @@ describe('team focus capacity', () => {
     const accepted = focus(base(), ['predictor-build']);
     expect(accepted.phase).toBe('recap');
     expect(accepted.workProgress['predictor-build']).toBe(1);
+    expect(accepted.flags.predictor_built).toBeUndefined();
 
     const rejected = focus(base(), ['predictor-build', 'demo-data']);
     expect(rejected.phase).toBe('work');
+  });
+
+  it('builds the demo-quality predictor in one day once Priya estimates it', () => {
+    const built = focus(base(), ['predictor-build'], {
+      facts: { ...base().facts, eng_estimates: true },
+    });
+    expect(built.phase).toBe('recap');
+    expect(built.flags.predictor_built).toBe(true);
   });
 });
 
@@ -402,10 +411,13 @@ describe('open questions', () => {
 });
 
 describe('legal review', () => {
-  it('records review when Ruth is talked to before building', () => {
+  it('keeps a clean set unsigned until Ruth explicitly signs it off', () => {
     let s = say(base(), 'ruth');
     s = focus(s, ['demo-data']);
     expect(s.flags.demo_data_safe).toBe(true);
+    expect(s.flags.legal_review).toBeFalsy();
+
+    s = say({ ...s, day: 2, talked: { ...s.talked, ruth: 1 } }, 'ruth');
     expect(s.flags.legal_review).toBe(true);
   });
 
@@ -416,10 +428,10 @@ describe('legal review', () => {
     expect(s.flags.legal_review).toBe(true);
   });
 
-  it('does not record review after the Tuesday deadline', () => {
+  it('allows sign-off on Wednesday before the demo', () => {
     let s = focus(base(), ['demo-data']);
     s = say({ ...s, day: 3 }, 'ruth');
-    expect(s.flags.legal_review).toBeFalsy();
+    expect(s.flags.legal_review).toBe(true);
   });
 
   it('does not mark data reviewed after the player ignores legal', () => {
@@ -466,12 +478,16 @@ describe('legal review', () => {
     expect(s.response?.text).toContain('will not sign off');
   });
 
-  it('tells the player when it is too late to sign off', () => {
-    let s = focus(base(), ['demo-data']);
-    s = { ...s, day: 3, talked: { ...s.talked, ruth: 1 } };
+  it('pulls the guest story on Wednesday when no set was built', () => {
+    let s: GameState = {
+      ...base(),
+      day: 3,
+      talked: { ...base().talked, ruth: 1 },
+    };
     s = say(s, 'ruth');
     expect(s.flags.legal_review).toBeFalsy();
-    expect(s.response?.text).toContain('cannot review it before the demo');
+    expect(s.flags.no_guest_story).toBe(true);
+    expect(s.response?.text).toContain('front desk workflow');
   });
 });
 
@@ -485,6 +501,7 @@ describe('outcomes', () => {
         demo_data_safe: true,
         legal_review: true,
         portfolio_case: true,
+        host_story_ready: true,
       },
       facts: {
         ...base().facts,
@@ -496,12 +513,12 @@ describe('outcomes', () => {
       },
     };
     const outcome = computeOutcome(state, 'problem-first');
-    expect(outcome.score).toBe(131);
-    expect(outcome.grade).toBe('A');
+    expect(outcome.score).toBe(142);
+    expect(outcome.grade).toBe('S');
     expect(outcome.archetype).toBe('The Closer');
   });
 
-  it('makes unsafe data The Gambler', () => {
+  it('treats clean data without sign-off as safe, not The Gambler', () => {
     const state: GameState = {
       ...base(),
       flags: {
@@ -518,7 +535,86 @@ describe('outcomes', () => {
       },
     };
     const outcome = computeOutcome(state, 'problem-first');
+    expect(outcome.archetype).toBe('The Closer');
+    expect(outcome.retro).toContain(
+      'The synthetic set was built to Ruth’s requirements but never signed off.',
+    );
+  });
+
+  it('keeps no safe data as a product archetype, not The Gambler', () => {
+    const state: GameState = {
+      ...base(),
+      flags: {
+        ...base().flags,
+        waitlist_fixed: true,
+        demo_data_safe: false,
+        legal_review: false,
+        portfolio_case: true,
+        host_story_ready: true,
+      },
+      facts: {
+        ...base().facts,
+        host_story: true,
+        legal_safe_path: true,
+      },
+    };
+    const outcome = computeOutcome(state, 'problem-first');
+    expect(outcome.archetype).toBe('The Closer');
+    expect(outcome.grade).toBe('C');
+  });
+
+  it('makes deliberate legal ignore The Gambler', () => {
+    const state: GameState = {
+      ...base(),
+      flags: {
+        ...base().flags,
+        waitlist_fixed: true,
+        legal_ignored: true,
+        host_story_ready: true,
+      },
+      facts: { ...base().facts, host_story: true },
+    };
+    const outcome = computeOutcome(state, 'problem-first');
     expect(outcome.archetype).toBe('The Gambler');
+  });
+
+  it('treats a pulled guest story as safe but thinner', () => {
+    const state: GameState = {
+      ...base(),
+      flags: {
+        ...base().flags,
+        waitlist_fixed: true,
+        no_guest_story: true,
+        demo_data_safe: true,
+        legal_review: true,
+      },
+      facts: { ...base().facts, host_story: true },
+    };
+    const outcome = computeOutcome(state, 'problem-first');
+    expect(outcome.archetype).not.toBe('The Gambler');
+    expect(outcome.demoText).toContain('You pull the guest story');
+  });
+
+  it('makes the fix plus one-day AI demo The Showman', () => {
+    const state: GameState = {
+      ...base(),
+      flags: {
+        ...base().flags,
+        waitlist_fixed: true,
+        predictor_built: true,
+        no_guest_story: true,
+      },
+      facts: {
+        ...base().facts,
+        eng_estimates: true,
+        buyer_real_need: true,
+        host_story: true,
+        roadmap_agreed: true,
+      },
+    };
+    const outcome = computeOutcome(state, 'vision-first');
+    expect(outcome.archetype).toBe('The Showman');
+    expect(outcome.demoText).toContain('You pull the guest story');
   });
 });
 
@@ -537,13 +633,27 @@ describe('work cards', () => {
 });
 
 describe('desk notebook', () => {
-  it('starts empty and shows the current unknown questions', () => {
+  it('starts empty and shows one open question per person', () => {
     const s = base();
     expect(s.factsLearned).toEqual([]);
     const notebook = getNotebookData(s);
     expect(notebook.facts).toEqual([]);
-    expect(notebook.openQuestions.length).toBeGreaterThan(0);
     expect(notebook.openQuestions.some((q) => q.actor === 'nadia')).toBe(true);
+    expect(notebook.openQuestions.some((q) => q.actor === 'ruth')).toBe(true);
+    expect(new Set(notebook.openQuestions.map((q) => q.actor)).size).toBe(
+      notebook.openQuestions.length,
+    );
+  });
+
+  it('adds provenance and a correction marker to learned facts', () => {
+    let s = say(base(), 'marcus', 0);
+    s = say({ ...s, talked: { ...s.talked, marcus: 1 } }, 'marcus', 0);
+    const fact = getNotebookData(s).facts.find(
+      (entry) => entry.id === 'buyer_real_need',
+    );
+    expect(fact?.source).toBe('Marcus');
+    expect(fact?.day).toBe(1);
+    expect(fact?.updatedFrom).toContain('Sales is selling live AI');
   });
 
   it('keeps learned facts in the order they were learned', () => {
@@ -579,7 +689,7 @@ describe('desk notebook', () => {
   it('matches the end-of-day open-question source', () => {
     const s = base();
     const notebook = getNotebookData(s);
-    expect(notebook.openQuestions).toEqual(getOpenQuestions(s).slice(0, 5));
+    expect(notebook.openQuestions).toEqual(getOpenQuestions(s));
   });
 
   it('resets the notebook when the player starts again', () => {
