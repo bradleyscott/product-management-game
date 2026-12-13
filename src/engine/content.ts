@@ -401,7 +401,8 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           ],
         },
         {
-          label: 'Is the AI live, or is a roadmap enough?',
+          label:
+            'Does the demo need the AI actually working, or is a roadmap enough?',
           hint: 'Test the assumption.',
           effects: [
             {
@@ -927,7 +928,7 @@ export const BEAT_RESPONSES: Record<
 > = {
   'marcus-1': [
     "The ops director said the predictor is the centrepiece, {name}. 'Show the room the AI catching a wait time before it happens.' That is the line I am carrying.",
-    'They said AI. Live is my read. I have not got it in writing, so treat it as my assumption, not their words.',
+    'They said AI. Actually working in the demo is my read. I have not got it in writing, so treat it as my assumption, not their words.',
     'Good. Keep it live. If you are taking the story, make the room feel the AI working.',
   ],
   'marcus-2': [
