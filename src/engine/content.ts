@@ -274,9 +274,34 @@ export const FACT_INFO: Record<
     body: 'Marcus admitted he never confirmed live AI with Cedar & Salt. The board deck says AI, but the renewal is driven by no-shows and table turns. A roadmap may be enough, if Sales can give a date.',
     actor: 'marcus',
   },
+  roadmap_agreed: {
+    title: 'A dated AI roadmap',
+    body: 'Marcus and the PM agreed to sell the fix first and a roadmap second, with a date Sales can stand behind.',
+    actor: 'marcus',
+  },
+  buyer_reset: {
+    title: 'Sales will reset the buyer',
+    body: 'Marcus will reset the buyer’s AI expectation before Wednesday rather than promise a date the team cannot hit.',
+    actor: 'marcus',
+  },
+  buyer_date_pressure: {
+    title: 'The buyer wants an AI date',
+    body: 'Cedar & Salt want a date before the end of the quarter. Engineering has not committed to one.',
+    actor: 'marcus',
+  },
   host_pain: {
     title: 'The front desk was drowning',
     body: 'The flagship was double-booking tables and quoting wrong waits. Regulars were walking out.',
+    actor: 'nadia',
+  },
+  host_scale: {
+    title: 'A dozen tables a night',
+    body: 'About a dozen tables a night at the flagship, worse on weekends. It is not every table. It is every table that gets the wrong quote.',
+    actor: 'nadia',
+  },
+  host_blame: {
+    title: 'The front desk was blamed',
+    body: 'Nadia says the front desk was doing exactly what the system told them. Treating it as a training problem would miss the point.',
     actor: 'nadia',
   },
   host_story: {
@@ -294,9 +319,29 @@ export const FACT_INFO: Record<
     body: 'The predictor depends on historical turn-time data. The waitlist fix generates that data. The honest path is fix first, then the predictor.',
     actor: 'priya',
   },
+  predictor_effort: {
+    title: 'Demo versus reliable',
+    body: 'The predictor demo is two days of work. A reliable model would take weeks and the group’s turn-time history. Priya would not promise reliable by Wednesday.',
+    actor: 'priya',
+  },
+  scope_limit: {
+    title: 'Not both by Wednesday',
+    body: 'Priya says the fix and the predictor demo cannot both ship by Wednesday. The scope has to choose.',
+    actor: 'priya',
+  },
   portfolio_insight: {
     title: 'The forty-location revenue leak',
     body: 'No-shows and table turns are the group’s revenue leak, not wait-time accuracy.',
+    actor: 'iris',
+  },
+  demo_proof: {
+    title: 'What the demo has to prove',
+    body: 'Iris: the map updates when a party is seated, the quote stops offering a taken table, and no-shows and table turns move. The AI can come later.',
+    actor: 'iris',
+  },
+  adoption_metric: {
+    title: 'The trust test',
+    body: 'A front desk lead using the fix twice without calling support. That is the metric that proves trust.',
     actor: 'iris',
   },
   portfolio_data: {
@@ -359,10 +404,9 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Is the AI live, or is a roadmap enough?',
           hint: 'Test the assumption.',
           effects: [
-            { t: 'fact', id: 'buyer_ai' },
             {
               t: 'log',
-              text: 'Marcus doubles down: live AI is the wow. A roadmap is a slide.',
+              text: 'Marcus repeats the live-AI line, but this time it sounds like his assumption, not the buyer’s words.',
               tone: 'info',
             },
           ],
@@ -389,7 +433,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Then we sell the fix and the roadmap.',
           effects: [
             { t: 'fact', id: 'buyer_real_need' },
-            { t: 'flag', key: 'roadmap_ok' },
+            { t: 'fact', id: 'roadmap_agreed' },
             {
               t: 'log',
               text: 'Marcus nods. “Fix first, roadmap second. I can work with that.”',
@@ -401,6 +445,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'I am not promising a date.',
           effects: [
             { t: 'fact', id: 'buyer_real_need' },
+            { t: 'fact', id: 'buyer_reset' },
             {
               t: 'log',
               text: 'Marcus exhales. “Then I need to reset the buyer before Wednesday.”',
@@ -412,7 +457,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What date do they need?',
           effects: [
             { t: 'fact', id: 'buyer_real_need' },
-            { t: 'flag', key: 'buyer_date_pressure' },
+            { t: 'fact', id: 'buyer_date_pressure' },
             {
               t: 'log',
               text: 'Marcus gives you a date that is not realistic.',
@@ -450,6 +495,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : 'How many tables a night?',
           effects: [
             { t: 'fact', id: 'host_pain' },
+            { t: 'fact', id: 'host_scale' },
             {
               t: 'log',
               text: 'Nadia starts listing the Friday complaints.',
@@ -464,6 +510,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : 'Is this a training problem?',
           effects: [
             { t: 'fact', id: 'host_pain' },
+            { t: 'fact', id: 'host_blame' },
             {
               t: 'log',
               text: 'Nadia’s face says this was not a training problem.',
@@ -545,7 +592,6 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What can we actually ship by Wednesday?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
-            { t: 'fact', id: 'data_dependency' },
             {
               t: 'log',
               text: 'Priya writes two numbers on the whiteboard: 1 day, 2 days.',
@@ -557,7 +603,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What about the AI?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
-            { t: 'fact', id: 'data_dependency' },
+            { t: 'fact', id: 'predictor_effort' },
             {
               t: 'log',
               text: '“Two days for a demo. Weeks for something reliable.”',
@@ -569,7 +615,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Can we do both?',
           effects: [
             { t: 'fact', id: 'eng_estimates' },
-            { t: 'fact', id: 'data_dependency' },
+            { t: 'fact', id: 'scope_limit' },
             {
               t: 'log',
               text: 'Priya laughs, once. “By Wednesday? No.”',
@@ -665,6 +711,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What should the demo prove?',
           effects: [
             { t: 'fact', id: 'portfolio_insight' },
+            { t: 'fact', id: 'demo_proof' },
             {
               t: 'log',
               text: '“Prove the waitlist and quote fix works: the map updates when a party is seated, the quote stops offering a table that is already taken, and no-shows and table turns move. That is evidence the front desk can act on. The AI can come later. A model that only says how sure it is does not fix a wrong table map.”',
@@ -675,11 +722,9 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
         {
           label: 'Just give me a number for the room.',
           effects: [
-            { t: 'fact', id: 'portfolio_insight' },
-            { t: 'flag', key: 'metric_theater' },
             {
               t: 'log',
-              text: 'Iris gives you a number that is technically true and useless.',
+              text: 'Iris gives you a number that is technically true and useless. You do not get the insight that would unlock the portfolio slide.',
               tone: 'bad',
             },
           ],
@@ -701,7 +746,6 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : 'Use the forty-location numbers in the demo.',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
-            { t: 'flag', key: 'portfolio_case_hint' },
             {
               t: 'log',
               text: 'Iris points at the group slide. It is the only one you will need.',
@@ -713,6 +757,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Keep the forty-location numbers out of the demo.',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
+            { t: 'flag', key: 'portfolio_suppressed' },
             {
               t: 'log',
               text: 'Iris closes the chart without saying anything.',
@@ -724,6 +769,7 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'What would prove the front desk trusts the fix?',
           effects: [
             { t: 'fact', id: 'portfolio_data' },
+            { t: 'fact', id: 'adoption_metric' },
             {
               t: 'log',
               text: '“A front desk lead using it twice without calling support.”',
@@ -771,7 +817,6 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           effects: [
             { t: 'fact', id: 'legal_warning' },
             { t: 'fact', id: 'legal_safe_path' },
-            { t: 'flag', key: 'legal_question' },
             {
               t: 'log',
               text: 'Ruth opens the folder and starts with the sample-data label.',
@@ -783,10 +828,9 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           label: 'Can we anonymise it?',
           effects: [
             { t: 'fact', id: 'legal_warning' },
-            { t: 'fact', id: 'legal_safe_path' },
             {
               t: 'log',
-              text: '“Anonymisation still needs the group’s sign-off. Use the synthetic set instead.”',
+              text: '“Anonymisation still needs the group’s sign-off. Use the synthetic set instead. Ask me what safe looks like.”',
               tone: 'info',
             },
           ],
@@ -798,7 +842,6 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
               : 'We will use it anyway.',
           effects: [
             { t: 'fact', id: 'legal_warning' },
-            { t: 'fact', id: 'legal_safe_path' },
             { t: 'flag', key: 'legal_ignored' },
             {
               t: 'log',
@@ -846,7 +889,6 @@ export const BEATS: Partial<Record<ActorId, [Beat, Beat]>> = {
           signOff: true,
           effects: [
             { t: 'fact', id: 'legal_safe_path' },
-            { t: 'flag', key: 'safe_path' },
             {
               t: 'log',
               text: 'Ruth nods. “Then we can do this.”',
@@ -885,7 +927,7 @@ export const BEAT_RESPONSES: Record<
 > = {
   'marcus-1': [
     "The ops director said the predictor is the centrepiece, {name}. 'Show the room the AI catching a wait time before it happens.' That is the line I am carrying.",
-    'Live. A roadmap is a slide, and slides do not renew contracts. They need to see it catch a wait time in the room.',
+    'They said AI. Live is my read. I have not got it in writing, so treat it as my assumption, not their words.',
     'Good. Keep it live. If you are taking the story, make the room feel the AI working.',
   ],
   'marcus-2': [

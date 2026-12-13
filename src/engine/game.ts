@@ -209,8 +209,11 @@ export function getDayRequests(s: GameState): ActorId[] {
           .map((option) => option.unknown!.actor)
           .filter(hasBeat)
       : [];
+  // Asking Nadia about the other restaurants points the next day at Iris.
+  const portfolioLead: ActorId[] =
+    s.flags.ask_portfolio && hasBeat('iris') ? ['iris'] : [];
   const seen = new Set<ActorId>();
-  return [...carried, ...pool]
+  return [...carried, ...portfolioLead, ...pool]
     .filter((actor) => {
       if (seen.has(actor) || !hasBeat(actor)) return false;
       seen.add(actor);
@@ -428,6 +431,16 @@ function buildRecap(s: GameState): RecapData {
   if (s.flags.legal_review) assets.push('Legal review complete.');
   if (s.flags.portfolio_case)
     assets.push('Forty-location no-show and table-turn slide ready.');
+  if (s.flags.host_story_ready)
+    assets.push('Nadia’s front desk story is ready for the room.');
+  if (s.flags.fix_recommended)
+    assets.push('Engineering recommends the fix before the AI.');
+  if (s.flags.demo_trick)
+    assets.push('Predictor demo can be dressed up, but it is still guessing.');
+  if (s.flags.no_guest_story)
+    assets.push('Guest story pulled; the demo will be thinner.');
+  if (s.flags.portfolio_suppressed)
+    assets.push('Forty-location numbers kept out of the demo.');
   if (assets.length === 0) assets.push('No demo assets built yet.');
   return {
     day: s.day,

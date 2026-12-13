@@ -1,3 +1,4 @@
+import { BEATS } from '../src/engine/content';
 import {
   createGame,
   getDayRequests,
@@ -571,6 +572,30 @@ check(
   'labels resolved to strings',
   (forLabels.pending?.options ?? []).every((o) => typeof o.label === 'string'),
 );
+
+// Every dialogue beat must offer choices that can change the outcome. A beat
+// whose options only change the response text is a fake choice.
+for (const beats of Object.values(BEATS)) {
+  if (!beats) continue;
+  for (const beat of beats) {
+    const signatures = new Set(
+      beat.options.map((option) => {
+        const parts = option.effects.flatMap((effect) => {
+          if (effect.t === 'fact' && effect.id) return `fact:${effect.id}`;
+          if (effect.t === 'flag' && effect.key) return `flag:${effect.key}`;
+          return [];
+        });
+        if (option.signOff) parts.push('sign-off');
+        return [...new Set(parts)].sort().join('|');
+      }),
+    );
+    check(
+      `dialogue ${beat.id} has distinct outcomes`,
+      signatures.size > 1,
+      `(${signatures.size} signature${signatures.size === 1 ? '' : 's'})`,
+    );
+  }
+}
 
 if (failures > 0) {
   console.log(`\n${failures} state checks failed`);
