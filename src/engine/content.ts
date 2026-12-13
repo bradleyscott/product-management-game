@@ -307,7 +307,7 @@ export const FACT_INFO: Record<
   },
   host_story: {
     title: 'The map has to be true',
-    body: "A walk-in party of four: the old system quoted forty minutes; a true map quotes fifteen and seats them in twelve. The front desk lead said: 'I don't need a prediction. I need the map to be true.'",
+    body: "A walk-in party of four: the old system quoted forty minutes; with a true map the quote becomes fifteen and the party is seated in twelve. The front desk lead said: 'I don't need a prediction. I need the map to be true.'",
     actor: 'nadia',
   },
   eng_estimates: {

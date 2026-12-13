@@ -26,7 +26,7 @@ export function resolveApproach(
   if (state.slotsLeft <= 0) {
     return {
       kind: 'message',
-      text: 'No conversations left today. The board is next.',
+      text: conversationsDoneMessage(state),
     };
   }
   if (getNextBooked(state) !== actor) {

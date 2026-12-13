@@ -28,7 +28,7 @@ function clockTime(state: GameState): ClockTime {
     return { day, hours: 16, minutes: 30 };
   }
 
-  const hours = 9 + completed * 1.5;
+  const hours = completed === 0 ? 10 : completed === 1 ? 11.5 : 14.5;
   return {
     day,
     hours: Math.floor(hours),

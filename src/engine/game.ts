@@ -264,7 +264,7 @@ export function getSmallTalkLine(s: GameState, actor: ActorId): string {
     return 'You have my brief. Book your day at your desk.';
   }
   if (getCompletedBooked(s).includes(actor)) {
-    return 'Thanks for hearing me out.';
+    return 'Thanks for the time.';
   }
   const pending = getPendingBooked(s);
   const next = pending[0];

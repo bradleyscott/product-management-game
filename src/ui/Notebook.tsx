@@ -69,7 +69,7 @@ export function Notebook({ state, onClose }: Props) {
         <div className="notebook-columns">
           <section>
             <div className="notebook-section-head">
-              <h3>What you learned</h3>
+              <h3>What you have learned</h3>
               <span>
                 {facts.length} {facts.length === 1 ? 'entry' : 'entries'}
               </span>

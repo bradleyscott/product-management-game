@@ -123,7 +123,7 @@ export interface GameState {
   /** The day each fact was learned, for notebook provenance. */
   factDays?: Record<string, number>;
   flags: Record<string, boolean | number | string>;
-  /** How many times you have heard each person. 0 = first, 1 = follow-up. */
+  /** How many times you have spoken to each person. 0 = first, 1 = follow-up. */
   talked: Record<string, number>;
   pending: Pending | null;
   response: ResponseData | null;

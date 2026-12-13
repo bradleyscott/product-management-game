@@ -278,9 +278,7 @@ export function DayCalendar({ state, showShortcuts, onBook, onClose }: Props) {
                                       </span>
                                     </span>
                                     {done ? (
-                                      <span className="wb-event-tag">
-                                        Heard
-                                      </span>
+                                      <span className="wb-event-tag">Used</span>
                                     ) : (
                                       <button
                                         className="wb-slot-remove"
