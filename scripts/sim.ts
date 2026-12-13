@@ -9,8 +9,16 @@ import {
 import { PERSON_ORDER } from '../src/engine/content';
 import type { Action, ActorId, GameState } from '../src/engine/types';
 
-type Policy = 'random' | 'pm' | 'careful' | 'visionary' | 'pleaser';
-const POLICIES: Policy[] = ['random', 'pm', 'careful', 'visionary', 'pleaser'];
+type Policy =
+  'random' | 'pm' | 'careful' | 'balanced' | 'visionary' | 'pleaser';
+const POLICIES: Policy[] = [
+  'random',
+  'pm',
+  'careful',
+  'balanced',
+  'visionary',
+  'pleaser',
+];
 
 function mulberry32(a: number) {
   return function () {
@@ -27,6 +35,7 @@ const TALK_ORDER: Record<Policy, ActorId[]> = {
   random: PERSON_ORDER,
   pm: ['nadia', 'marcus', 'ruth', 'iris', 'priya'],
   careful: ['nadia', 'ruth', 'iris', 'marcus', 'priya'],
+  balanced: ['iris', 'nadia', 'priya', 'marcus', 'ruth'],
   visionary: ['marcus', 'priya', 'iris', 'nadia', 'ruth'],
   pleaser: ['marcus', 'nadia', 'priya', 'iris', 'ruth'],
 };
@@ -35,6 +44,7 @@ const WORK_ORDER: Record<Policy, string[]> = {
   random: [],
   pm: ['waitlist-fix', 'demo-data', 'predictor-spike', 'portfolio-case'],
   careful: ['demo-data', 'waitlist-fix', 'portfolio-case', 'predictor-spike'],
+  balanced: ['waitlist-fix', 'demo-data', 'portfolio-case', 'predictor-spike'],
   visionary: [
     'predictor-build',
     'predictor-build',
@@ -125,7 +135,10 @@ function chooseFocus(
     if (!first) continue;
     if (first.days >= 1) return { type: 'chooseFocus', ids: [first.id] };
     const partner = options.find((o) => o.days === 0.5 && o.id !== first.id);
-    if (partner) return { type: 'chooseFocus', ids: [first.id, partner.id] };
+    return {
+      type: 'chooseFocus',
+      ids: partner ? [first.id, partner.id] : [first.id],
+    };
   }
   const multi = options.find((o) => o.days > 1);
   if (multi) return { type: 'chooseFocus', ids: [multi.id] };

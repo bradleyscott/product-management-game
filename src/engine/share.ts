@@ -6,7 +6,7 @@ import type { GameState, Outcome } from './types';
  * Old links stop resolving instead of pointing at a page whose summary no
  * longer matches the result the player saw.
  */
-const SHARE_VERSION = 'v1';
+const SHARE_VERSION = 'v2';
 
 /** Every input `computeOutcome` reads. Keep this in sync with score.ts. */
 export const SHARE_FLAG_KEYS = [
@@ -16,13 +16,31 @@ export const SHARE_FLAG_KEYS = [
   'demo_data_safe',
   'legal_review',
   'legal_ignored',
+  'no_guest_story',
   'portfolio_case',
+  'host_story_ready',
+  'fix_recommended',
+  'demo_trick',
+  'portfolio_suppressed',
+  'ask_portfolio',
 ] as const;
 
 export const SHARE_FACT_KEYS = [
   'buyer_real_need',
   'host_story',
   'eng_estimates',
+  'data_dependency',
+  'portfolio_insight',
+  'portfolio_data',
+  'host_scale',
+  'roadmap_agreed',
+  'buyer_reset',
+  'buyer_date_pressure',
+  'predictor_effort',
+  'scope_limit',
+  'demo_proof',
+  'adoption_metric',
+  'host_blame',
 ] as const;
 
 export const SHARE_FRAMINGS = [
@@ -30,6 +48,11 @@ export const SHARE_FRAMINGS = [
   'vision-first',
   'host-first',
 ] as const;
+
+const FRAMING_BITS = 2;
+const SHARE_BITS =
+  SHARE_FLAG_KEYS.length + SHARE_FACT_KEYS.length + FRAMING_BITS;
+const SHARE_CHARS = Math.ceil(SHARE_BITS / 6);
 
 const ALPHABET =
   '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
@@ -54,6 +77,25 @@ function inputBits(
   return value;
 }
 
+function encodeValue(value: number, chars: number): string {
+  let encoded = '';
+  for (let index = 0; index < chars; index += 1) {
+    encoded = ALPHABET[value % 64] + encoded;
+    value = Math.floor(value / 64);
+  }
+  return encoded;
+}
+
+function decodeValue(encoded: string): number | null {
+  let value = 0;
+  for (const character of encoded) {
+    const digit = ALPHABET.indexOf(character);
+    if (digit < 0) return null;
+    value = value * 64 + digit;
+  }
+  return value;
+}
+
 export function encodeShareToken(state: GameState): string | null {
   const framingIndex = SHARE_FRAMINGS.indexOf(
     state.framing as (typeof SHARE_FRAMINGS)[number],
@@ -63,7 +105,7 @@ export function encodeShareToken(state: GameState): string | null {
   const value =
     inputBits(state.flags, state.facts) |
     (framingIndex << (SHARE_FLAG_KEYS.length + SHARE_FACT_KEYS.length));
-  return `${SHARE_VERSION}.${ALPHABET[value >> 6]}${ALPHABET[value & 63]}`;
+  return `${SHARE_VERSION}.${encodeValue(value, SHARE_CHARS)}`;
 }
 
 export function decodeShareToken(token: string): SharePayload | null {
@@ -71,13 +113,11 @@ export function decodeShareToken(token: string): SharePayload | null {
   if (!token.startsWith(prefix)) return null;
 
   const encoded = token.slice(prefix.length);
-  if (encoded.length !== 2) return null;
+  if (encoded.length !== SHARE_CHARS) return null;
 
-  const high = ALPHABET.indexOf(encoded[0]);
-  const low = ALPHABET.indexOf(encoded[1]);
-  if (high < 0 || low < 0) return null;
+  const value = decodeValue(encoded);
+  if (value === null) return null;
 
-  const value = (high << 6) | low;
   const framingIndex =
     value >> (SHARE_FLAG_KEYS.length + SHARE_FACT_KEYS.length);
   if (framingIndex >= SHARE_FRAMINGS.length) return null;

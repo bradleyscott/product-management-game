@@ -1237,15 +1237,15 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
   {
     id: 'predictor-build',
     title: 'Build the AI predictor demo',
-    summary: 'A convincing demo model, not a reliable product.',
-    days: 2,
+    summary: 'A one-day demo model, not a reliable product.',
+    days: 1,
     unestimatedDays: 2,
     effort: (s) =>
       s.facts.eng_estimates
-        ? '2 days demo-quality; weeks reliable'
-        : '2+ days · Priya can narrow this down',
+        ? '1 day demo-quality; weeks reliable'
+        : '1–2 days · reserves 2 until Priya estimates',
     risk: () =>
-      'Doesn’t fix the front desk’s problem. On synthetic data it is even less reliable.',
+      'Uses the day you could spend on the portfolio slide or dataset.',
     unknown: {
       fact: 'data_dependency',
       actor: 'priya',
@@ -1259,7 +1259,8 @@ export const WORK_OPTIONS: WorkOptionDef[] = [
     available: (s) => !s.flags.predictor_built,
     resolve: (s) => {
       const next = (s.workProgress['predictor-build'] ?? 0) + 1;
-      const done = next >= 2;
+      const needed = s.facts.eng_estimates ? 1 : 2;
+      const done = next >= needed;
       return {
         title: done ? 'AI predictor demo ready' : 'AI predictor demo started',
         result: done

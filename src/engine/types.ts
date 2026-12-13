@@ -70,12 +70,18 @@ export interface RecapData {
   assets: string[];
 }
 
+export interface ScorePart {
+  label: string;
+  points: number;
+}
+
 export interface Outcome {
   grade: 'S' | 'A' | 'B' | 'C' | 'D';
   archetype: string;
   headline: string;
   demoText: string;
   score: number;
+  breakdown: ScorePart[];
   retro: string[];
   lessons: string[];
   nextSteps: string[];

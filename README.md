@@ -330,10 +330,11 @@ checks). Agent-specific rules are in `AGENTS.md`; vulnerability reporting is in
 
 This is a playable first sprint, not a finished game. The restaurant scenario,
 choice UI and three-day demo are implemented. The simulator is a structure check,
-not a fun check: in the current report only the random policy ever reaches The
-Closer, while the PM and careful policies land as The Gambler and The Ghost. The
-next step is human playtesting: does the first standup read, does the estimate
-delay feel fair, and can a player find the safe route?
+not a fun check: the balanced policy lands as The Closer, the PM as The Operator,
+the careful policy as The Ghost, and the AI-first policies as The Visionary. A
+near-perfect run can reach S. The next step is human playtesting: does the first
+standup read, does the estimate delay feel fair, and can a player find the safe
+route?
 
 Northlight and Cedar & Salt are fictional.
 

@@ -1,14 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  SHARE_FACT_KEYS,
-  SHARE_FLAG_KEYS,
-  SHARE_FRAMINGS,
-  outcomeFromSharePayload,
-  previewSlug,
-  shareTitle,
-  type SharePayload,
-} from '../src/engine/share';
+import { HEADLINES } from '../src/engine/outcome-content';
+import { ARCHETYPES, GRADES } from '../src/engine/score';
+import { previewSlug, shareTitle } from '../src/engine/share';
 import type { Outcome } from '../src/engine/types';
 
 const shareCss = readFileSync(
@@ -28,50 +22,31 @@ interface RenderOptions {
 let shareEntries: ShareEntry[] | null = null;
 let shareEntriesBySlug: Map<string, ShareEntry> | null = null;
 
-function payloadFor(
-  flagMask: number,
-  factMask: number,
-  framing: string,
-): SharePayload {
-  const flags: Record<string, boolean> = {};
-  SHARE_FLAG_KEYS.forEach((key, index) => {
-    flags[key] = Boolean(flagMask & (1 << index));
-  });
-
-  const facts: Record<string, boolean> = {};
-  SHARE_FACT_KEYS.forEach((key, index) => {
-    facts[key] = Boolean(factMask & (1 << index));
-  });
-
-  return { flags, facts, framing };
-}
-
 /**
  * One static shell per grade + archetype. The full result is loaded from the
- * `r` token on the share page, so the unfurl only needs the headline-level
- * preview.
+ * `r` token on the share page, so the unfurl only needs the preview copy.
+ * The preview set is curated rather than enumerated from every input bit; the
+ * token can carry the full state without exploding the build.
  */
 export function getShareEntries(): ShareEntry[] {
   if (shareEntries) return shareEntries;
 
   const bySlug = new Map<string, ShareEntry>();
-  for (
-    let flagMask = 0;
-    flagMask < 1 << SHARE_FLAG_KEYS.length;
-    flagMask += 1
-  ) {
-    for (
-      let factMask = 0;
-      factMask < 1 << SHARE_FACT_KEYS.length;
-      factMask += 1
-    ) {
-      for (const framing of SHARE_FRAMINGS) {
-        const outcome = outcomeFromSharePayload(
-          payloadFor(flagMask, factMask, framing),
-        );
-        const slug = previewSlug(outcome);
-        if (!bySlug.has(slug)) bySlug.set(slug, { slug, outcome });
-      }
+  for (const archetype of ARCHETYPES) {
+    for (const grade of GRADES) {
+      const outcome: Outcome = {
+        grade,
+        archetype,
+        headline: HEADLINES[archetype] ?? HEADLINES['The Survivor'],
+        demoText: '',
+        score: 0,
+        breakdown: [],
+        retro: [],
+        lessons: [],
+        nextSteps: [],
+      };
+      const slug = previewSlug(outcome);
+      if (!bySlug.has(slug)) bySlug.set(slug, { slug, outcome });
     }
   }
 

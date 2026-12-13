@@ -81,6 +81,20 @@ export function Ending({ state, onRestart }: Props) {
 
         <p className="ending-demo">{outcome.demoText}</p>
 
+        <section className="recap-assets">
+          <span className="eyebrow">SCORE</span>
+          <div>
+            {outcome.breakdown
+              .filter((part) => part.label !== 'Base')
+              .map((part) => (
+                <span key={part.label} className="recap-asset">
+                  {part.label} {part.points > 0 ? '+' : ''}
+                  {part.points}
+                </span>
+              ))}
+          </div>
+        </section>
+
         <div className="retro-columns">
           <section>
             <h2>What happened</h2>

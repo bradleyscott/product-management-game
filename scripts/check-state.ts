@@ -538,6 +538,14 @@ check(
   'focus: estimated full day accepted',
   fixEstimated.phase === 'recap' && !!fixEstimated.flags.waitlist_fixed,
 );
+const predictorEstimated = focus({}, { eng_estimates: true }, [
+  'predictor-build',
+]);
+check(
+  'focus: estimated predictor finishes in one day',
+  predictorEstimated.phase === 'recap' &&
+    !!predictorEstimated.flags.predictor_built,
+);
 const halfOnly = focus({}, {}, ['demo-data']);
 check(
   'focus: half day alone accepted',

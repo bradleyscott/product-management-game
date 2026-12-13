@@ -26,6 +26,7 @@ function endedState(): GameState {
     demo_data_safe: true,
     legal_review: true,
     portfolio_case: true,
+    host_story_ready: true,
   };
   state.facts = {
     ...state.facts,
@@ -41,7 +42,7 @@ describe('share result links', () => {
   it('encodes and decodes the choices behind a result', () => {
     const state = endedState();
     const token = encodeShareToken(state);
-    expect(token).toMatch(/^v1\.[0-9a-zA-Z_-]{2}$/);
+    expect(token).toMatch(/^v2\.[0-9a-zA-Z_-]{5}$/);
     if (!token) return;
 
     const payload = decodeShareToken(token);
@@ -53,9 +54,9 @@ describe('share result links', () => {
     expect(decodeShareToken('')).toBeNull();
     expect(decodeShareToken('v2.AA')).toBeNull();
     expect(decodeShareToken('v1.A')).toBeNull();
-    expect(decodeShareToken('v1.AAA')).toBeNull();
-    expect(decodeShareToken('v1.!!')).toBeNull();
-    expect(decodeShareToken('v1.__')).toBeNull();
+    expect(decodeShareToken('v2.AAAAAA')).toBeNull();
+    expect(decodeShareToken('v2.!!!!!')).toBeNull();
+    expect(decodeShareToken('v2._____')).toBeNull();
     expect(outcomeFromShareToken('nope')).toBeNull();
   });
 
@@ -76,12 +77,12 @@ describe('share result links', () => {
     if (!outcome) return;
 
     const token = encodeShareToken(state);
-    expect(previewSlug(outcome)).toBe('a-synthesizer');
-    expect(sharePath(state)).toBe(`share/a-synthesizer/?r=${token}`);
+    expect(previewSlug(outcome)).toBe('s-synthesizer');
+    expect(sharePath(state)).toBe(`share/s-synthesizer/?r=${token}`);
     expect(shareTitle(outcome)).toBe(
       `Table Stakes — ${outcome.grade} · ${outcome.archetype}`,
     );
-    expect(findShareEntry('a-synthesizer')?.outcome.grade).toBe('A');
+    expect(findShareEntry('s-synthesizer')?.outcome.grade).toBe('S');
   });
 
   it('uses the current deployment origin and path for share urls', () => {
@@ -133,7 +134,7 @@ describe('share result links', () => {
   });
 
   it('puts the preview result in the Open Graph and Twitter tags', () => {
-    const entry = findShareEntry('a-synthesizer');
+    const entry = findShareEntry('s-synthesizer');
     expect(entry).toBeTruthy();
     if (!entry) return;
 
@@ -148,7 +149,7 @@ describe('share result links', () => {
   });
 
   it('uses the dev entry for the dev preview shell', () => {
-    const entry = findShareEntry('a-synthesizer');
+    const entry = findShareEntry('s-synthesizer');
     expect(entry).toBeTruthy();
     if (!entry) return;
 
@@ -158,7 +159,7 @@ describe('share result links', () => {
   });
 
   it('escapes result copy before rendering it', () => {
-    const entry = findShareEntry('a-synthesizer');
+    const entry = findShareEntry('s-synthesizer');
     expect(entry).toBeTruthy();
     if (!entry) return;
 

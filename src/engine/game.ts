@@ -417,13 +417,15 @@ function buildRecap(s: GameState): RecapData {
   else if (s.flags.predictor_spiked)
     assets.push('Predictor effort and data dependency mapped; not built.');
   const legalTier = getLegalTier(s);
-  if (s.flags.demo_data_safe) {
+  if (
+    s.flags.demo_data_safe &&
+    legalTier !== 'pulled' &&
+    legalTier !== 'ignored'
+  ) {
     assets.push(
       legalTier === 'signed-off'
         ? 'Synthetic demo data ready and signed off.'
-        : legalTier === 'clean'
-          ? 'Synthetic demo data ready; Ruth has not signed it off.'
-          : 'Synthetic demo data ready.',
+        : 'Synthetic demo data ready; Ruth has not signed it off.',
     );
   }
   if (legalTier === 'pulled')

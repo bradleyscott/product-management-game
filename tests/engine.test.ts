@@ -254,9 +254,18 @@ describe('team focus capacity', () => {
     const accepted = focus(base(), ['predictor-build']);
     expect(accepted.phase).toBe('recap');
     expect(accepted.workProgress['predictor-build']).toBe(1);
+    expect(accepted.flags.predictor_built).toBeUndefined();
 
     const rejected = focus(base(), ['predictor-build', 'demo-data']);
     expect(rejected.phase).toBe('work');
+  });
+
+  it('builds the demo-quality predictor in one day once Priya estimates it', () => {
+    const built = focus(base(), ['predictor-build'], {
+      facts: { ...base().facts, eng_estimates: true },
+    });
+    expect(built.phase).toBe('recap');
+    expect(built.flags.predictor_built).toBe(true);
   });
 });
 
@@ -492,6 +501,7 @@ describe('outcomes', () => {
         demo_data_safe: true,
         legal_review: true,
         portfolio_case: true,
+        host_story_ready: true,
       },
       facts: {
         ...base().facts,
@@ -503,8 +513,8 @@ describe('outcomes', () => {
       },
     };
     const outcome = computeOutcome(state, 'problem-first');
-    expect(outcome.score).toBe(131);
-    expect(outcome.grade).toBe('A');
+    expect(outcome.score).toBe(142);
+    expect(outcome.grade).toBe('S');
     expect(outcome.archetype).toBe('The Closer');
   });
 
@@ -531,7 +541,7 @@ describe('outcomes', () => {
     );
   });
 
-  it('makes no safe data The Gambler', () => {
+  it('keeps no safe data as a product archetype, not The Gambler', () => {
     const state: GameState = {
       ...base(),
       flags: {
@@ -540,12 +550,29 @@ describe('outcomes', () => {
         demo_data_safe: false,
         legal_review: false,
         portfolio_case: true,
+        host_story_ready: true,
       },
       facts: {
         ...base().facts,
         host_story: true,
         legal_safe_path: true,
       },
+    };
+    const outcome = computeOutcome(state, 'problem-first');
+    expect(outcome.archetype).toBe('The Closer');
+    expect(outcome.grade).toBe('C');
+  });
+
+  it('makes deliberate legal ignore The Gambler', () => {
+    const state: GameState = {
+      ...base(),
+      flags: {
+        ...base().flags,
+        waitlist_fixed: true,
+        legal_ignored: true,
+        host_story_ready: true,
+      },
+      facts: { ...base().facts, host_story: true },
     };
     const outcome = computeOutcome(state, 'problem-first');
     expect(outcome.archetype).toBe('The Gambler');
@@ -565,6 +592,28 @@ describe('outcomes', () => {
     };
     const outcome = computeOutcome(state, 'problem-first');
     expect(outcome.archetype).not.toBe('The Gambler');
+    expect(outcome.demoText).toContain('You pull the guest story');
+  });
+
+  it('makes the fix plus one-day AI demo The Showman', () => {
+    const state: GameState = {
+      ...base(),
+      flags: {
+        ...base().flags,
+        waitlist_fixed: true,
+        predictor_built: true,
+        no_guest_story: true,
+      },
+      facts: {
+        ...base().facts,
+        eng_estimates: true,
+        buyer_real_need: true,
+        host_story: true,
+        roadmap_agreed: true,
+      },
+    };
+    const outcome = computeOutcome(state, 'vision-first');
+    expect(outcome.archetype).toBe('The Showman');
     expect(outcome.demoText).toContain('You pull the guest story');
   });
 });
