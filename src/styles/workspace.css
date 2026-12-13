@@ -599,6 +599,14 @@
   line-height: 1.55;
 }
 
+.notebook-legal {
+  margin-top: 8px !important;
+  color: #2f6b57 !important;
+  font-size: calc(12px * var(--type-scale)) !important;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
 .notebook-columns {
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;

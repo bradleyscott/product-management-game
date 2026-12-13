@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { NOTEBOOK_CEO_SUMMARY } from '../engine/content';
 import { getDayName, getNotebookData } from '../engine/game';
+import { getLegalTier, legalStatusLabel } from '../engine/legal';
 import type { GameState } from '../engine/types';
 import { playSfx } from './audio';
 import { useDialogFocus } from './useDialogFocus';
@@ -52,6 +53,9 @@ export function Notebook({ state, onClose }: Props) {
         <section className="notebook-brief">
           <span className="eyebrow">THE CEO BRIEF</span>
           <p>{NOTEBOOK_CEO_SUMMARY}</p>
+          <p className="notebook-legal">
+            Demo data: {legalStatusLabel(getLegalTier(state))}
+          </p>
         </section>
 
         <div className="notebook-columns">

@@ -23,14 +23,14 @@ export function isLegalSafe(tier: LegalTier): boolean {
 export function legalStatusLabel(tier: LegalTier): string {
   switch (tier) {
     case 'signed-off':
-      return 'Synthetic data signed off';
+      return 'Signed off';
     case 'clean':
-      return 'Synthetic data safe, not signed off';
+      return 'Safe, unsigned';
     case 'pulled':
-      return 'Guest story pulled; safe but thinner';
+      return 'Guest story pulled';
     case 'none':
-      return 'No safe demo data';
+      return 'No safe data';
     case 'ignored':
-      return 'Real guest data; legal will stop the demo';
+      return 'Real guest data risk';
   }
 }

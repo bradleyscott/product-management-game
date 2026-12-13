@@ -75,46 +75,46 @@ export function computeOutcome(s: GameState, framing: string): Outcome {
 
   // Product outcome.
   add('Waitlist fix', 36, fixed);
-  add('Front desk story in the room', 8, hostStory);
-  add('Front desk story learned', 6, hostStoryLearned);
-  add('Forty-location slide', 12, portfolio && portfolioData);
-  add('Flagship slide only', 6, portfolio && !portfolioData);
-  add('Forty-location numbers', 4, portfolioData);
+  add('Story in the room', 8, hostStory);
+  add('Story learned', 6, hostStoryLearned);
+  add('Portfolio slide', 12, portfolio && portfolioData);
+  add('Flagship slide', 6, portfolio && !portfolioData);
+  add('Portfolio numbers', 4, portfolioData);
   add('AI predictor demo', 16, predictor);
 
   // Process and discovery.
   add('Portfolio insight', 3, portfolioInsight);
   add('Buyer real need', 8, buyerRealNeed);
-  add('Predictor tested first', 4, spiked);
-  add('Engineering estimate', 2, engEstimates);
-  add('Data dependency', 3, dataDependency);
-  add('Front desk scale', 1, hostScale);
-  add('Dated AI roadmap', 3, roadmapAgreed);
-  add('Buyer expectation reset', 2, buyerReset);
+  add('Spike first', 4, spiked);
+  add('Estimate', 2, engEstimates);
+  add('Data need', 3, dataDependency);
+  add('Scale', 1, hostScale);
+  add('AI roadmap', 3, roadmapAgreed);
+  add('Buyer reset', 2, buyerReset);
   add('Buyer date pressure', -2, buyerDatePressure);
   add('Fix before AI', 3, fixRecommended);
   add('Demo proof defined', 2, demoProof);
   add('Adoption test', 2, adoptionMetric);
-  add('Predictor effort mapped', 2, predictorEffort);
-  add('Scope limit named', 1, scopeLimit);
+  add('Predictor effort', 2, predictorEffort);
+  add('Scope limit', 1, scopeLimit);
   add('Portfolio lead', 1, askPortfolio);
 
   // Process mistakes and legal state.
-  add('Front desk blamed', -2, hostBlame);
-  add('Predictor dressed up', -8, demoTrick);
-  add('Portfolio numbers suppressed', -4, portfolioSuppressed);
-  add('Legal signed off', 12, legalTier === 'signed-off');
-  add('Legal safe, unsigned', 9, legalTier === 'clean');
-  add('Guest story pulled', 5, legalTier === 'pulled');
-  add('Legal ignored', -30, legalIgnored);
+  add('Staff blamed', -2, hostBlame);
+  add('Demo trick', -8, demoTrick);
+  add('Numbers suppressed', -4, portfolioSuppressed);
+  add('Signed off', 12, legalTier === 'signed-off');
+  add('Safe, unsigned', 9, legalTier === 'clean');
+  add('Story pulled', 5, legalTier === 'pulled');
+  add('Ignored legal', -30, legalIgnored);
   add('No safe data', -18, legalTier === 'none');
-  add('No product progress', -22, !fixed && !predictor);
-  add('Buyer need missed', -4, !buyerRealNeed);
+  add('No progress', -22, !fixed && !predictor);
+  add('Buyer missed', -4, !buyerRealNeed);
   add('Portfolio missed', -4, !portfolio);
 
   if (framing === 'host-first') {
-    add('Front desk first', 8, fixed);
-    add('Front desk story in framing', 4, hostStory);
+    add('Host first', 8, fixed);
+    add('Story in framing', 4, hostStory);
     add('No AI demo', -2, !predictor);
   } else if (framing === 'vision-first') {
     add('Vision first', 10, predictor);
@@ -122,8 +122,8 @@ export function computeOutcome(s: GameState, framing: string): Outcome {
     add('No fix', -4, !fixed);
   } else {
     add('Problem first', 10, fixed && hostStory);
-    add('Problem without proof', -4, !(fixed && hostStory));
-    add('Legal coherence', 3, legalSafe);
+    add('Thin problem', -4, !(fixed && hostStory));
+    add('Legal fit', 3, legalSafe);
     add('Legal risk', -6, !legalSafe);
   }
 
