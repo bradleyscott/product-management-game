@@ -176,6 +176,13 @@
   border-radius: 18px;
 }
 
+/*
+ * The answer shares the side-by-side row with the portrait (see
+ * workbench.css). It must be allowed to shrink and wrap, or a long reply
+ * lays itself out at its full unwrapped width and runs off the panel.
+ * The fix is flex-shrink plus a zero min-width, not a wider panel.
+ */
 .game-root.is-stage.phase-response .dialogue-main {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
 }
